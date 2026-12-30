@@ -1,0 +1,90 @@
+import * as THREE from 'three';
+import type { GameSnapshot } from '../../../shared/protocol.ts';
+import { LADDERS, SNAKES } from '../../../shared/games/snakes.ts';
+import type { SnakesState } from '../../../shared/games/snakes.ts';
+import { sfx } from '../../sound.ts';
+import { dieQuat, makeDie, makePawn } from '../pieces.ts';
+import { DISPLAY, INK, V, cancel, canvasTexture, ease, inspectable, mesh, moveTo, paint, tween } from '../util.ts';
+import { throwDie } from './dice.ts';
+import { GameView } from './view.ts';
+
+const C = 0.7, TOP = 0.26;
+const spot = (n: number, y = TOP) => {
+  if (n <= 0) return V(-5.35 * C, 0, 4.2 * C);
+  const r = Math.floor((n - 1) / 10), k = (n - 1) % 10;
+  return V((r % 2 ? 9 - k : k) * C - 4.5 * C, y, 4.5 * C - r * C);
+};
+
+export class SnakesView extends GameView {
+  private pawns: THREE.Group[] = [];
+  private die = makeDie(0.7);
+  private moveId = -1;
+  constructor(s: GameSnapshot, send: (a: unknown) => void) {
+    super(s, send);
+    this.frame = { half: 4.9, tilt: 0.62, lookY: 0 };
+    const cols = ['#fff3cf', '#f6bd2b', '#8fd0b0', '#fff3cf', '#f39a8d'];
+    const map = canvasTexture(1024, 1024, (c, w) => {
+      const g = w / 10;
+      for (let n = 1; n <= 100; n++) {
+        const r = Math.floor((n - 1) / 10), k = (n - 1) % 10, x = (r % 2 ? 9 - k : k) * g, y = (9 - r) * g;
+        c.fillStyle = n === 100 ? '#e4483b' : cols[(n * 3 + r) % 5]; c.fillRect(x, y, g, g);
+        c.strokeStyle = 'rgba(20,32,60,.22)'; c.lineWidth = 3; c.strokeRect(x, y, g, g);
+        c.fillStyle = n === 100 ? '#fffdf6' : INK; c.font = `${n === 100 ? 44 : 31}px ${DISPLAY}`; c.textAlign = 'left'; c.textBaseline = 'top';
+        c.fillText(String(n), x + 8, y + 9);
+      }
+    });
+    const edge = paint('#14203c', 0.5);
+    this.group.add(inspectable(mesh(new THREE.BoxGeometry(10 * C + 0.2, 0.24, 10 * C + 0.2), edge, 0, 0.12, 0), '게임판', '1번에서 100번까지 지그재그로 올라가요.'));
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(10 * C, 10 * C).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map, roughness: 0.7 }));
+    face.position.y = TOP - 0.01; face.receiveShadow = true; this.group.add(face);
+    for (const [a, b] of Object.entries(LADDERS)) this.group.add(ladder(+a, b));
+    Object.entries(SNAKES).forEach(([a, b], i) => this.group.add(snake(+a, b, ['#8b4fd8', '#e4483b', '#2f6fe0', '#f27a24'][i % 4])));
+    s.seats.forEach((p, i) => { const g = inspectable(makePawn(this.color(i), 0.62), `${p.name}님의 말`, '100번 칸을 향해 가는 중이에요.'); this.pawns.push(g); this.group.add(g); });
+    this.die.position.set(4.5, 0.35, 1.2);
+    this.group.add(inspectable(this.die, '주사위', '6이 나오면 한 번 더 굴려요.'));
+  }
+  /** 같은 칸에 여럿이면 조금씩 비켜 선다 */
+  private stand(i: number, pos: number[]) {
+    const same = pos.flatMap((p, j) => (p === pos[i] ? [j] : [])), k = same.indexOf(i), n = same.length;
+    const p = spot(pos[i], pos[i] ? TOP : 0);
+    if (pos[i] <= 0) return p.add(V((k % 2) * -0.5, 0, -Math.floor(k / 2) * 0.6 - (k % 2) * 0.2));
+    return n > 1 ? p.add(V(Math.cos((k / n) * 6.283) * 0.17, 0, Math.sin((k / n) * 6.283) * 0.17)) : p;
+  }
+  update(s: GameSnapshot, first: boolean) {
+    const v = s.view as SnakesState;
+    this.snap = s;
+    if (first || v.moveId === this.moveId) { if (first) { this.moveId = v.moveId; this.pawns.forEach((p, i) => p.position.copy(this.stand(i, v.pos))); if (v.last) this.die.quaternion.copy(dieQuat(v.last.roll)); } return; }
+    this.moveId = v.moveId;
+    const { seat, roll, path, slide } = v.last!, pawn = this.pawns[seat];
+    sfx.dice();
+    const side = this.angle(seat) > 0.1 && this.angle(seat) < Math.PI ? -1 : 1;
+    throwDie(this.die, roll, V(4.55, 0.35, 0.9), V(5.5 * side, 2, 4));
+    this.pawns.forEach((p, i) => { if (i !== seat) { cancel(p); p.position.copy(this.stand(i, v.pos)); } });
+    const stops = path.map((n) => spot(n));
+    const hop = (k: number) => {
+      if (k < stops.length) { moveTo(pawn, stops[k], 210, { arc: 0.35, ease: ease.inOut, done: () => { sfx.step(); hop(k + 1); } }); return; }
+      const end = this.stand(seat, v.pos);
+      if (slide) { (slide > path[path.length - 1] ? sfx.turn : sfx.lose)(); moveTo(pawn, end, 800, { arc: slide > path[path.length - 1] ? 0.5 : 0.1, ease: ease.inOut, delay: 120 }); }
+      else moveTo(pawn, end, 150);
+    };
+    tween({}, 1, () => {}, { delay: 1050, done: () => hop(0) });
+  }
+}
+
+function ladder(a: number, b: number): THREE.Group {
+  const p = spot(a, TOP + 0.05), q = spot(b, TOP + 0.05), len = p.distanceTo(q), g = new THREE.Group(), m = paint('#8a5a2b', 0.6);
+  for (const x of [-0.13, 0.13]) g.add(mesh(new THREE.CylinderGeometry(0.032, 0.032, len, 10).rotateX(Math.PI / 2), m, x, 0.06, 0));
+  const n = Math.round(len / 0.26);
+  for (let i = 1; i < n; i++) g.add(mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.28, 8).rotateZ(Math.PI / 2), m, 0, 0.06, -len / 2 + (i * len) / n));
+  g.position.copy(p).lerp(q, 0.5); g.lookAt(q);
+  return inspectable(g, '사다리', `${a}번에서 ${b}번으로 올라가요.`);
+}
+function snake(a: number, b: number, color: string): THREE.Group {
+  const p = spot(a, TOP + 0.12), q = spot(b, TOP + 0.08), d = q.clone().sub(p), side = V(-d.z, 0, d.x).normalize(), pts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(p.clone().addScaledVector(d, t).addScaledVector(side, Math.sin(t * Math.PI * 3) * 0.24 * Math.sin(t * Math.PI + 0.15)).setY(TOP + 0.1)); }
+  const g = new THREE.Group(), m = paint(color, 0.35);
+  g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.085, 12), m));
+  const head = mesh(new THREE.SphereGeometry(0.17, 20, 16), m, p.x, TOP + 0.16, p.z); head.scale.set(1, 0.8, 1); g.add(head);
+  for (const k of [-1, 1]) { const e = p.clone().addScaledVector(side, k * 0.085); g.add(mesh(new THREE.SphereGeometry(0.055, 12, 10), paint('#fffdf6', 0.2), e.x, TOP + 0.29, e.z), mesh(new THREE.SphereGeometry(0.028, 10, 8), paint(INK, 0.2), e.x, TOP + 0.335, e.z)); }
+  return inspectable(g, '뱀', `${a}번에서 ${b}번으로 미끄러져요.`);
+}

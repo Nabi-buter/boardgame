@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { CATALOG } from '../shared/catalog.ts';
+import { ENGINES } from '../shared/games/index.ts';
+import { omok, connect4, reversi } from '../shared/games/grid.ts';
+import { scoreFor, total } from '../shared/games/yacht.ts';
+import { liar } from '../shared/games/liar.ts';
+import { onecard, playable } from '../shared/games/onecard.ts';
+import { snakes } from '../shared/games/snakes.ts';
+
+function seeded(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+test('준비된 게임마다 엔진이 있다', () => {
+  assert.deepEqual(CATALOG.filter((g) => g.ready).map((g) => g.id).sort(), Object.keys(ENGINES).sort());
+});
+
+for (const g of CATALOG.filter((x) => x.ready)) {
+  test(`${g.name}: AI끼리 모든 인원으로 끝까지 둔다`, () => {
+    for (let n = g.min; n <= g.max; n++) for (let seed = 0; seed < (g.id === 'yacht' ? 1 : 6); seed++) {
+      const e = ENGINES[g.id], rng = seeded(seed * 100 + n), s = e.create(n, rng);
+      let steps = 0;
+      while (!e.result(s)) {
+        const seat = e.actors(s)[0];
+        assert.ok(seat !== undefined, '끝나지 않았는데 둘 사람이 없다');
+        const v = structuredClone(e.view(s, seat));
+        assert.equal(e.act(s, seat, e.bot(v, seat, rng), rng), null);
+        assert.ok(++steps < 5000, '게임이 끝나지 않는다');
+      }
+      assert.deepEqual(e.actors(s), []);
+      if (g.id === 'onecard') assert.equal(s.hands.flat().length + s.draw.length + s.pile.length, 54);
+    }
+  });
+}
+
+test('요트 점수', () => {
+  assert.equal(scoreFor([3, 3, 3, 1, 1], 8), 11);
+  assert.equal(scoreFor([3, 3, 3, 1, 2], 8), 0);
+  assert.equal(scoreFor([2, 3, 4, 5, 5], 9), 15);
+  assert.equal(scoreFor([2, 3, 4, 5, 6], 10), 30);
+  assert.equal(scoreFor([6, 6, 6, 6, 1], 7), 25);
+  assert.equal(scoreFor([4, 4, 4, 4, 4], 11), 50);
+  assert.equal(total([3, 6, 9, 12, 15, 18, null, null, null, null, null, null]), 98);
+});
+
+test('오목·사목 AI는 이길 수를 두고, 질 수를 막는다', () => {
+  for (const seat of [0, 1]) {
+    const s = omok.create(2, Math.random);
+    for (const c of [63, 64, 65, 66]) s.cells[c] = 0;
+    s.cells[62] = 1;
+    assert.equal(omok.bot(s, seat, Math.random).cell, 67);
+    const c = connect4.create(2, Math.random);
+    c.cells[0] = c.cells[1] = c.cells[2] = 0;
+    assert.equal(connect4.bot(c, seat, Math.random).cell % 7, 3);
+  }
+});
+
+test('리버시는 끼울 수 없는 곳을 거절한다', () => {
+  const s = reversi.create(2, Math.random);
+  assert.ok(reversi.act(s, 0, { cell: 0 }, Math.random));
+  assert.equal(reversi.act(s, 0, { cell: 19 }, Math.random), null);
+  assert.equal(s.cells[27], 0);
+});
+
+test('라이어 다이스: 남의 주사위는 가려지고 판정이 맞다', () => {
+  const s = liar.create(3, Math.random);
+  s.dice = [[1, 2, 3, 4, 4], [4, 4, 5, 5, 6], [2, 2, 3, 6, 6]];
+  assert.deepEqual(liar.view(s, 0).dice[1], [0, 0, 0, 0, 0]);
+  assert.ok(liar.view(s, null).dice.flat().every((d) => d === 0));
+  assert.equal(liar.act(s, 0, { t: 'bid', count: 5, face: 4 }, Math.random), null);
+  assert.ok(liar.act(s, 1, { t: 'bid', count: 5, face: 3 }, Math.random));
+  assert.equal(liar.act(s, 1, { t: 'liar' }, Math.random), null);
+  assert.equal(s.reveal!.actual, 5);
+  assert.deepEqual(s.counts, [5, 4, 5]);
+});
+
+test('원카드: 공격은 같거나 더 센 카드로만 막는다', () => {
+  const heart2 = 14, heartA = 13, spade2 = 1, heart9 = 21;
+  const v = { top: heart2, suit: 1, attack: 2 };
+  assert.ok(playable(heartA, v) && playable(spade2, v) && playable(52, v));
+  assert.ok(!playable(heart9, v));
+  assert.ok(!playable(spade2, { top: heartA, suit: 1, attack: 3 }));
+  const s = onecard.create(3, Math.random);
+  assert.equal(onecard.view(s, null).hand.length, 0);
+  assert.ok(!('hands' in onecard.view(s, 0)) && !('draw' in onecard.view(s, 0)));
+});
+
+test('뱀과 사다리: 100을 넘으면 되돌아온다', () => {
+  const s = snakes.create(2, Math.random);
+  s.pos[0] = 97;
+  snakes.act(s, 0, { t: 'roll' }, () => 0.7); // 5
+  assert.deepEqual(s.last!.path, [98, 99, 100, 99, 98]);
+  assert.equal(s.pos[0], 79);
+});

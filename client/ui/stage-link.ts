@@ -1,0 +1,32 @@
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import type { Insets, Stage } from '../three/stage.ts';
+
+let stage: Stage;
+export const bindStage = (s: Stage) => { stage = s; };
+export const theStage = () => stage;
+
+const parts = new Map<object, Partial<Insets>>();
+const push = () => {
+  const sum: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  for (const p of parts.values()) for (const k of Object.keys(p) as (keyof Insets)[]) sum[k] = Math.max(sum[k], p[k]!);
+  stage.setInsets(sum);
+};
+/** 이 요소가 가리는 만큼 3D 장면을 비켜 준다. 넓은 화면과 좁은 화면에서 붙는 쪽이 다를 수 있다 */
+export function useInset<T extends HTMLElement>(wide: keyof Insets, narrow: keyof Insets = wide) {
+  const ref = useRef<T>(null);
+  useLayoutEffect(() => {
+    const el = ref.current!, key = {};
+    const measure = () => {
+      const side = isStacked() ? narrow : wide, r = el.getBoundingClientRect();
+      const v = side === 'top' ? r.bottom : side === 'left' ? r.right : side === 'bottom' ? innerHeight - r.top : innerWidth - r.left;
+      parts.set(key, { [side]: Math.max(0, v) }); push();
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el); addEventListener('resize', measure); measure();
+    return () => { ro.disconnect(); removeEventListener('resize', measure); parts.delete(key); push(); };
+  }, []);
+  return ref;
+}
+/** 패널이 아래로 내려가는 화면. CSS의 (max-width: 719px), (orientation: portrait) 와 같은 기준 */
+const isStacked = () => innerWidth < 720 || innerHeight >= innerWidth;
+export const isNarrow = () => innerWidth < 720;

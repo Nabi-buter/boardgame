@@ -1,0 +1,9 @@
+# https://render.com 에서 New > Blueprint 로 이 저장소를 고르면 배포된다
+services:
+  - type: web
+    name: boardgame-room
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz

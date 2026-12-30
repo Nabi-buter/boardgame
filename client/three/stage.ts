@@ -1,0 +1,381 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import type { GameInfo } from '../../shared/catalog.ts';
+import type { GameSnapshot, Member } from '../../shared/protocol.ts';
+import { sfx } from '../sound.ts';
+import { gameBox, makePawn, nameTag } from './pieces.ts';
+import { SHELF_H, SHELF_W, Shelf } from './shelf.ts';
+import { PLAYER_COLORS, V, seatColor, ease, inspectable, mesh, moveTo, paint, stepTweens, tween, woodTexture } from './util.ts';
+import type { Info } from './util.ts';
+import { LiarDiceView, YachtView } from './views/dice.ts';
+import { Connect4View, OmokView, ReversiView } from './views/grid.ts';
+import { OneCardTable } from './views/onecard.ts';
+import { SnakesView } from './views/snakes.ts';
+import { findUp } from './views/view.ts';
+import type { GameView } from './views/view.ts';
+
+export type Mode = 'home' | 'lobby' | 'select' | 'play';
+export type Preset = 'seat' | 'top' | 'side';
+export interface Insets { top: number; right: number; bottom: number; left: number }
+const VIEWS: Record<string, new (s: GameSnapshot, send: (a: unknown) => void) => GameView> = {
+  yacht: YachtView, liar: LiarDiceView, onecard: OneCardTable, snakes: SnakesView, omok: OmokView, connect4: Connect4View, reversi: ReversiView,
+};
+const SHELF_Z = -22, FLOOR = -5.2, TABLE_R = 6.3, FOV = 40;
+const TAN = Math.tan((FOV / 2) * (Math.PI / 180));
+
+export class Stage {
+  onBox: (id: string) => void = () => {};
+  onInfo: (i: Info) => void = () => {};
+  onDismiss: () => void = () => {};
+  onAction: (a: unknown) => void = () => {};
+
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 120);
+  private controls: OrbitControls;
+  private sun = new THREE.DirectionalLight('#fff1d6', 2.5);
+  private shelf = new Shelf();
+  private table = new THREE.Group();
+  private pawns = new Map<string, { g: THREE.Group; key: string }>();
+  private marker: THREE.Mesh;
+  private view: GameView | null = null;
+  private viewKey = '';
+  private tableBox: THREE.Group | null = null;
+  private mode: Mode = 'home';
+  private insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  private flying = false;
+  /** 직접 시점을 돌렸으면 화면 크기가 바뀌어도 그대로 둔다 */
+  private moved = false;
+  private snap: GameSnapshot | null = null;
+
+  // 물건을 꺼내 돌려보는 별도 장면
+  private hand = new THREE.Scene();
+  private handCam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+  private handCtl: OrbitControls;
+  private handObj: THREE.Object3D | null = null;
+  private handRect = { x: 0, y: 0, w: 1, h: 1 };
+  private dim = { v: 0 };
+  private dimScene = new THREE.Scene();
+  private dimCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private dimMat = new THREE.MeshBasicMaterial({ color: '#0e1830', transparent: true, depthTest: false, toneMapped: false });
+
+  constructor(private canvas: HTMLCanvasElement) {
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
+    r.setPixelRatio(Math.min(devicePixelRatio, 2));
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = THREE.PCFShadowMap;
+    r.toneMapping = THREE.NeutralToneMapping;
+    r.autoClear = false;
+    const env = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environment = env; this.scene.environmentIntensity = 0.55;
+    this.scene.background = new THREE.Color('#e3a11c');
+    this.hand.environment = env; this.hand.environmentIntensity = 0.75;
+
+    this.buildRoom();
+    this.marker = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.06, 12, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd24a' }));
+    this.marker.visible = false;
+    this.table.add(this.marker);
+
+    this.controls = new OrbitControls(this.camera, canvas);
+    Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, enablePan: false, minDistance: 5, maxDistance: 46, maxPolarAngle: 1.5, rotateSpeed: 0.7 });
+    this.controls.addEventListener('start', () => { this.flying = false; this.moved = true; });
+
+    const key = new THREE.DirectionalLight('#ffffff', 2.4);
+    key.position.set(2, 3, 5);
+    this.hand.add(this.handCam); this.handCam.add(key);
+    this.handCtl = new OrbitControls(this.handCam, canvas);
+    Object.assign(this.handCtl, { enableDamping: true, dampingFactor: 0.06, enablePan: false, enabled: false, autoRotateSpeed: 1.6, minPolarAngle: 0.25, maxPolarAngle: 2.9 });
+    this.handCtl.addEventListener('start', () => { this.handCtl.autoRotate = false; });
+    this.dimScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.dimMat));
+
+    this.bindPointer();
+    new ResizeObserver(() => this.resize()).observe(canvas);
+    this.resize();
+    this.goto(true);
+    r.setAnimationLoop((t) => this.frame(t));
+  }
+
+  private buildRoom() {
+    this.scene.add(new THREE.HemisphereLight('#fff6e0', '#7a4a20', 0.9), this.sun, this.sun.target);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.03; this.sun.shadow.radius = 3;
+    Object.assign(this.sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
+
+    const wall = mesh(new THREE.PlaneGeometry(90, 40), paint('#f3b02a', 0.95), 0, 10, SHELF_Z - 1.62);
+    wall.castShadow = false;
+    const floor = mesh(new THREE.PlaneGeometry(90, 70).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: woodTexture('#8d5427', '#4a2509', 9), roughness: 0.6 }), 0, FLOOR, 0);
+    floor.castShadow = false;
+    const skirting = mesh(new THREE.BoxGeometry(90, 0.7, 0.2), paint('#fffdf6', 0.6), 0, FLOOR + 0.35, SHELF_Z - 1.55);
+    this.shelf.group.position.set(0, FLOOR + SHELF_H / 2, SHELF_Z);
+    this.scene.add(wall, floor, skirting, this.shelf.group);
+
+    const woodMat = new THREE.MeshStandardMaterial({ map: woodTexture('#e0b27a', '#a06a30', 2), roughness: 0.5 });
+    const top = mesh(new THREE.CylinderGeometry(TABLE_R, TABLE_R, 0.3, 96), woodMat, 0, -0.15, 0);
+    this.table.add(top, mesh(new THREE.CylinderGeometry(0.5, 0.7, 4.8, 32), paint('#14203c', 0.4), 0, -2.6, 0), mesh(new THREE.CylinderGeometry(2.4, 2.6, 0.2, 48), paint('#14203c', 0.4), 0, FLOOR + 0.1, 0));
+    this.scene.add(this.table);
+  }
+
+  // ── 카메라 ───────────────────────────────────
+  private resize() {
+    const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.applyOffset();
+    if (this.mode !== 'play' && this.mode !== 'lobby') this.goto(true); else if (!this.moved) this.goto(false);
+  }
+  /** UI가 가리는 가장자리. 남은 영역의 가운데에 장면이 오게 한다 */
+  setInsets(i: Partial<Insets>) {
+    const n = { top: 0, right: 0, bottom: 0, left: 0, ...i };
+    if (JSON.stringify(n) === JSON.stringify(this.insets)) return;
+    this.insets = n;
+    this.applyOffset();
+    if (!this.moved) this.goto(false);
+  }
+  private get free() {
+    const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1, i = this.insets;
+    return { w, h, fw: Math.max(120, w - i.left - i.right), fh: Math.max(120, h - i.top - i.bottom) };
+  }
+  private applyOffset() {
+    const { w, h } = this.free, i = this.insets;
+    this.camera.setViewOffset(w, h, (i.right - i.left) / 2, (i.bottom - i.top) / 2, w, h);
+  }
+  /** 폭 2*half, 높이 2*hh가 남은 영역에 들어오는 거리 */
+  private distFor(half: number, hh: number) {
+    const { h, fw, fh } = this.free;
+    return Math.max((hh * h) / fh, (half * h) / fw) / TAN;
+  }
+  private pose(preset: Preset = 'seat'): { p: THREE.Vector3; t: THREE.Vector3 } {
+    const sy = FLOOR + SHELF_H / 2;
+    if (this.mode === 'home') {
+      const portrait = this.free.w < this.free.h;
+      const t = V(0, sy + 0.4, SHELF_Z), d = this.distFor(portrait ? SHELF_W * 0.62 : SHELF_W * 0.55, portrait ? 5.8 : 4.4);
+      return { p: t.clone().add(V(-d * 0.42, d * 0.02, d * 0.9)), t };
+    }
+    if (this.mode === 'select') {
+      const t = V(0, sy + 0.1, SHELF_Z);
+      return { p: t.clone().add(V(0, 0, this.distFor(SHELF_W / 2 + 0.55, SHELF_H / 2 + 0.45))), t };
+    }
+    const f = this.mode === 'play' && this.view ? this.view.frame : { half: 5.2, tilt: 1.0, lookY: 0.3 };
+    const tilt = preset === 'top' ? 0.02 : preset === 'side' ? 1.3 : f.tilt;
+    const d = this.distFor(f.half + 0.4, 1.95 + f.half * Math.max(0.55, Math.cos(tilt))) + (tilt < 0.9 ? 1 : 2.2);
+    const t = V(0, f.lookY, 0.25);
+    return { p: t.clone().add(V(0, Math.cos(tilt) * d, Math.sin(tilt) * d)), t };
+  }
+  private goto(now: boolean, preset?: Preset) {
+    const { p, t } = this.pose(preset), orbit = this.mode === 'play' || this.mode === 'lobby';
+    this.controls.enabled = orbit && !this.handObj;
+    this.table.visible = orbit;
+    this.placeSun(orbit);
+    const p0 = this.camera.position.clone(), t0 = this.controls.target.clone();
+    this.flying = true; this.moved = false;
+    tween(this.camera, now ? 1 : 900, (k) => {
+      if (!this.flying) return;
+      this.camera.position.lerpVectors(p0, p, k);
+      this.controls.target.lerpVectors(t0, t, k);
+      this.camera.lookAt(this.controls.target);
+    }, { ease: ease.inOut, done: () => { this.flying = false; } });
+  }
+  private placeSun(table: boolean) {
+    const c = table ? V(0, 0, 0) : V(0, FLOOR + SHELF_H / 2, SHELF_Z);
+    this.sun.target.position.copy(c);
+    this.sun.position.copy(c).add(table ? V(-5, 14, 6) : V(-6, 9, 15));
+  }
+  setView(p: Preset) { this.goto(false, p); }
+
+  // ── 장면 채우기 ───────────────────────────────
+  setMode(m: Mode) {
+    if (m === this.mode) return;
+    const sameSpot = (a: Mode) => a === 'play' || a === 'lobby';
+    const jump = sameSpot(m) !== sameSpot(this.mode);
+    this.mode = m;
+    if (jump) { // 멀리 떨어진 곳은 조금 가까운 곳에서 시작해 다가간다
+      const { p, t } = this.pose();
+      this.camera.position.copy(p).add(p.clone().sub(t).multiplyScalar(0.18));
+      this.controls.target.copy(t);
+    }
+    this.goto(false);
+  }
+  setShelf(games: GameInfo[], s: Record<string, string[]>) { this.shelf.setGames(games); this.shelf.setSuggestions(s); }
+
+  private spot(i: number, a: number, r: number) {
+    if (this.snap && i === this.snap.mySeat && this.view?.mySpot) return this.view.mySpot.clone();
+    return V(-Math.sin(a) * r, 0, Math.cos(a) * r);
+  }
+  setMembers(members: Member[]) {
+    const seats = this.snap ? this.snap.seats : members.filter((m) => !m.spectator);
+    const n = seats.length, base = this.snap ? (this.snap.mySeat ?? 0) : 0;
+    const want = new Set<string>();
+    seats.forEach((m, i) => {
+      const slot = this.snap ? `s${i}` : m.id, key = `${m.name}|${m.color}|${this.snap?.session ?? ''}`;
+      want.add(slot);
+      let e = this.pawns.get(slot);
+      if (e && e.key !== key) { this.table.remove(e.g); e = undefined; }
+      const a = ((i - base) / n) * Math.PI * 2, r = this.snap ? 5.35 : 3.6;
+      const to = this.spot(i, a, r), col = this.snap ? seatColor(this.snap, i) : PLAYER_COLORS[m.color];
+      if (!e) {
+        const g = inspectable(makePawn(col, this.snap ? 0.9 : 1.5), m.name, m.bot ? 'AI 플레이어예요. 사람과 똑같이 자기 패만 보고 둬요.' : '함께 하는 플레이어예요.');
+        const tag = nameTag(m.name, col);
+        tag.position.y = this.snap ? 1.62 : 1.5;
+        tag.scale.multiplyScalar(this.snap ? 0.95 : 0.85);
+        g.add(tag);
+        g.position.copy(to).y = 3;
+        e = { g, key };
+        this.pawns.set(slot, e);
+        this.table.add(g);
+        moveTo(g, to, 520, { ease: ease.bounce });
+        if (!this.snap) setTimeout(sfx.chip, 200);
+      } else if (e.g.position.distanceTo(to) > 0.02) moveTo(e.g, to, 400, { arc: 0.6 });
+    });
+    for (const [k, e] of this.pawns) if (!want.has(k)) { this.table.remove(e.g); this.pawns.delete(k); }
+  }
+
+  setGame(s: GameSnapshot | null) {
+    this.snap = s;
+    const key = s ? `${s.id}:${s.session}` : '';
+    const first = key !== this.viewKey;
+    if (first) {
+      if (this.view) { (this.view as { dispose?: () => void }).dispose?.(); this.table.remove(this.view.group); this.view = null; }
+      if (this.tableBox) { this.table.remove(this.tableBox); this.tableBox = null; }
+      this.viewKey = key;
+      if (s) {
+        this.view = new VIEWS[s.id](s, (a) => this.onAction(a));
+        this.table.add(this.view.group);
+        // 테이블 옆에 상자를 눕혀 둔다. 누르면 규칙을 다시 볼 수 있다
+        const b = (this.tableBox = gameBox(s.id));
+        b.scale.setScalar(1.05); b.rotation.set(-Math.PI / 2, 0, 0.5); b.position.set(4.35, 0.22, -3.35);
+        this.table.add(b);
+      }
+    }
+    if (s && this.view) {
+      this.view.update(s, first);
+      if (first && this.mode === 'play') this.goto(false);
+    }
+    this.marker.visible = !!s && s.actors.length > 0;
+    if (s?.actors.length) { const i = s.actors[0]; this.marker.position.copy(this.spot(i, ((i - (s.mySeat ?? 0)) / s.seats.length) * Math.PI * 2, 5.35)).y = 0.05; }
+  }
+
+  // ── 꺼내 보기 ─────────────────────────────────
+  /** 상자를 꺼내 중앙에 띄운다. rect는 화면에서 상자가 놓일 영역 */
+  showBox(id: string) { this.shelf.setOut(id); this.hold(gameBox(id), true); }
+  private hold(o: THREE.Object3D, box: boolean) {
+    this.drop();
+    sfx.box();
+    const wrap = new THREE.Group(), b = new THREE.Box3().setFromObject(o), c = b.getCenter(V(0, 0, 0)), size = b.getSize(V(0, 0, 0)).length();
+    o.position.sub(c);
+    wrap.add(o);
+    this.handObj = wrap;
+    this.hand.add(wrap);
+    this.controls.enabled = false;
+    this.handCtl.enabled = true;
+    this.handCtl.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.handCam.position.set(box ? -1.9 : 1.6, box ? 0.7 : 2.6, box ? 5.6 : 5);
+    this.handCtl.target.set(0, 0, 0);
+    this.handCtl.minDistance = 3; this.handCtl.maxDistance = 11;
+    const s = 2.35 / size;
+    tween(wrap, 620, (k) => { wrap.scale.setScalar(s * (0.35 + 0.65 * k)); wrap.rotation.y = (1 - k) * -2.6; }, { ease: ease.back });
+    this.fade(1);
+  }
+  drop() {
+    if (!this.handObj) { this.shelf.setOut(null); return; }
+    this.hand.remove(this.handObj);
+    this.handObj = null;
+    this.handCtl.enabled = false;
+    this.controls.enabled = this.mode === 'play' || this.mode === 'lobby';
+    this.fade(0);
+  }
+  closeBox() { this.drop(); this.shelf.setOut(null); }
+  private fade(to: number) { const v0 = this.dim.v; tween(this.dim, 260, (k) => { this.dim.v = v0 + (to - v0) * k; }); }
+  setHandRect(x: number, y: number, w: number, h: number) { this.handRect = { x, y, w: Math.max(1, w), h: Math.max(1, h) }; }
+
+  // ── 누르기 ───────────────────────────────────
+  private bindPointer() {
+    const ray = new THREE.Raycaster(), p = new THREE.Vector2(), down = new Map<number, { x: number; y: number }>();
+    let multi = false;
+    const cast = (e: PointerEvent, root: THREE.Object3D) => {
+      const r = this.canvas.getBoundingClientRect();
+      p.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      this.camera.updateMatrixWorld();
+      ray.setFromCamera(p, this.camera);
+      return ray.intersectObject(root, true).find((h) => { if ((h.object as THREE.Sprite).isSprite) return false; for (let o: THREE.Object3D | null = h.object; o; o = o.parent) if (!o.visible) return false; return true; }) ?? null;
+    };
+    this.canvas.addEventListener('pointerdown', (e) => { down.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (down.size > 1) multi = true; });
+    this.canvas.addEventListener('pointercancel', (e) => { down.delete(e.pointerId); if (!down.size) multi = false; });
+    this.canvas.addEventListener('pointerup', (e) => {
+      const d = down.get(e.pointerId), wasMulti = multi;
+      down.delete(e.pointerId);
+      if (!down.size) multi = false;
+      if (!d || wasMulti || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 9) return;
+      if (this.handObj) { // 상자 바깥을 누르면 내려놓는다
+        const q = this.handRect, r = this.canvas.getBoundingClientRect();
+        p.set(((e.clientX - r.left - q.x) / q.w) * 2 - 1, -((e.clientY - r.top - q.y) / q.h) * 2 + 1);
+        ray.setFromCamera(p, this.handCam);
+        if (!ray.intersectObject(this.handObj, true).length) this.onDismiss();
+        return;
+      }
+      if (this.mode === 'select') { const id = findUp<string>(cast(e, this.shelf.group)?.object ?? null, 'game'); if (id) this.onBox(id); return; }
+      if (this.mode === 'home') return;
+      const hit = cast(e, this.table);
+      if (!hit) return;
+      if (this.view && this.view.tap(hit, e.pointerType !== 'mouse')) return;
+      const box = findUp<string>(hit.object, 'game');
+      if (box) { this.onBox(box); return; }
+      const info = findUp<Info>(hit.object, 'info');
+      if (!info) return;
+      let o: THREE.Object3D = hit.object;
+      while (o.userData.info === undefined) o = o.parent!;
+      const copy = o.clone(true);
+      copy.traverse((c) => { if ((c as THREE.Sprite).isSprite) c.visible = false; });
+      for (const c of [...copy.children]) if ((c as THREE.Sprite).isSprite) copy.remove(c);
+      copy.position.set(0, 0, 0);
+      copy.scale.copy(o.getWorldScale(V(0, 0, 0)));
+      if (o.userData.isCard) copy.rotation.set(0, 0, 0);
+      this.hold(copy, false);
+      this.onInfo(info);
+    });
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || e.buttons || this.handObj) return;
+      let hot = false;
+      if (this.mode === 'select') { const id = findUp<string>(cast(e, this.shelf.group)?.object ?? null, 'game') ?? null; this.shelf.setHover(id); hot = !!id; }
+      else if (this.mode === 'play' && this.view) { const h = cast(e, this.table); this.view.hover(h); hot = !!h && (!!findUp(h.object, 'info') || !!findUp(h.object, 'game') || !!findUp(h.object, 'deck')); }
+      this.canvas.style.cursor = hot ? 'pointer' : '';
+    });
+  }
+
+  /** 느린 기기에서는 해상도, 그림자 순으로 낮춘다 */
+  private adapt(t: number) {
+    const dt = t - this.lastT;
+    this.lastT = t;
+    if (dt > 400 || dt <= 0) return; // 탭을 떠났다 온 경우
+    this.slow = dt > 34 ? this.slow + 1 : Math.max(0, this.slow - 0.5);
+    if (this.slow < 45) return;
+    this.slow = 0;
+    const r = this.renderer, pr = r.getPixelRatio();
+    if (pr > 1) { r.setPixelRatio(Math.max(1, pr - 0.5)); r.setSize(this.free.w, this.free.h, false); }
+    else if (this.sun.castShadow) this.sun.castShadow = false;
+  }
+  private lastT = 0;
+  private slow = 0;
+  private frame(t: number) {
+    this.adapt(t);
+    stepTweens(performance.now());
+    if (this.controls.enabled && !this.flying) this.controls.update();
+    this.view?.tick(t);
+    if (this.marker.visible) { const s = 1 + Math.sin(t / 260) * 0.09; this.marker.scale.set(s, 1, s); }
+    const r = this.renderer, { w, h } = this.free;
+    r.setViewport(0, 0, w, h); r.setScissorTest(false);
+    r.clear(); r.render(this.scene, this.camera);
+    if (this.dim.v > 0.01) { this.dimMat.opacity = this.dim.v * 0.74; r.render(this.dimScene, this.dimCam); }
+    if (this.handObj) {
+      const q = this.handRect;
+      this.handCam.aspect = q.w / q.h;
+      // 세로로 좁은 영역이면 시야각을 넓혀 상자가 잘리지 않게
+      this.handCam.fov = q.w < q.h ? 2 * Math.atan(Math.tan(0.262) * Math.min(1.7, q.h / q.w)) * (180 / Math.PI) : 30;
+      this.handCam.updateProjectionMatrix();
+      this.handCtl.update();
+      r.setViewport(q.x, h - q.y - q.h, q.w, q.h);
+      r.clearDepth(); r.render(this.hand, this.handCam);
+    }
+  }
+}

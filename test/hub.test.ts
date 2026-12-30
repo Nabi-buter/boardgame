@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Hub } from '../shared/hub.ts';
+import type { ClientMsg, RoomView, ServerMsg } from '../shared/protocol.ts';
+
+function player(hub: Hub, name: string) {
+  const token = `${name}-token-0123456789`;
+  const p = {
+    room: null as RoomView | null, errors: [] as string[], rooms: [] as any[], id: '',
+    conn: hub.connect(() => {}),
+    connect() {
+      p.conn = hub.connect((m: ServerMsg) => {
+        if (m.t === 'room') p.room = structuredClone(m.room);
+        if (m.t === 'error') p.errors.push(m.text);
+        if (m.t === 'left') p.room = null;
+        if (m.t === 'rooms') p.rooms = m.rooms;
+        if (m.t === 'welcome') p.id = m.id;
+      });
+      p.say({ t: 'hello', token, name });
+    },
+    say(m: ClientMsg) { hub.handle(p.conn, m); },
+  };
+  p.connect();
+  return p;
+}
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+test('방 만들기 → 참가 → 추천 → 시작 → 관전 → 다음 판 참가', async () => {
+  const hub = new Hub(Math.random, 0.01);
+  const a = player(hub, '방장'), b = player(hub, '친구'), c = player(hub, '지각');
+  a.say({ t: 'create', title: '', isPublic: true });
+  const code = a.room!.code;
+  a.say({ t: 'phase', phase: 'select' });
+  assert.match(a.errors.pop()!, /2명부터/);
+  b.say({ t: 'join', code: code.toLowerCase() });
+  assert.equal(b.room!.members.length, 2);
+  b.say({ t: 'addBot' });
+  assert.match(b.errors.pop()!, /방장만/);
+  a.say({ t: 'phase', phase: 'select' });
+  b.say({ t: 'suggest', game: 'omok' });
+  assert.deepEqual(a.room!.suggestions, { omok: [b.id] });
+
+  c.say({ t: 'list' });
+  assert.equal(c.rooms[0].phase, 'select');
+  c.say({ t: 'join', code });
+  assert.equal(c.room!.members.find((m) => m.id === c.id)!.spectator, true);
+
+  a.say({ t: 'start', game: 'omok', players: [a.id, b.id, c.id] });
+  assert.equal(a.room!.game!.seats.length, 2);
+  assert.equal(c.room!.game!.mySeat, null);
+  c.say({ t: 'act', action: { cell: 3 } });
+  assert.match(c.errors.pop()!, /구경/);
+  const [now, other] = a.room!.game!.actors[0] === a.room!.game!.mySeat ? [a, b] : [b, a];
+  other.say({ t: 'act', action: { cell: 3 } });
+  assert.match(other.errors.pop()!, /차례/);
+  now.say({ t: 'act', action: { cell: 3 } });
+  assert.equal(other.room!.game!.view.last, 3);
+
+  a.say({ t: 'phase', phase: 'select' });
+  assert.equal(c.room!.members.find((m) => m.id === c.id)!.spectator, false);
+});
+
+test('비공개 방은 목록에 없고, 끊겼다 돌아오면 자리가 남아 있다', async () => {
+  const hub = new Hub(Math.random, 0.01);
+  const a = player(hub, '방장'), b = player(hub, '친구');
+  a.say({ t: 'create', title: '비밀', isPublic: false });
+  b.say({ t: 'list' });
+  assert.equal(b.rooms.length, 0);
+  b.say({ t: 'join', code: a.room!.code });
+  hub.disconnect(b.conn);
+  assert.equal(a.room!.members[1].online, false);
+  b.connect();
+  assert.equal(b.room!.members[1].online, true);
+  hub.disconnect(a.conn);
+  await wait(700);
+  assert.equal(b.room!.hostId, b.id, '방장이 넘어온다');
+  b.say({ t: 'leave' });
+  assert.equal(hub.rooms.size, 0);
+});
+
+test('AI를 채워 8명, 게임 중에 나간 사람 자리는 AI가 끝까지 둔다', async () => {
+  const hub = new Hub(Math.random, 0.0005);
+  const a = player(hub, '방장'), b = player(hub, '친구');
+  a.say({ t: 'create', title: '', isPublic: true });
+  b.say({ t: 'join', code: a.room!.code });
+  for (let i = 0; i < 7; i++) a.say({ t: 'addBot' });
+  assert.equal(a.room!.members.length, 8);
+  assert.equal(a.errors.length, 1);
+  assert.equal(new Set(a.room!.members.map((m) => m.color)).size, 8);
+  a.say({ t: 'phase', phase: 'select' });
+  a.say({ t: 'start', game: 'liar', players: a.room!.members.map((m) => m.id) });
+  a.say({ t: 'leave' });
+  // 남은 사람은 AI 두뇌를 빌려 대신 둔다
+  const { liar } = await import('../shared/games/liar.ts');
+  for (let i = 0; i < 4000 && !b.room!.game!.result; i++) {
+    const g = b.room!.game!;
+    if (g.mySeat !== null && g.actors.includes(g.mySeat)) b.say({ t: 'act', action: liar.bot(g.view, g.mySeat, Math.random) });
+    await wait(2);
+  }
+  assert.ok(b.room!.game!.result);
+});

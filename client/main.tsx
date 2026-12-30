@@ -1,0 +1,87 @@
+import { effect } from '@preact/signals';
+import { render } from 'preact';
+import { gameInfo, fits, CATALOG } from '../shared/catalog.ts';
+import { ENGINES } from '../shared/games/index.ts';
+import { send, start } from './net.ts';
+import { sfx } from './sound.ts';
+import { busy, held, myTurn, omokGhost, openBox, room, say, sevenCard, shelfCount } from './state.ts';
+import './style.css';
+import { Stage } from './three/stage.ts';
+import { App, resultReady } from './ui/app.tsx';
+import { bindStage } from './ui/stage-link.ts';
+
+async function boot() {
+  // 표지를 그리기 전에 글꼴이 있어야 한다
+  await Promise.race([document.fonts.load('40px "Black Han Sans"', '보드게임방'), new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
+  const root = document.getElementById('ui')!;
+  let stage: Stage;
+  try { stage = new Stage(document.getElementById('stage') as HTMLCanvasElement); }
+  catch (e) {
+    console.error(e);
+    root.innerHTML = '<p class="loading">이 브라우저에서는 3D 화면(WebGL)을 켤 수 없어요. 다른 브라우저로 열어 주세요.</p>';
+    return;
+  }
+  bindStage(stage);
+  stage.onAction = (action) => send({ t: 'act', action });
+  stage.onBox = (id) => { openBox.value = id; };
+  stage.onInfo = (i) => { held.value = i; };
+  stage.onDismiss = () => { openBox.value = null; held.value = null; };
+
+  // 방 상태 → 3D 장면
+  let session = 0, resultTimer = 0, phase = '';
+  effect(() => {
+    const r = room.value, g = r?.game ?? null;
+    if (phase !== (r?.phase ?? '')) { phase = r?.phase ?? ''; openBox.value = null; held.value = null; }
+    stage.setMode(!r ? 'home' : r.phase);
+    stage.setGame(g);
+    stage.setMembers(r?.members ?? []);
+    if ((g?.session ?? 0) !== session) { session = g?.session ?? 0; clearTimeout(resultTimer); resultReady.value = false; busy.value = false; omokGhost.value = null; sevenCard.value = null; }
+    if (g?.result && !resultTimer) {
+      const wait = ENGINES[g.id].botDelay?.(g.view) ?? 1700;
+      resultTimer = window.setTimeout(() => { resultReady.value = true; g.mySeat === null || g.result!.winners.includes(g.mySeat) ? sfx.win() : sfx.lose(); }, Math.max(1500, wait));
+    } else if (!g?.result) { clearTimeout(resultTimer); resultTimer = 0; }
+  });
+  // 책장에는 고른 인원에 맞는 게임만
+  effect(() => {
+    const r = room.value;
+    const list = r ? CATALOG.filter((x) => fits(x, shelfCount.value)) : CATALOG;
+    stage.setShelf([...list].sort((a, b) => +b.ready - +a.ready), r?.phase === 'select' ? r.suggestions : {});
+  });
+  // 인원이 바뀌면 책장도 그 인원으로
+  let before = 0;
+  effect(() => {
+    const n = room.value?.members.filter((m) => !m.spectator).length ?? 0;
+    if (n !== before) { before = n; shelfCount.value = Math.max(2, n); }
+  });
+  effect(() => {
+    const id = openBox.value;
+    if (id) { held.value = null; stage.showBox(id); } else stage.closeBox();
+  });
+  effect(() => { if (!held.value && !openBox.value) stage.drop(); });
+  // 주사위가 구르는 동안에는 다음 행동을 잠근다
+  let roll = '', busyTimer = 0;
+  effect(() => {
+    const g = room.value?.game;
+    const key = !g ? '' : g.id === 'yacht' ? `${g.session}:${g.view.rollId}` : g.id === 'snakes' ? `${g.session}:${g.view.moveId}` : '';
+    if (key === roll) return;
+    const fresh = key.split(':')[0] !== roll.split(':')[0];
+    roll = key;
+    if (!key || fresh) return;
+    busy.value = true;
+    clearTimeout(busyTimer);
+    busyTimer = window.setTimeout(() => { busy.value = false; }, g!.id === 'yacht' ? 1050 : ENGINES.snakes.botDelay!(g!.view) - 300);
+  });
+  let mine = false;
+  effect(() => { const t = myTurn.value; if (t && !mine && room.value?.game?.seats.length) sfx.turn(); mine = t; });
+  let suggested = 0;
+  effect(() => {
+    const r = room.value, all = r ? Object.entries(r.suggestions).flatMap(([g, w]) => w.map((x) => [g, x])) : [];
+    if (r && all.length > suggested && r.phase === 'select') { const [g, x] = all[all.length - 1]; const who = r.members.find((m) => m.id === x); if (who) say(`${who.name}님이 ${gameInfo(g)!.name} 추천!`); }
+    suggested = all.length;
+  });
+
+  root.textContent = '';
+  render(<App />, root);
+  void start();
+}
+void boot();

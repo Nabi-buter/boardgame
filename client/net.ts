@@ -1,0 +1,54 @@
+import type { ClientMsg, ServerMsg } from '../shared/protocol.ts';
+import { chat, connected, myId, openBox, room, rooms, say } from './state.ts';
+
+/** 체험판 빌드: 서버 없이 브라우저 안에서 방을 돌린다(AI 전용) */
+export const DEMO = import.meta.env.MODE === 'demo';
+
+const store = (s: () => Storage, k: string, v?: string): string | null => {
+  try { if (v === undefined) return s().getItem(k); s().setItem(k, v); return v; } catch { return null; }
+};
+export const savedName = () => store(() => localStorage, 'name') ?? '';
+export const saveName = (n: string) => store(() => localStorage, 'name', n);
+
+// 탭마다 다른 사람으로 친다. 새로고침해도 같은 자리로 돌아온다
+const token = store(() => sessionStorage, 'token') ?? Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, '0')).join('');
+store(() => sessionStorage, 'token', token);
+
+let post: (m: ClientMsg) => void = () => {};
+export const send = (m: ClientMsg) => post(m);
+
+
+function receive(m: ServerMsg) {
+  switch (m.t) {
+    case 'welcome':
+      myId.value = m.id; connected.value = true;
+      if (!m.inRoom && room.value) { room.value = null; say('방과 연결이 끊어졌어요.'); }
+      break;
+    case 'room': if (room.value?.code !== m.room.code) chat.value = []; room.value = m.room; break;
+    case 'rooms': rooms.value = m.rooms; break;
+    case 'left': room.value = null; openBox.value = null; chat.value = []; if (m.reason) say(m.reason); break;
+    case 'chat': chat.value = [...chat.value.slice(-99), m.line]; break;
+    case 'error': say(m.text); break;
+  }
+}
+const hello = (): ClientMsg => ({ t: 'hello', token, name: savedName() });
+
+export async function start() {
+  if (DEMO) {
+    const { Hub } = await import('../shared/hub.ts');
+    const hub = new Hub();
+    const conn = hub.connect((m) => { const c = structuredClone(m); queueMicrotask(() => receive(c)); });
+    post = (m) => hub.handle(conn, m);
+    post(hello());
+    return;
+  }
+  let wait = 500;
+  const open = () => {
+    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    ws.onopen = () => { wait = 500; ws.send(JSON.stringify(hello())); };
+    ws.onmessage = (e) => receive(JSON.parse(e.data));
+    ws.onclose = () => { connected.value = false; setTimeout(open, wait); wait = Math.min(wait * 1.7, 8000); };
+    post = (m) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m)); else say('서버에 다시 연결하고 있어요.'); };
+  };
+  open();
+}
