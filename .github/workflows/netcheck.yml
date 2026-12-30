@@ -12,7 +12,9 @@ jobs:
     strategy: { fail-fast: false, matrix: { role: [host, guest] } }
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir /tmp/n && cp test/net/*.cjs /tmp/n && cd /tmp/n && npm init -y >/dev/null && npm i playwright ws >/dev/null && npx playwright install --with-deps --only-shell chromium >/dev/null
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: mkdir /tmp/n && cp test/net/live.cjs /tmp/n && cd /tmp/n && npm init -y >/dev/null && npm i playwright >/dev/null && npx playwright install --with-deps --only-shell chromium >/dev/null
       - if: matrix.role == 'host'
-        run: cd /tmp/n && node brokers.cjs
+        run: node --experimental-strip-types test/net/brokers.ts
       - run: cd /tmp/n && C=$(echo ABCDEFGHJKLMNPQRSTUVWXYZ23456789 | cut -c$((GITHUB_RUN_NUMBER % 32 + 1))) && node live.cjs ${{ matrix.role }} $C$C$C$C$C
