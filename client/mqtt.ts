@@ -21,7 +21,11 @@ export class Mqtt {
   private beat: ReturnType<typeof setInterval>;
   private closed = false;
   private seq = 1;
-  constructor(readonly url: string, private on: { message: OnMessage; up: () => void; down: () => void }, private will?: Will) {
+  readonly url: string;
+  private on: { message: OnMessage; up: () => void; down: () => void };
+  private will?: Will;
+  constructor(url: string, on: { message: OnMessage; up: () => void; down: () => void }, will?: Will) {
+    this.url = url; this.on = on; this.will = will;
     this.beat = setInterval(() => this.check(), 25_000);
     this.open();
   }
@@ -79,7 +83,7 @@ export class Mqtt {
     if (this.closed) return;
     if (!this.up) { if (!this.ws) { this.wait = 800; this.open(); } return; }
     if (this.ws?.readyState !== 1) return this.drop();
-    this.raw(new Uint8Array([0xc0, 0])); clearTimeout(this.guard); this.guard = setTimeout(() => this.drop(), 5000);
+    this.raw(new Uint8Array([0xc0, 0])); clearTimeout(this.guard); this.guard = setTimeout(() => this.drop(), 4000);
   }
   subscribe(t: string) { this.topics.add(t); if (this.up) this.ask([t]); }
   /** keep: 0이면 그때 듣는 사람에게만, 아니면 그 초만큼 서버에 남긴다. 빈 내용을 남기면 지워진다 */
