@@ -113,3 +113,13 @@ input:focus { border-color: var(--blue); outline: 0; } input.code { font: 30px v
 .crew { width: 100%; max-width: 620px; font-size: 14px; } .crew summary { cursor: pointer; text-align: center; color: var(--blue-d); font-weight: 700; padding: 5px; } .crew ul { max-height: 30vh; overflow: auto; display: grid; gap: 8px; padding: 4px; } .crew li { display: flex; gap: 10px; align-items: flex-start; } .crew i { display: block; opacity: .8; } .crew .dead { opacity: .4; }
 .pieces { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; max-height: 22vh; overflow: auto; } .pieces button { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 4px; border: 0; border-radius: 9px; background: var(--soft); cursor: pointer; } .pieces .on { background: #ffd84a; } .pieces button:disabled { opacity: .6; cursor: default; }
 .crew summary .role { display: inline-flex; color: var(--ink, #14203c); font-weight: 400; } .crew summary u { color: var(--blue-d); white-space: nowrap; }
+
+/* 안내 창은 transform 없이 가운데에 둔다. 그래야 펼친 목록(.crew ul)을 화면 위쪽에 띄워 손패를 가리지 않을 수 있다 */
+.actions { left: 0; right: 0; margin-inline: auto; transform: none; }
+.crew ul { position: fixed; z-index: 4; top: calc(108px + var(--sat)); left: 0; right: 0; margin-inline: auto; width: min(620px, calc(100% - 24px)); max-height: 42vh; padding: 14px 16px; background: var(--paper); border-radius: 18px; box-shadow: 0 8px 30px rgba(20,12,4,.45); }
+.crew summary { list-style: none; } .crew summary::-webkit-details-marker { display: none; } .crew[open] summary u::after { content: ' (닫기)'; } .crew .role b { white-space: nowrap; }
+@media (min-width: 720px) and (orientation: landscape) { .actions { left: 0; } #ui:has(.sheet) .actions { left: 0; right: 344px; } }
+@media (max-width: 480px) { .crew summary .role { gap: 6px; padding: 3px 10px 3px 6px; } .crew summary .role b { font-size: 15px; } .crew summary .role u { font-size: 13px; } }
+@media (max-height: 860px) and (orientation: landscape) { .actions { gap: 7px; padding-block: 9px; } .actions .log span:not(:last-child) { display: none; } }
+#ui:has(.crew[open] ul) .views { visibility: hidden; }
+@media (min-width: 720px) and (orientation: portrait) { #ui:has(.crew[open] ul) .views { visibility: visible; } }

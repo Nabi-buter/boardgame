@@ -109,7 +109,7 @@ function Hint({ v, seat }: { v: RunsView; seat: number }) {
 }
 function West({ v, mine, g }: P<WestView>) {
   const seat = g.mySeat, r = seat === null ? null : v.roles[seat], h = seat === null ? null : HEROES[v.heroes[seat]];
-  const id = <>{r && <p class="role"><Ic n={ROLE_ICON(r)} s={38} /><b>{ROLE_NAME[r]}</b> {ROLE_GOAL[r]}</p>}<Crew v={v} g={g} h={h} /></>;
+  const id = <Crew v={v} g={g} h={h} r={r} />;
   if (!mine) return <>{id}<T>{wait(g)}</T></>;
   const c = sel.value?.card as number | undefined, k = c === undefined ? -1 : cardKind(c), hero = v.heroes[seat!];
   if (v.phase === 'react' && v.pending!.kind === STORE) return <>{id}<T>잡화점이에요. 가져갈 카드를 하나 골라요</T><Row>{v.shop.map((x) => <B on={() => act({ t: 'pick', card: x })}><Ic n={CARDS[cardKind(x)].icon} /> {CARDS[cardKind(x)].name}</B>)}</Row></>;
@@ -122,7 +122,7 @@ function West({ v, mine, g }: P<WestView>) {
   return <>{id}<T>{k < 0 ? <>낼 카드를 누르거나 차례를 마쳐요 <small>내 총의 사거리 {gunRange(v, seat!)}</small></> : <><Ic n={CARDS[k].icon} /> <b>{CARDS[k].name}</b> {aim ? (v.hp.some((_, t) => canTarget(v, seat!, k === 1 ? 0 : k, t)) ? '· 노랗게 빛나는 상대를 눌러 주세요' : '· 지금은 닿는 상대가 없어요') : ''}</>}{k >= 0 && <><br /><small>{k === 1 ? '곡예사 카르멘은 빗나감!을 탕!처럼 쓸 수 있어요.' : CARDS[k].text}</small></>}</T><Row>{k >= 0 && !aim && <B k="red" on={() => act({ t: 'play', card: c })}>{CARDS[k].name} 쓰기</B>}<B on={() => act({ t: 'end' })}>차례 마치기</B></Row></>;
 }
 /** 모두의 캐릭터와 장비 */
-const Crew = ({ v, g, h }: { v: WestView; g: GameSnapshot; h: (typeof HEROES)[number] | null }) => <details class="crew"><summary>{h ? <span class="role"><Ic n={h.icon} s={34} /><b>{h.name}</b> {h.text} <u>모두 보기</u></span> : '모두의 캐릭터 보기'}</summary><ul>{g.seats.map((s, i) => <li class={v.hp[i] ? '' : 'dead'}><Ic n={HEROES[v.heroes[i]].icon} s={30} /><span><b>{s.name}</b> · {HEROES[v.heroes[i]].name}<br />{HEROES[v.heroes[i]].text}{v.gear[i].map((c) => <i> [{CARDS[cardKind(c)].name}] {CARDS[cardKind(c)].text.replace(/^(장비|총)\. /, '')}</i>)}</span></li>)}</ul></details>;
+const Crew = ({ v, g, h, r }: { v: WestView; g: GameSnapshot; h: (typeof HEROES)[number] | null; r: WestView['roles'][number] }) => <details class="crew"><summary>{h ? <span class="role">{r && <><Ic n={ROLE_ICON(r)} s={30} /><b>{ROLE_NAME[r]}</b></>}<Ic n={h.icon} s={30} /><b>{h.name}</b> <u>목표·능력 보기</u></span> : '모두의 캐릭터 보기'}</summary><ul>{r && <li><Ic n={ROLE_ICON(r)} s={30} /><span><b>내 목표 · {ROLE_NAME[r]}</b><br />{ROLE_GOAL[r]}</span></li>}{h && <li><Ic n={h.icon} s={30} /><span><b>내 능력 · {h.name}</b><br />{h.text}</span></li>}{g.seats.map((s, i) => i === g.mySeat && !v.gear[i].length ? null : <li class={v.hp[i] ? '' : 'dead'}><Ic n={HEROES[v.heroes[i]].icon} s={30} /><span><b>{s.name}</b> · {i === g.mySeat ? '내 장비' : <>{HEROES[v.heroes[i]].name}<br />{HEROES[v.heroes[i]].text}</>}{v.gear[i].map((c) => <i> [{CARDS[cardKind(c)].name}] {CARDS[cardKind(c)].text.replace(/^(장비|총)\. /, '')}</i>)}</span></li>)}</ul></details>;
 const Cost = ({ c }: { c: number[] }) => <span class="cost">{c.flatMap((n, i) => Array.from({ length: n }, () => <Ic n={RES_ICON[i]} s={20} />))}</span>;
 function Isle({ v, mine, g }: P<IsleView>) {
   const seat = g.mySeat!, hand = g.mySeat !== null && <div class="res">{RES.map((n, i) => <span title={n} class={v.mine[i] ? '' : 'zero'}><Ic n={RES_ICON[i]} s={30} />{v.mine[i]}</span>)}</div>;

@@ -137,16 +137,24 @@ export class Stage {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.applyOffset();
-    if (this.mode !== 'play' && this.mode !== 'lobby') this.goto(true); else if (!this.moved) this.goto(false);
+    if (this.mode !== 'play' && this.mode !== 'lobby') this.goto(true); else if (!this.moved) this.goto(false, this.preset);
   }
   /** UI가 가리는 가장자리. 남은 영역의 가운데에 장면이 오게 한다 */
   setInsets(i: Partial<Insets>) {
     const n = { top: 0, right: 0, bottom: 0, left: 0, ...i };
     if (JSON.stringify(n) === JSON.stringify(this.insets)) return;
+    const before = this.reach();
     this.insets = n;
     this.applyOffset();
-    if (!this.moved) this.goto(false);
+    if (!this.moved) return this.goto(false, this.preset);
+    // 시점을 직접 돌려 둔 뒤에도, 안내 창이 커진 만큼 물러나 손에 든 패가 가려지지 않게 한다
+    if (this.mode !== 'play' && this.mode !== 'lobby') return;
+    this.flying = false;
+    this.camera.position.sub(this.controls.target).multiplyScalar(this.reach() / before).add(this.controls.target);
   }
+  private preset: Preset = 'seat';
+  /** 지금 화면에서 장면이 다 들어오는 거리 */
+  private reach() { const { p, t } = this.pose(this.preset); return p.distanceTo(t); }
   private get free() {
     const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1, i = this.insets;
     return { w, h, fw: Math.max(120, w - i.left - i.right), fh: Math.max(120, h - i.top - i.bottom) };
@@ -177,7 +185,8 @@ export class Stage {
     const t = V(0, f.lookY, 0.25);
     return { p: t.clone().add(V(0, Math.cos(tilt) * d, Math.sin(tilt) * d)), t };
   }
-  private goto(now: boolean, preset?: Preset) {
+  private goto(now: boolean, preset: Preset = 'seat') {
+    this.preset = preset;
     const { p, t } = this.pose(preset), orbit = this.mode === 'play' || this.mode === 'lobby';
     this.controls.enabled = orbit && !this.handObj;
     this.table.visible = orbit;
