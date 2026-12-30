@@ -79,8 +79,7 @@ export function relayHost(code: string, on: { data: (id: string, m: any, send: (
         },
       }, { topic: topic + '/p', body: away, keep: 900 });
       lines.add(net); net.subscribe(topic + '/u/+');
-      let n = 0;
-      const beat = setInterval(() => { say(); if (++n % 5 === 0 && list.length) publish(); for (const [id, p] of peers) if (++p.miss > MISSES) { peers.delete(id); on.gone(url + id); } }, BEAT);
+      const beat = setInterval(() => { say(); if (list.length) publish(); for (const [id, p] of peers) if (++p.miss > MISSES) { peers.delete(id); on.gone(url + id); } }, BEAT);
       all.push({ tell: (m) => { for (const id of peers.keys()) send(id, m); }, publish });
       // 방을 닫을 때는 "닫혔다"는 말과 남겨 둔 알림 지우기가 나간 뒤에 끊는다
       stops.push(() => { clearInterval(beat); list = []; publish(); setTimeout(() => net.publish(topic + '/p', none, 1), 700); setTimeout(() => shut(net), 1500); });

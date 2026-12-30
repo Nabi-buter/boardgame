@@ -18,6 +18,8 @@ npm run build:demo # 서버 없이 AI와만 하는 HTML 파일 하나 (dist-demo
 기본 브랜치에 올리면 `.github/workflows/pages.yml`이 시험을 돌리고 GitHub Pages에 배포한다.
 GitHub Pages는 파일만 내어 주므로, 이 버전(`npm run build:pages`)에서는 **방장의 브라우저가 서버 노릇**을 한다(`client/p2p.ts`). 친구들은 방 코드로 방장을 찾아 WebRTC로 직접 이어진다. 서로를 찾을 때만 공개 Nostr 중계망을 거친다.
 
+직접 연결이 막힌 통신망에서는 공개 중계 서버(HiveMQ, EMQX)를 거쳐 이어져요(`client/relay.ts`). 내용은 암호화해서 보내요. `test/net`은 서로 다른 컴퓨터 두 대로 실제 인터넷 연결을 확인하는 점검이에요.
+
 - 방장이 창을 닫거나 나가면 방이 닫힌다. 새로고침은 괜찮다.
 - 일부 회사·학교·이동통신망에서는 직접 연결이 막힐 수 있다.
 
