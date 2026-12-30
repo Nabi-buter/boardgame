@@ -1,0 +1,18 @@
+# 서로 다른 컴퓨터 두 대가 실제 인터넷으로 같은 방에 들어가는지 확인한다
+name: 온라인 점검
+on:
+  workflow_dispatch:
+  push:
+    paths: ['test/net/**', '.github/workflows/netcheck.yml']
+permissions: { contents: read }
+jobs:
+  meet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy: { fail-fast: false, matrix: { role: [host, guest] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir /tmp/n && cp test/net/*.cjs /tmp/n && cd /tmp/n && npm init -y >/dev/null && npm i playwright ws >/dev/null && npx playwright install --with-deps --only-shell chromium >/dev/null
+      - if: matrix.role == 'host'
+        run: cd /tmp/n && node brokers.cjs
+      - run: cd /tmp/n && C=$(echo ABCDEFGHJKLMNPQRSTUVWXYZ23456789 | cut -c$((GITHUB_RUN_NUMBER % 32 + 1))) && node live.cjs ${{ matrix.role }} $C$C$C$C$C
