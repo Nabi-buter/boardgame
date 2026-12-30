@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { GameSnapshot } from '../../../shared/protocol.ts';
 import { ROW, rowFor, wool } from '../../../shared/games/herd.ts';
 import type { HerdView } from '../../../shared/games/herd.ts';
-import { CARDS, ROLE_NAME, canTarget, cardKind, needsTarget } from '../../../shared/games/mutiny.ts';
+import { CARDS, HEROES, ROLE_NAME, actsAs, answer, canTarget, cardKind, holds, isGear, manySwords, needsTarget } from '../../../shared/games/mutiny.ts';
 import type { MutinyView } from '../../../shared/games/mutiny.ts';
 import { GUESTS, POTIONS, WILD, canBuy } from '../../../shared/games/potion.ts';
 import type { PotionView } from '../../../shared/games/potion.ts';
@@ -18,39 +18,43 @@ type Snap = GameSnapshot; type Send = (a: unknown) => void;
 const cloth = (r: number, color: string) => [mesh(new THREE.CylinderGeometry(r, r, 0.04, 90), surface('velvet', { color, repeat: 3, rough: 0.95 }), 0, 0.02, 0), mesh(new THREE.TorusGeometry(r, 0.035, 10, 100).rotateX(Math.PI / 2), GOLD(), 0, 0.04, 0)];
 
 // ── 달빛 해적선 ─────────────────────────────────
-export const PIRATE_ICON = ['sword', 'shield', 'cannon', 'coconut', 'hook', 'chest', 'wave', 'spyglass'];
-const PIRATE_TONE = ['#f2795a', '#5a8ae8', '#8a94a8', '#7ac88a', '#b890e0', '#f0bc4a', '#4ab8e0', '#e09a5a'];
+export const PIRATE_ICON = ['sword', 'shield', 'cannon', 'coconut', 'hook', 'chest', 'wave', 'spyglass', 'barrel', 'sail', 'twin', 'chain', 'powder', 'duel', 'feast', 'arrows', 'broom'];
+const PIRATE_TONE = ['#f2795a', '#5a8ae8', '#8a94a8', '#7ac88a', '#b890e0', '#f0bc4a', '#4ab8e0', '#e09a5a', '#c08a5a', '#a8c0e8', '#e06a6a', '#9aa4b4', '#e85a3a', '#e0a040', '#f0a0b8', '#ff8a4a', '#d8b86a'];
 const pirateFace = (k: number) => cardTex(`mutiny:${k}`, 0.92, 1.29, (c, W, H) => {
   sheet(c, W, H, '#fff6dc', PIRATE_TONE[k]);
   icon(c, PIRATE_ICON[k], W / 2, 124, 140); label(c, CARDS[k].name, W / 2, 34, 30);
   c.fillStyle = 'rgba(255,253,246,.93)'; c.beginPath(); c.roundRect(17, H - 86, W - 34, 69, 9); c.fill();
   c.fillStyle = INK; c.font = `600 15px ${BODY}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const s = ['이웃 공격', '공격 막기', '누구든 공격', '체력 +1', '카드 뺏기', '카드 2장', '모두 공격', '칼이 멀리'][k]; label(c, s, W / 2, H - 52, 25);
+  const s = ['이웃 공격', '공격 막기', '누구든 공격', '체력 +1', '카드 뺏기', '카드 2장', '모두 공격', '칼이 멀리', '가끔 피하기', '나를 멀리', '칼 무제한', '묶어 두기', '언젠가 쾅!', '칼 겨루기', '모두 +1', '모두 칼 내기', '카드 버리기'][k]; label(c, s, W / 2, H - 52, 25);
 });
 const roleFace = (r: string | null) => cardTex(`role:${r}`, 0.8, 1.05, (c, W, H) => {
   sheet(c, W, H, r === 'captain' ? '#ffe9a8' : r === 'rebel' ? '#ff9a80' : r === 'ghost' ? '#c8d8f0' : '#a8e0c8', r === 'captain' ? '#e0a02a' : r === 'rebel' ? '#b02a1c' : r === 'ghost' ? '#5a6a9a' : '#1f8a6a');
   icon(c, r!, W / 2, 112, 158); label(c, ROLE_NAME[r as 'captain'], W / 2, H - 38, 40, '#fff', { stroke: INK });
 });
+const heroFace = (h: number) => cardTex(`hero:${h}`, 0.8, 1.05, (c, W, H) => { sheet(c, W, H, '#e8f6ff', '#6aa8d8', '#ffe9a8'); icon(c, HEROES[h].icon, W / 2, 112, 172); label(c, HEROES[h].name, W / 2, H - 34, 30, '#fff', { stroke: INK, max: 176 }); });
 export class MutinyTable extends TableView<MutinyView> {
   constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.6, tilt: 0.66, lookY: 0.1 }; this.mySpot = V(-4.6, 0, 3.4); this.group.add(...cloth(2.0, '#1c3a78')); }
   layout(v: MutinyView): Piece[] {
-    const me = this.snap.mySeat, out: Piece[] = [], back = backTex('mutiny', '#24408a', '#0c1a44', 'rebel'), picked = sel.value?.card as number | undefined, kind = picked === undefined ? -1 : cardKind(picked);
+    const me = this.snap.mySeat, out: Piece[] = [], back = backTex('mutiny', '#24408a', '#0c1a44', 'rebel'), picked = sel.value?.card as number | undefined, kind = picked === undefined ? -1 : actsAs(me === null ? -1 : v.heroes[me], cardKind(picked), 0) ? 0 : cardKind(picked);
     const aim = this.my && v.phase === 'main' && kind >= 0 && needsTarget(kind);
     if (v.deck) out.push({ id: 'deck', look: 'd', make: () => flat(null, back), pos: [-0.62, 0.1, -0.15], rot: [LIE, 0, 0] });
     if (v.top !== null) out.push({ id: `top${v.tick}`, look: `${v.top}`, make: () => flat(pirateFace(v.top!), back), pos: [0.62, 0.09, -0.15], rot: [LIE, 0, 0.06], from: this.near(v.pending?.from ?? v.turn, 3.4, 0, 0.7) });
     this.snap.seats.forEach((_, i) => {
       const mine = i === me, a = this.angle(i), x = mine ? -0.95 : -Math.sin(a) * 4.0, z = mine ? 2.6 : Math.cos(a) * 3.95 - 0.35, dead = v.hp[i] <= 0, r = v.roles[i], hunted = v.pending?.queue.includes(i);
       const can = aim && canTarget(v, me!, kind, i);
-      out.push({ id: `role${i}`, look: r ?? '?', make: () => flat(r ? roleFace(r) : null, back, 0.8, 1.05), pos: [x, 0.06, z], rot: [LIE, 0, 0], dim: dead, lit: can ? LIT : hunted ? BAD : false, tap: can ? () => this.act({ t: 'play', card: picked, target: i }) : undefined });
-      out.push({ id: `info${i}`, look: `${v.hp[i]}/${v.max[i]}/${v.counts[i]}/${v.scope[i]}`, still: true, pos: mine ? [0.62, 0.05, 2.6] : [x, 0.09, z + 0.82], rot: [LIE, 0, 0], make: plaque(`hp${v.hp[i]}/${v.max[i]}/${v.counts[i]}/${v.scope[i]}`, 1.7, 0.56, (c, W, H) => {
-        c.fillStyle = '#fffaf0'; c.fillRect(0, 0, W, H);
-        for (let k = 0; k < v.max[i]; k++) { c.globalAlpha = k < v.hp[i] ? 1 : 0.18; icon(c, 'heart', 21 + k * 22, H / 2, 28, false); } c.globalAlpha = 1;
-        label(c, `패 ${v.counts[i]}`, 152, H / 2 + 1, 21); if (v.scope[i]) icon(c, 'spyglass', 186, H / 2, 28, false);
+      const tap = can ? () => this.act({ t: 'play', card: picked, target: i }) : undefined, lit = can ? LIT : hunted ? BAD : false, k = mine ? 0.95 : 0.84, gx = mine ? -1.85 : x - 0.37, gear = v.gear[i].map(cardKind);
+      out.push({ id: `role${i}`, look: r ?? '?', make: () => flat(r ? roleFace(r) : null, back, 0.8, 1.05), pos: [gx, 0.06, z], rot: [LIE, 0, 0], scale: k, dim: dead, lit, tap });
+      out.push({ id: `hero${i}`, look: 'h', make: () => flat(heroFace(v.heroes[i]), back, 0.8, 1.05), pos: [gx + 0.86 * k, 0.065, z], rot: [LIE, 0, 0], scale: k, dim: dead, lit, tap });
+      const look = `${v.hp[i]}/${v.max[i]}/${v.counts[i]}/${gear}`;
+      out.push({ id: `info${i}`, look, still: true, pos: mine ? [0.95, 0.05, 2.6] : [x, 0.09, z + 0.8], rot: [LIE, 0, 0], scale: mine ? 1.25 : 1, make: plaque(look, 1.72, 0.66, (c, W, H) => {
+        c.fillStyle = '#fffaf0'; c.fillRect(0, 0, W, H); const y = gear.length ? 24 : H / 2;
+        for (let q = 0; q < v.max[i]; q++) { c.globalAlpha = q < v.hp[i] ? 1 : 0.18; icon(c, 'heart', 17 + q * 19, y, 25, false); } c.globalAlpha = 1;
+        label(c, `패 ${v.counts[i]}`, 164, y + 1, 21); gear.forEach((g, q) => icon(c, PIRATE_ICON[g], 20 + q * 31, 57, 32, false));
       }) });
     });
     const n = v.hand.length;
     v.hand.forEach((card, i) => {
-      const k = cardKind(card), ok = this.my && (v.phase === 'discard' || (v.phase === 'react' ? k === 1 : v.phase === 'main' && k !== 1 && !(k === 0 && v.sworded) && !(k === 3 && v.hp[me!] >= v.max[me!]) && !(k === 7 && v.scope[me!])));
+      const k = cardKind(card), ok = this.my && (v.phase === 'discard' || (v.phase === 'react' ? actsAs(v.heroes[me!], k, answer(v).kind) : v.phase === 'main' && (k !== 1 || actsAs(v.heroes[me!], 1, 0)) && !(actsAs(v.heroes[me!], k, 0) && v.sworded && !manySwords(v, me!)) && !(k === 3 && v.hp[me!] >= v.max[me!]) && !(isGear(k) && holds(v, me!, k))));
       out.push({ id: `h${card}`, look: 'h', make: () => flat(pirateFace(k), back), ...this.fan(i, n, card === picked, 5.4), from: [-0.62, 0.6, -0.15], dim: this.my && !ok, lit: card === picked && LIT, tap: !ok ? undefined : () => { if (v.phase === 'discard') this.act({ t: 'discard', card }); else if (v.phase === 'react') this.act({ t: 'shield' }); else sel.value = picked === card ? null : { card }; } });
     });
     return out;
@@ -124,7 +128,9 @@ export class PotionTable extends TableView<PotionView> {
       row.forEach((id, k) => { if (id !== null) out.push({ id: `p${id}`, look: 'f', make: () => flat(potionFace(id), potionBack(r), 0.96, 1.22), pos: [-1.45 + k * 1.05, 0.06, z], rot: [LIE, 0, 0], from: [-2.62, 0.4, z], lit: s?.id === id ? LIT : my && canBuy(v, me!, id) && !chosen.length ? '#4be08a' : false, tap: my ? () => { sel.value = s?.id === id ? null : { id }; } : undefined }); });
     });
     v.guests.forEach((g, i) => out.push({ id: `g${g}`, look: 'g', make: () => flat(guestFace(g), backTex('guest', '#f0c04a', '#a8641a', 'star', 0.74, 0.74), 0.74, 0.74), pos: [3.05, 0.06, -3.15 + i * 0.82], rot: [LIE, 0, 0] }));
-    v.bank.forEach((n, i) => { if (n) out.push({ id: `t${i}`, look: `${n}`, still: true, make: () => token(i, n), pos: [(i - 2.5) * 0.9, 0.04, 0.98], lit: chosen.includes(i) && LIT, tap: my ? () => { if (i === WILD) { sel.value = { c: chosen.includes(WILD) ? [] : [WILD] }; return; } const c = chosen.filter((x) => x !== WILD), same = c.filter((x) => x === i).length; sel.value = { c: same === 1 && c.length === 1 ? [i, i] : same ? c.filter((x) => x !== i) : c.length >= 3 || (c.length === 2 && c[0] === c[1]) ? [i] : [...c, i] }; } : undefined }); });
+    v.bank.forEach((n, i) => { if (n) out.push({ id: `t${i}`, look: `${n}`, still: true, make: () => token(i, n), pos: [(i - 2.5) * 0.9, 0.04, 0.98], lit: chosen.includes(i) && LIT, tap: my && i !== WILD ? () => { const c = chosen.filter((x) => x !== WILD), same = c.filter((x) => x === i).length; sel.value = { c: same === 1 && c.length === 1 ? [i, i] : same ? c.filter((x) => x !== i) : c.length >= 3 || (c.length === 2 && c[0] === c[1]) ? [i] : [...c, i] }; } : undefined }); });
+    // 찜해 둔 물약: 내 것은 크게, 남의 것은 작게
+    v.kept.forEach((list, i) => list.forEach((id, k) => { const mine = i === me, a = this.angle(i), can = mine && my && canBuy(v, me!, id); out.push({ id: `p${id}`, look: 'f', make: () => flat(potionFace(id), potionBack(POTIONS[id].tier), 0.96, 1.22), pos: mine ? [3.12, 0.06 + k * 0.01, 1.95 + k * 0.92] : [-Math.sin(a) * 4.12 + (k - 1) * 0.42, 0.075 + k * 0.01, Math.cos(a) * 4.15 + Math.abs(Math.sin(a)) * 0.95 + (Math.abs(Math.sin(a)) > 0.5 ? 0.92 : -0.1) - (Math.abs(Math.sin(a)) > 0.5 ? 0 : 0.75)], rot: [LIE, 0, 0], scale: mine ? 0.72 : 0.36, lit: s?.id === id ? LIT : can && '#4be08a', tap: mine && my ? () => { sel.value = s?.id === id ? null : { id }; } : undefined }); }));
     this.snap.seats.forEach((_, i) => {
       const mine = i === me || (me === null && i === 0), a = this.angle(i), key = `${v.made[i]}|${v.tokens[i]}`, [w, h] = mine ? [5.2, 1.5] : [1.9, 1.5];
       out.push({ id: `seat${i}`, look: key, still: true, scale: mine ? 1 : 0.8, pos: mine ? [0, 0.05, 2.55] : [-Math.sin(a) * 4.12, 0.05, Math.cos(a) * 4.15 + Math.abs(Math.sin(a)) * 0.95], rot: [LIE, 0, 0], make: plaque(`po${mine}${key}`, w, h, (c, W, H) => {

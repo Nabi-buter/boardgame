@@ -1,7 +1,7 @@
 """표지 일러스트 렌더링: PH=… ART_FONT=… python covers.py <출력 폴더> <가로 픽셀> <샘플> [게임 id…]"""
 import sys
 from kit import *
-from things import put, prism, M as gl, GO, WD, PC
+from things import put, prism, starpts, M as gl, GO, WD, PC
 RED, BLUE, YEL, INK, IV = '#d8281c', '#1c55c8', '#f5b21c', '#10182e', '#fff6e2'
 R = random.Random(4)
 
@@ -208,10 +208,75 @@ def fence():
     put('carrot', (.1, -2.6, -.5), (0, 0, 0), .8)
     for x, z in ((-3, 5.2), (3.2, 6.0)): [ball(1, mat('#ffffff', .9, emit=.25), (x + k * .9, 16, z + (k == 1) * .35), (1, .6, .7)) for k in range(3)]
     light('SUN', (-5, -6, 8), 3.4, '#fff0d0', 4)
+def bell():
+    sky('studio_small_09', .8, 40, '#1a9a78'); cam((0, -9.6, 4.6), (0, .5, 1.95), 44); back(rays('#2ac494', '#0f7a62', 14, .9, 0, -.3), 16, 46); plane(26, 14, mat('#ffd23a', .4, coat=.4), (0, 0, 0)); put('bell', (0, .1, .02), (0, 0, 0), 1.42)
+    for n, x, y, s, r in (('strawberry', -1.95, -.2, .95, 14), ('banana', 1.95, .2, 1.0, -10), ('plum', 2.1, -1.55, .72, 0), ('kiwi', -1.0, -2.0, .62, 12), ('strawberry', .95, -2.1, .62, -16), ('plum', -2.5, 1.9, .8, 0), ('kiwi', 2.7, 2.2, .8, -14), ('strawberry', -1.2, 2.4, .8, 0), ('banana', .7, 2.6, .8, 20)): put(n, (x, y, 0), (0, 0, r), s)
+    light('AREA', (-4, -5, 7), 760, '#fff0d8', 3); light('AREA', (5, 1, 5), 300, '#c8ffe8', 3)
+def letter():
+    sky(color='#6a2a6a', strength=.55); cam((0, -10.6, 3.0), (0, 0, 2.05), 44); plane(24, 14, mat('#a83a6a', .8, noise=3), (0, 0, -.6)); plane(30, 18, mat('#5a2470', .9, noise=2), (0, 5, 3), (90, 0, 0))
+    for s in (-1, 1): cyl(.34, 7, mat('#f4e0d0', .35, coat=.5), (s * 2.55, 3.4, 2.4)); [ball(.95, mat('#c42a5a', .8, sheen=.6), (s * (2.6 + k * .28), 2.6, 5.4 - k * 1.35), (.7, .4, 1.1)) for k in range(4)]
+    cyl(1.7, .5, mat('#f0c0d0', .5, coat=.4), (0, 1.1, -.35), bev=.08); put('rabbit', (0, .9, -.1), (0, 0, 0), 1.32); put('crown', (0, .78, 2.32), (-6, 0, 0), .42); put('letter', (0, -1.6, -.55), (-24, 0, -6), 1.0)
+    put('bear', (-1.95, .1, -.6), (0, 0, 16), .95); put('fox', (1.95, .1, -.6), (0, 0, -16), .95); put('cat', (-2.0, -1.8, -.6), (0, 0, 20), .62); put('turtle', (1.95, -1.8, -.6), (0, 0, -20), .62)
+    f = [mat(c, .5) for c in ('#ff9ac0', '#ffd0e0', '#ffe08a')]; [ball(.07, f[i % 3], (R.uniform(-3, 3), R.uniform(-2.6, 1.5), R.uniform(-.55, 4.6)), (1, .3, .7), (R.uniform(0, 90), R.uniform(0, 90), 0)) for i in range(70)]
+    light('SPOT', (-3, -6, 7), 5200, '#ffe8c8', .6, (0, .4, .8), 55, .8); light('AREA', (5, 0, 5), 420, '#ff9ad8', 3)
+def paper():
+    sky('studio_small_09', .6, 40, '#1fa894'); cam((0, -7.6, 8.2), (0, .9, .4), 47); plane(40, 40, mat('#1fa894', .8, noise=2), (0, 0, -.1)); C = ['#e4322a', '#2f7ae8', '#ffc21c', '#35a84a']
+    P = [(0, -3.0, -2.6, 'XX./.XX/..X'), (1, .9, -2.5, 'XXX/X../X..'), (2, -2.7, .9, '.X./XXX/.X.'), (3, 1.4, 1.2, 'XX/XX/X.'), (0, -.55, .05, 'XXXX'), (1, -.92, 2.3, 'XX./.X./.XX'), (2, 3.0, 2.6, 'X/X/X/X'), (3, -3.3, 3.9, 'XXX/.X.'), (0, 1.4, 4.3, 'X./XX/X.')]
+    for c, x, y, t in P:
+        m = mat(C[c], .3, coat=.6)
+        for j, l in enumerate(t.split('/')): [box(.76, .76, .34, m, (x + i * .78, y + (len(t.split('/')) - 1 - j) * .78, .1), r=.07) for i, q in enumerate(l) if q == 'X']
+    m = mat(C[2], .3, coat=.6); e = D.objects.new('fly', None); bpy.context.collection.objects.link(e)
+    for i, j in ((0, 0), (1, 0), (1, 1), (2, 1), (1, 2)): o = box(.76, .76, .34, m, (i * .78, j * .78, 0), r=.07); o.parent = e
+    e.location = (-1.3, -1.6, 1.5); e.rotation_euler = (math.radians(24), math.radians(-14), math.radians(18)); e.scale = (.92,) * 3
+    light('SUN', (-5, -4, 8), 2.6, '#fff0d8', 3)
+def mosaic():
+    sky(color='#123a6a', strength=.7); cam((0, -10.8, 2.8), (0, 0, 2.1), 45); plane(26, 14, mat('#e8dcc8', .3, coat=.6, noise=2), (0, 0, -.9)); G = ['#4ac0f0', '#ffc42a', '#e8322a', '#8a4ae0', '#3ac07a']; gl2 = [mat(c, .06, coat=1, trans=.35, ior=1.3, sss=.15) for c in G]; plane(30, 18, mat('#1a5a9a', .8, noise=2), (0, 5, 3), (90, 0, 0))
+    box(4.3, .3, 4.3, mat('#fff6e8', .4, coat=.4), (0, 1.6, 1.4), r=.1)
+    for r in range(5):
+        for c in range(5): box(.7, .24, .7, gl2[(c - r) % 5], ((c - 2) * .8, 1.42, 1.4 + (2 - r) * .8), r=.07)
+    for x, y, rz, s in ((-1.75, -1.1, 20, 1), (1.7, -1.3, -12, 1.0), (0, -2.0, 8, .95)): cyl(1.02 * s, .1, mat('#fffaf0', .25, coat=.8), (x, y, -.82), bev=.04); [box(.52, .52, .26, gl2[(k * 2 + int(x * 3)) % 5], (x + (k % 2 - .5) * .66, y + (k // 2 - .5) * .62, -.64), (0, 0, rz + k * 9), .06) for k in range(4)]
+    [box(.44, .44, .22, gl2[i % 5], (R.uniform(-2.8, 2.8), R.uniform(-3.0, .8), -.78), (0, 0, R.uniform(0, 90)), .05) for i in range(12)]; light('AREA', (-4, -6, 6), 720, '#fff0d0', 2); light('AREA', (3, 5, 5), 500, '#8ad0ff', 3); light('AREA', (5, -3, 2), 160, '#ffb0e0', 2)
+def shapes():
+    sky(color='#2a1a5a', strength=.7); cam((0, -7.2, 7.8), (0, .75, .4), 45); plane(40, 40, mat('#5a3ac0', .7, noise=2), (0, 0, -.3)); T = ['#e8322a', '#ff8a1c', '#ffd21c', '#35b04a', '#2f7ae8', '#9a4ae0']; ink = mat('#1c1a30', .22, coat=.8)
+    def tile(k, c, loc, rot=(0, 0, 0), s=1):
+        g = D.objects.new('t', None); bpy.context.collection.objects.link(g); m = mat(T[c], .2, coat=.8, emit=.12); q = [box(1.3, 1.3, .42, ink, (0, 0, 0), r=.1)]
+        if k == 0: q.append(cyl(.42, .1, m, (0, 0, .24), bev=.04))
+        elif k == 1: q.append(box(.74, .74, .1, m, (0, 0, .24), r=.04))
+        else: pts = {2: [(-.46, -.36), (.46, -.36), (0, .46)], 3: starpts(5, .52, .24, 0), 5: [((.36 + .15 * math.cos(6 * a)) * math.cos(a), (.36 + .15 * math.cos(6 * a)) * math.sin(a)) for a in [i * math.tau / 60 for i in range(60)]], 4: [(16 * math.sin(t) ** 3 * .027, (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) * .027) for t in [i * math.tau / 40 for i in range(40)]]}[k]; q.append(prism(pts, .1, m, (0, 0, .24), (-90, 0, 0), .025))
+        for o in q: o.parent = g
+        g.location = loc; g.rotation_euler = [math.radians(a) for a in rot]; g.scale = (s,) * 3
+    for i in range(5): tile(3, (i + 0) % 6, ((i - 2) * 1.36, -.9, 0))
+    for j, k in ((1, 0), (2, 1), (3, 5), (-1, 2)): tile(k, 2, (0, -.9 + j * 1.36, 0))
+    tile(4, 1, (-1.36, 1.82, 0)); tile(4, 0, (1.36, .46, 0)) if 0 else None; tile(1, 4, (1.36, 1.82, 0)); tile(1, 5, (2.72, 1.82, 0)); tile(4, 0, (-1.7, -2.5, .75), (28, 12, 18), .95); tile(5, 3, (1.75, -2.4, .85), (24, -16, -20), .95)
+    light('AREA', (-4, -5, 8), 1500, '#fff0e0', 3); light('AREA', (5, 4, 7), 1100, '#c0b0ff', 3)
+def spot():
+    sky('studio_small_09', .8, 40, '#ffc21c'); cam((0, -9, 0), (0, 0, .35), 46); back(rays('#ffd84a', '#ff9a1c', 16, .95, 0, -.4), 14, 34); w = mat('#fffdf6', .35, coat=.5); n1, n2 = ('cat', 'strawberry', 'rocket', 'star', 'crab', 'heart'), ('octopus', 'star', 'carrot', 'penguin', 'crown', 'banana')
+    for x, z, y, t, ns in ((-.85, .6, .5, -10, n1), (.95, -1.35, -.9, 12, n2)):
+        e = D.objects.new('c', None); bpy.context.collection.objects.link(e); o = cyl(1.75, .12, w, (0, 0, 0), (90, 0, 0), bev=.04); o.parent = e; o = lathe([(1.72, -.08), (1.8, -.08), (1.8, .08), (1.72, .08), (1.72, -.08)], mat('#e4322a', .25, coat=.8), (0, 0, 0), (90, 0, 0)); o.parent = e
+        for k, n in enumerate(ns): a = k * math.tau / 5; r = 0 if k == 5 else 1.08; q = put(n, (math.cos(a) * r, -.35, math.sin(a) * r - .38), (0, (k * 47) % 50 - 25, 0), .42 if n not in ('star',) else .46); q.parent = e
+        e.location = (x, y, z); e.rotation_euler = (0, math.radians(t), 0)
+    prism([(-.35, 1.2), (.4, .3), (.05, .2), (.4, -.8), (-.45, .1), (-.05, .2)], .3, mat('#ffffff', .2, coat=1, emit=.5), (1.75, -.4, 1.35), (0, 14, 0), .05); light('AREA', (-3, -6, 5), 620, '#fff4e0', 3); light('AREA', (4, -4, -2), 160, '#ffd0a0', 3)
+def ice():
+    sky('kloofendal_48d_partly_cloudy_puresky', .9, 60, '#8ad4f8'); cam((0, -10.6, 5.0), (0, .5, 1.1), 45); plane(80, 80, mat('#0f6ab0', .05, coat=1, noise=2), (0, 0, -.75)); I = [mat(c, .12, coat=1, sss=.4) for c in ('#e8f8ff', '#d4f0ff', '#f4fcff')]
+    for r in range(-3, 7):
+        for c in range(-4, 5):
+            if (r * 7 + c * 5) % 9 in (0, 4) and not (r, c) in ((-1, -1), (-1, 1), (0, 0)): continue
+            o = cyl(.88, .55, I[(r + c) % 3], (c * 1.62 + (r % 2) * .81, r * 1.4, -.45 + R.uniform(-.04, .04)), (0, 0, 30), seg=6, bev=.07)
+    put('penguin', (-.95, -1.4, -.18), (0, 0, 10), 1.18); put('penguin', (1.55, -.1, -.18), (0, 0, -16), 1.02); put('penguin', (-1.7, 1.4, -.18), (0, 0, 14), .85); put('fishy', (.95, -2.75, -.3), (0, 0, -8), .62); put('fishy', (.4, 1.6, .5), (0, -34, 6), .6); put('fishy', (2.5, 2.9, -.2), (0, 0, 0), .55)
+    for x, y, h in ((-6, 17, 5), (5.5, 19, 6.5), (0, 24, 5)): o = cyl(3.4, h, I[0], (x, y, h * .3 - 1), r2=.5, seg=6, bev=.1)
+    light('SUN', (-5, -6, 8), 3.4, '#fff0d8', 4)
+def quest():
+    sky(color='#1a2450', strength=.5); cam((0, -10.2, 2.6), (0, 0, 1.5), 45); ball(12, mat('#2a5a3a', .95, noise=3), (0, 3, -12.7)); ball(2.0, mat('#fff0c0', .6, emit=1.5), (1.5, 24, 9.2)); m = mat('#1c2a50', .9)
+    for i in range(18): put('tree', (R.uniform(-7, 7), 5 + i * .5, -1.4), (0, 0, R.uniform(0, 90)), R.uniform(1.3, 2.4))
+    put('parrot', (0, .5, -.75), (0, 0, 0), 1.05); put('rabbit', (-1.35, -.35, -.75), (0, 0, 12), .98); put('rabbit', (1.4, -.35, -.75), (0, 0, -12), .98); put('wolf', (-2.55, .9, -.8), (0, 0, 20), 1.0); put('boss', (2.6, 1.0, -.8), (0, 0, -20), 1.02)
+    for a in range(5): o = cyl(.13, 1.3, WD(), (0, -2.0, -.62), (82, 0, a * 72)); 
+    for k, (s, c, e) in enumerate(((.42, '#ff6a1c', 3), (.28, '#ffb83a', 5), (.15, '#fff0a0', 7))): lathe([(0, 0), (s, .15), (s * .9, .5), (s * .4, 1.0), (0, 1.35)], mat(c, .5, emit=e), (0, -2.0 - k * .12, -.6), scale=1 - k * .12)
+    b = mat('#ffe88a', .4, emit=6); [ball(.03, b, (R.uniform(-3, 3), R.uniform(-2, 4), R.uniform(-.2, 4.2))) for _ in range(40)]
+    light('POINT', (0, -2.3, .2), 420, '#ff9a4a', .3); light('AREA', (-4, -5, 7), 640, '#b8c8ff', 3); light('AREA', (4, 6, 6), 500, '#7a9aff', 3)
 
 if __name__ == '__main__':
     out, w, spp, *ids = sys.argv[1:]; os.makedirs(out, exist_ok=True)
-    for i in ids or 'yacht liar onecard snakes omok connect4 reversi tour runs mutiny isle potion rail herd vault pearl snack mine fence'.split():
+    for i in ids or 'yacht liar onecard snakes omok connect4 reversi tour runs mutiny isle potion rail herd vault pearl snack mine fence bell letter paper mosaic shapes spot ice quest'.split():
         s = reset(); R.seed(4)
         _die = globals().get('_die', {}); import kit; kit._die.clear()
         try: globals()[i]()

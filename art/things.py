@@ -213,8 +213,119 @@ def fence():
     m = M('#fff2d8', .6)
     for x in (-.75, 0, .75): prism([(-.2, 0), (.2, 0), (.2, 1.4), (0, 1.75), (-.2, 1.4)], .16, m, (x, -.08, 0), r=.03)
     for z in (.5, 1.1): box(2.2, .12, .2, m, (0, .06, z))
+# ── 동물 친구들 ──
+def critter(c, belly='#fff4e0', ear='round', earin='#ffb8b0', nose='#2a1c1c', snout=.24, sn=None, tail=None):
+    """둥근 머리와 몸. ear: round, point, none"""
+    m, b = mat(c, .7, sss=.15, sheen=.3), mat(belly, .7, sss=.2); ball(.56, m, (0, .12, .52), (1, .95, .95)); ball(.42, b, (0, -.16, .5), (.95, .8, .95)); ball(.62, m, (0, -.1, 1.32), (1.12, .95, .95))
+    [ball(.19, m, (s * .3, -.42, .13), (.85, 1.2, .7)) for s in (-1, 1)]; [ball(.16, m, (s * .5, -.3, .68), (.75, .9, 1.3), (0, s * -25, 0)) for s in (-1, 1)]
+    for s in (-1, 1):
+        if ear == 'round': ball(.22, m, (s * .5, 0, 1.82), (1, .5, 1)); ball(.14, M(earin), (s * .5, -.1, 1.82), (1, .4, 1))
+        if ear == 'point': e = cyl(.27, .52, m, (s * .42, 0, 1.93), (0, s * 14, 0), r2=.02); e.scale = (1, .55, 1); q = cyl(.17, .36, M(earin), (s * .415, -.1, 1.9), (0, s * 14, 0), r2=.02); q.scale = (1, .4, 1)
+    if snout: ball(snout, mat(sn or belly, .7, sss=.2), (0, -.62, 1.16), (1.25, .9, .85)); ball(.085, M(nose, .1, 1), (0, -.62 - snout * .85, 1.24), (1.25, .8, .85))
+    eyes(0, -.65, 1.42, .085, .5)
+    if tail: tail(m)
+    return m
+def cat():
+    critter('#ffa94a', ear='point', snout=.17); d = M('#d87a1c', .7); [box(.06, .1, .26, d, (x, -.5, 1.8), (-34, 0, 0), .02) for x in (-.14, 0, .14)]
+    [tube([(s * .26, -.72, 1.16 + k * .06), (s * .75, -.66, 1.14 + k * .14)], .012, M('#ffffff')) for s in (-1, 1) for k in (0, 1)]; tube([(.4, .5, .3), (.95, .5, .5), (.95, .45, 1.05)], .1, mat('#ffa94a', .7))
+def fox():
+    critter('#f0641e', '#fff6ea', 'point', '#4a2418', snout=.24); w = mat('#fff6ea', .7); [ball(.27, w, (s * .4, -.42, 1.17), (1, .7, .75)) for s in (-1, 1)]; ball(.3, mat('#f0641e', .7), (.85, .35, .6), (.8, .8, 1.5), (0, 28, 0)); ball(.2, w, (1.06, .32, 1.02), (.85, .85, 1.2), (0, 28, 0))
+def bear(): critter('#8a5430', '#f0d0a0', snout=.27, earin='#d8a070'); lathe([(.42, .8), (.5, .86), (.5, .95), (.42, 1.0)], M('#e4483b'), (0, -.02, .02))
+def otter():
+    m, b = mat('#8a5a3c', .6, sheen=.4), mat('#f0dcb8', .7, sss=.2); ball(.5, m, (0, .1, .62), (.95, .9, 1.3)); ball(.36, b, (0, -.2, .62), (.9, .7, 1.3)); ball(.55, m, (0, -.08, 1.45), (1.2, .92, .88)); [ball(.12, m, (s * .55, 0, 1.78), (1, .6, 1)) for s in (-1, 1)]; ball(.3, b, (0, -.46, 1.3), (1.45, .7, .85)); ball(.1, M('#2a1c1c', .1, 1), (0, -.7, 1.42), (1.3, .7, .8)); eyes(0, -.55, 1.56, .08, .56)
+    [tube([(s * .2, -.66, 1.28 + k * .06), (s * .8, -.58, 1.24 + k * .15)], .012, M('#ffffff')) for s in (-1, 1) for k in (0, 1)]; ball(.24, m, (.62, .4, .3), (1.9, .7, .6), (0, 24, 0)); [ball(.17, m, (s * .27, -.38, .1), (.85, 1.3, .6)) for s in (-1, 1)]; prism([(-.12, .62), (.2, .24), (.04, .2), (.16, -.3), (-.2, .12), (-.02, .16)], .1, M('#ffd23a', .2, emit=.4), (-.78, -.4, .95), r=.02); ball(.15, m, (-.5, -.35, .85), (1.2, .9, .8)); ball(.15, m, (.45, -.35, .8), (.8, .9, 1.2))
+def seal():
+    m = mat('#8a9ab8', .25, coat=.8); ball(.62, m, (0, .15, .6), (1, 1.05, 1)); ball(.44, mat('#e4ecf6', .4), (0, -.24, .56), (.95, .75, .95)); ball(.55, m, (0, -.1, 1.38), (1.08, .95, .95)); ball(.23, mat('#e4ecf6', .4), (0, -.58, 1.24), (1.35, .8, .8)); ball(.09, M('#1a1c28', .1, 1), (0, -.78, 1.34)); eyes(0, -.6, 1.5, .11, .48)
+    for s in (-1, 1): ball(.3, m, (s * .72, -.15, .45), (1.1, .5, .3), (0, s * 28, 0)); [tube([(s * .2, -.74, 1.2 + k * .05), (s * .62, -.7, 1.16 + k * .13)], .012, M('#ffffff')) for k in (0, 1)]
+def turtle():
+    g = mat('#6cc04a', .5, sss=.2); sh = mat('#8a5a2a', .3, coat=.8); ball(.8, sh, (0, .25, .72), (1.08, .9, .85)); lathe([(.78, .42), (.92, .46), (.9, .58), (.76, .6)], M('#e8c070'), (0, .25, 0)); [ball(.24, M('#b07a3a', .3, .8), (x, y, z), (1, .6, 1)) for x, y, z in ((0, -.45, 1.1), (-.5, -.28, 1.0), (.5, -.28, 1.0))]
+    ball(.44, g, (0, -.55, 1.38), (1.05, .95, .95)); eyes(0, -.94, 1.46, .09, .42); tube([(-.14, -.96, 1.24), (0, -1.0, 1.2), (.14, -.96, 1.24)], .02, M('#2a5a1c')); [ball(.23, g, (s * .55, -.45, .2), (.9, 1.1, .85)) for s in (-1, 1)]
+    for s in (-1, 1): lathe([(.13, -.015), (.16, -.015), (.16, .015), (.13, .015), (.13, -.015)], GO(), (s * .21, -1.02, 1.46), (90, 0, 0))
+def parrot():
+    r = mat('#e4322a', .5, sheen=.4); ball(.56, r, (0, .1, .75), (.95, .9, 1.2)); ball(.38, mat('#ffd23a', .6), (0, -.2, .7), (.9, .75, 1.15)); ball(.5, r, (0, -.05, 1.5)); [ball(.2, M('#ffffff', .4), (s * .24, -.42, 1.55), (1, .5, 1.1)) for s in (-1, 1)]; eyes(0, -.52, 1.57, .085, .5)
+    ball(.21, M('#ffb42a', .2, 1), (0, -.58, 1.36), (.85, 1.1, .75)); ball(.12, M('#3a2a1c', .2, 1), (0, -.74, 1.24), (.7, .7, 1)); [prism([(-.09, 0), (.09, 0), (.05, .38), (-.05, .38)], .06, mat(c, .5), (x, 0, 1.92), (0, x * 90, 0), .02) for x, c in ((-.14, '#2f8df0'), (0, '#ffd23a'), (.14, '#2f8df0'))]
+    for s in (-1, 1): ball(.42, mat('#2f78e8', .5), (s * .55, .15, .8), (.35, .8, 1.25), (0, s * -14, 0)); ball(.13, M('#ffb42a'), (s * .2, -.3, .08), (1, 1.4, .5))
+def hedgehog():
+    sp = mat('#5a4030', .7); f = mat('#f0cfa0', .7, sss=.2); ball(.72, sp, (0, .25, .85), (1.05, .95, 1.05)); R = random.Random(5)
+    for i in range(150):
+        a, b = R.uniform(0, math.tau), math.acos(R.uniform(-.5, 1)); d = Vector((math.cos(a) * math.sin(b), math.sin(a) * math.sin(b), math.cos(b)))
+        if d.y < -.55 and d.z < .72: continue
+        o = cyl(.055, .42, mat(('#6a4a36', '#4a3226', '#c8a070')[i % 3], .6), Vector((0, .25, .85)) + Vector((d.x * .84, d.y * .78, d.z * .86)), r2=.004, seg=8, bev=0); o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+    ball(.5, f, (0, -.32, .95), (1.05, .7, .95)); ball(.2, f, (0, -.72, .85), (1, 1.1, .8)); ball(.1, M('#2a1c1c', .1, 1), (0, -.95, .92)); eyes(0, -.68, 1.12, .085, .46); [ball(.15, f, (s * .3, -.5, .14), (.9, 1.3, .7)) for s in (-1, 1)]
+def crow():
+    b = mat('#2c3048', .35, coat=.5, sheen=.4); ball(.58, b, (0, .1, .72), (.98, .95, 1.15)); ball(.5, b, (0, -.08, 1.48)); [ball(.19, M('#ffffff', .3), (s * .2, -.46, 1.55), (1, .5, 1)) for s in (-1, 1)]; eyes(0, -.56, 1.56, .085, .36); cyl(.17, .5, M('#ffb42a', .25, 1), (0, -.74, 1.34), (98, 0, 0), r2=.02)
+    for s in (-1, 1): ball(.44, b, (s * .55, .12, .75), (.35, .85, 1.25), (0, s * -16, 0)); ball(.12, M('#ffb42a'), (s * .2, -.3, .07), (1, 1.4, .5))
+    lathe(L([(.52, 1.72), (.55, 1.78), (.4, 2.0), (0, 2.06)]), M('#c4241c', .6, 0, sheen=.4))
+def crab():
+    r = mat('#f0482a', .25, coat=.8, sss=.15); ball(.8, r, (0, .1, .72), (1.05, .75, .62)); [ball(.13, M('#ffb08a'), (x, -.42, .92), (1, .4, .8)) for x in (-.3, 0, .3)]
+    for s in (-1, 1):
+        tube([(s * .24, -.2, 1.05), (s * .27, -.28, 1.42)], .06, r); ball(.17, M('#ffffff', .1, 1), (s * .28, -.3, 1.52)); ball(.09, M('#10121c', .1, 1), (s * .27, -.44, 1.53)); tube([(s * .7, -.2, .75), (s * 1.02, -.35, 1.0), (s * .95, -.4, 1.3)], .11, r); ball(.3, r, (s * .92, -.42, 1.55), (.9, .55, 1.1), (0, s * -20, 0)); prism([(-.1, 0), (.1, 0), (0, .42)], .5, M('#10121c'), (s * .84, -.45, 1.6), (0, s * -20, 0), 0) if 0 else None
+        ball(.16, r, (s * .7, -.44, 1.8), (.55, .5, 1.3), (0, s * 34, 0)); ball(.15, r, (s * 1.08, -.44, 1.83), (.55, .5, 1.3), (0, s * -4, 0))
+        for k in range(3): tube([(s * .65, -.1 + k * .25, .55), (s * 1.05, -.2 + k * .3, .5), (s * 1.12, -.25 + k * .32, .05)], .07, r, [1, .9, .4])
+    tube([(-.16, -.55, .66), (0, -.58, .6), (.16, -.55, .66)], .025, M('#7a1c10'))
+def wolfy(c, belly):  # 눈썹은 안쪽이 낮아야 사나워 보인다
+    m = critter(c, belly, 'point', '#2a2438', snout=.29); [prism([(-.05, 0), (.05, 0), (0, -.15)], .05, M('#ffffff', .2), (s * .15, -.84, 1.08), r=.01) for s in (-1, 1)]; [box(.3, .08, .07, M('#1c1828'), (s * .27, -.68, 1.58), (0, s * -22, 0), .02) for s in (-1, 1)]; ball(.3, m.copy(), (.82, .35, .55), (.8, .8, 1.5), (0, 30, 0)); return m
+def wolf(): wolfy('#6a7490', '#c8d0e0')
+def boss(): wolfy('#3c3450', '#a898c0'); [box(.12, .06, .5, M('#e4483b', .3), (-.32, -.66, 1.42), (0, 28, 0), .02)]; crown_at((0, -.02, 1.76), .4)
+def penguin():
+    b = mat('#26304e', .35, coat=.6); w = mat('#ffffff', .5, sss=.2); o = M('#ff9a1c', .3, .8); ball(.66, b, (0, .1, .82), (.98, .9, 1.2)); ball(.54, w, (0, -.17, .74), (.92, .75, 1.15)); ball(.52, b, (0, -.03, 1.5)); [ball(.26, w, (s * .19, -.32, 1.46), (1, .7, 1.05)) for s in (-1, 1)]; eyes(0, -.52, 1.55, .08, .38); cyl(.12, .28, o, (0, -.6, 1.4), (95, 0, 0), r2=.02)
+    for s in (-1, 1): ball(.36, b, (s * .66, .05, .85), (.3, .6, 1.25), (0, s * -22, 0)); ball(.2, o, (s * .26, -.35, .08), (1, 1.4, .45))
+    lathe([(.4, 1.06), (.5, 1.1), (.5, 1.22), (.4, 1.26)], M('#e4283b', .6), (0, -.02, 0)); box(.2, .1, .42, M('#e4283b', .6), (.3, -.52, .94), (0, -12, 0))
+# ── 해적 장비 ──
+def barrel(): lathe(L([(0, 0), (.6, 0), (.8, .55), (.86, 1.0), (.8, 1.45), (.6, 2.0), (0, 2.0)]), mat(tex='wood_table_001', scale=1.2) if 0 else WD()); [lathe([(r, z - .08), (r + .05, z - .08), (r + .05, z + .08), (r, z + .08)], ST()) for r, z in ((.72, .32), (.72, 1.68), (.83, .8), (.83, 1.2))]
+def sail():
+    cyl(.07, 2.1, WD(), (0, .1, 1.05)); cyl(.05, 1.7, WD(), (0, .02, 1.8), (0, 90, 0)); cyl(.05, 1.7, WD(), (0, .02, .5), (0, 90, 0)); w = M('#eef4ff', .7, 0)
+    def f(B, b):
+        B.ops.create_grid(b, x_segments=20, y_segments=20, size=1)
+        for v in b.verts: x, y = v.co.x, v.co.y; v.co = (x * .8, -.45 * math.cos(x * 1.3) * math.cos(y * 1.3), 1.15 + y * .62)
+    o = obj(bm_mesh(f), w); o.modifiers.new('s', 'SOLIDIFY').thickness = .04; [ball(r, mat('#cfe0ff', .9, emit=.5), (x, -.55, z), (1.4, .7, .8)) for x, z, r in ((-.75, .25, .28), (-.35, .18, .34), (.2, .2, .3), (.65, .28, .32))]
+def twin():
+    for s in (-1, 1): e = put('sword', (s * .25, s * .12, .1), (0, -35 + s * 38, 0), .78); e.location.x = s * -.32; e.location.z = .25
+def chain():
+    m = ST(); ball(.56, mat('#2a3040', .25, .6, coat=.8), (-.42, -.1, .56)); cyl(.14, .12, m, (-.2, -.1, 1.08), (0, 24, 0))
+    for k, (x, z, t) in enumerate(((-.05, 1.3, 40), (.2, 1.52, 30), (.5, 1.62, 5), (.78, 1.5, -40), (.92, 1.22, -75))):
+        o = lathe([(.13, -.05), (.23, -.05), (.23, .05), (.13, .05), (.13, -.05)], m, (x, -.1, z), (90 if k % 2 == 0 else 35, -t, 0)); o.scale = (1.3, 1, 1)
+    lathe([(.26, -.1), (.38, -.1), (.38, .1), (.26, .1), (.26, -.1)], m, (.9, -.1, .75), (70, 0, 0))
+def powder():
+    e = put('barrel', (0, 0, 0), (0, 0, 0), .82); ball(.36, M('#fffaf0', .4), (0, -.66, .92), (1, .3, .95)); [ball(.09, M('#10121c'), (s * .13, -.76, .95)) for s in (-1, 1)]; box(.3, .1, .16, M('#fffaf0', .4), (0, -.72, .6), r=.04); tube([(0, 0, 1.6), (.15, -.1, 1.85), (.45, -.2, 1.9)], .04, M('#f0e0c0')); prism(starpts(8, .26, .12, 0), .1, mat('#ffb03a', .3, emit=2), (.52, -.22, 1.92), r=.02)
+def duel():
+    for s in (-1, 1):
+        a = lathe(L([(0, 0), (.13, 0), (.12, .9), (.17, 1.0), (0, 1.0)]), ST(), (s * -.12, s * .1, .95), (0, s * 52, 0)); b = tube([(s * -.15, s * .1, .98), (s * -.42, s * .1, .8), (s * -.55, s * .1, .35)], .15, WD(), [.9, 1, 1.15]); lathe([(.1, -.03), (.16, -.03), (.16, .03), (.1, .03), (.1, -.03)], GO(), (s * -.22, s * .1, .68), (90, 0, 0))
+    prism(starpts(8, .28, .13, 0), .1, mat('#ffb03a', .3, emit=1.6), (0, -.2, 1.85), r=.02)
+def feast(): put('sikhye', (-.6, .2, 0), s=.8); ball(.42, mat('#b8622a', .35, coat=.7, noise=5), (.35, -.1, .5), (1.15, .95, .95)); cyl(.075, .7, M('#fff4e0'), (.85, -.1, .95), (0, 48, 0)); [ball(.12, M('#fff4e0'), (1.1, -.1 + s * .07, 1.2)) for s in (-1, 1)]; lathe([(0, .02), (.75, .02), (.95, .14), (.9, .16), (.7, .07), (0, .07)], M('#ffffff', .1, 1), (.3, -.1, 0))
+def arrows():
+    for k, (x, r) in enumerate(((-.5, 24), (0, 0), (.5, -24))): g = D.objects.new('a', None); bpy.context.collection.objects.link(g); q = [cyl(.05, 1.5, WD(), (0, 0, .85)), prism([(-.17, 1.45), (.17, 1.45), (0, 1.85)], .1, ST(), r=.02), ball(.2, mat('#ff7a1c', .4, emit=1.6), (0, -.05, 1.58), (.9, .9, 1.5)), ball(.12, mat('#ffe08a', .4, emit=2.4), (0, -.18, 1.55), (.9, .8, 1.5)), prism([(-.18, .0), (0, .15), (.18, 0), (.18, .3), (0, .45), (-.18, .3)], .05, M('#e4483b'), r=.01)]; [setattr(o, 'parent', g) for o in q]; g.location = (x * .6, k * .1, .05); g.rotation_euler = (0, math.radians(-r), 0)
+def broom():
+    g = D.objects.new('b', None); bpy.context.collection.objects.link(g); q = [cyl(.065, 1.4, WD(), (0, 0, 1.45)), lathe(L([(0, 0), (.48, 0), (.42, .35), (.18, .8), (0, .85)]), mat('#e8b84a', .8, noise=30)), lathe([(.2, .66), (.27, .68), (.25, .8), (.18, .82)], M('#c4241c'))]; [setattr(o, 'parent', g) for o in q]; g.rotation_euler = (0, math.radians(30), 0); g.location = (-.5, 0, .15); [ball(r, mat('#f0ead8', .9, emit=.2), (x, -.2, r * .8)) for x, r in ((.35, .16), (.65, .22), (.98, .14))]
+# ── 왕궁, 과일, 바다 ──
+def crown_at(loc, s):
+    g = GO(); e = D.objects.new('cr', None); bpy.context.collection.objects.link(e); q = [lathe([(.8, 0), (.86, 0), (.9, .32), (.84, .32)], g)]
+    for k in range(8): a = k * math.tau / 8; o = prism([(-.32, 0), (.32, 0), (0, .62)], .07, g, (math.cos(a) * .86, math.sin(a) * .86, .28), (0, 0, math.degrees(a) + 90), .02); q += [o, ball(.11, M('#fffaf0', .1, 1), (math.cos(a) * .87, math.sin(a) * .87, .94)), ball(.09, M(('#e4283b', '#2f8df0')[k % 2], .05, 1), (math.cos(a) * .92, math.sin(a) * .92, .16))]
+    for o in q: o.parent = e
+    e.location = loc; e.scale = (s,) * 3; return e
+def crown(): crown_at((0, 0, .45), 1.12)
+def letter():
+    p = M('#fff6e2', .6, 0); box(2.0, .1, 1.35, p, (0, 0, .95), r=.03); prism([(-.98, .66), (.98, .66), (0, -.18)], .06, M('#f4e2c0', .6, 0), (0, -.08, .96), r=.02); [tube([(s * .98, -.06, .3), (s * .1, -.06, .95)], .012, M('#d8bc90')) for s in (-1, 1)]; cyl(.26, .1, M('#c4182a', .25, .8), (0, -.13, .82), (90, 0, 0), bev=.04); h = put('heart', (0, -.2, .7), s=.13)
+def strawberry():
+    r = mat('#e8202a', .2, coat=.8, sss=.2); lathe(L([(0, 0), (.3, .12), (.72, .8), (.78, 1.25), (.5, 1.6), (0, 1.66)]), r); R = random.Random(2)
+    for i in range(46): z = R.uniform(.25, 1.5); a = R.uniform(0, math.tau); q = [(0, 0), (.12, .3), (.3, .43), (.8, .72), (1.25, .79), (1.5, .62), (1.6, .5)]; w = next(a1[1] + (b1[1] - a1[1]) * (z - a1[0]) / (b1[0] - a1[0]) for a1, b1 in zip(q, q[1:]) if a1[0] <= z <= b1[0]); ball(.035, M('#ffe08a'), (math.cos(a) * w, math.sin(a) * w, z), (1, 1, 1.5))
+    [leaf(M('#3aa83a', .5), (0, 0, 1.62), (-8, 0, a), .55) for a in range(0, 360, 60)]; cyl(.05, .3, M('#3aa83a'), (0, 0, 1.8))
+def banana():
+    m = mat('#ffd42a', .35, coat=.5, sss=.2)
+    for k, y in ((0, .22), (1, -.02), (2, -.26)): tube([(-.85 + k * .1, y, 1.65 - k * .1), (-.72 + k * .1, y, .95 - k * .1), (-.25 + k * .1, y, .42 - k * .06), (.4 + k * .1, y, .34 - k * .04), (.95 + k * .05, y, .72 - k * .05)], .25, m, [.35, .95, 1.15, 1, .28])
+    cyl(.13, .36, M('#7a5a1c'), (-.82, 0, 1.75), (0, -10, 0))
+def plum():
+    ball(.78, mat('#7a2ab0', .15, coat=.9, sss=.2), (0, 0, .78), (1.02, 1, 1)); ball(.76, mat('#8a34c4', .15, coat=.9, sss=.2), (.06, -.04, .78), (.98, 1, .99)); tube([(0, 0, 1.5), (.05, 0, 1.85)], .05, M('#6a4a1c')); leaf(M('#4fb83a', .5), (.05, 0, 1.75), (0, 20, -60), .7)
+def kiwi():
+    ball(.86, mat('#8a6a3a', .9, noise=30), (0, .25, .95), (1, .55, 1)); cyl(.8, .08, mat('#8ad03a', .25, coat=.8, sss=.3), (0, -.3, .95), (90, 0, 0), bev=.03); cyl(.27, .1, mat('#f4f8d0', .4, sss=.3), (0, -.31, .95), (90, 0, 0)); [ball(.05, M('#1c1c14', .1, 1), (math.cos(a) * .42, -.35, .95 + math.sin(a) * .42), (1, .5, 1.6), (0, 90 - math.degrees(a), 0)) for a in [k * math.tau / 14 for k in range(14)]]
+def anchor(): m = mat('#3a5a8a', .25, .7, coat=.6); cyl(.1, 1.5, m, (0, 0, .95)); tube([(-.85, 0, .75), (-.6, 0, .3), (0, 0, .12), (.6, 0, .3), (.85, 0, .75)], .11, m, [.6, 1, 1.2, 1, .6]); [prism([(-.22, 0), (.22, 0), (0, .36)], .12, m, (s * .86, 0, .66), (0, s * -8, 0)) for s in (-1, 1)]; cyl(.08, .9, m, (0, 0, 1.45), (0, 90, 0)); lathe([(.14, -.06), (.27, -.06), (.27, .06), (.14, .06), (.14, -.06)], m, (0, 0, 1.85), (90, 0, 0))
+def fishy():
+    b = mat('#ff8a2a', .25, coat=.8, sss=.2); ball(.72, b, (-.12, 0, 1.0), (1.15, .5, .82)); [prism([(0, 0), (.62, .5), (.5, 0), (.62, -.5)], .1, b, (.62, 0, 1.0), r=.04)]; prism([(-.35, 0), (.3, 0), (.15, .42), (-.05, .4)], .09, b, (-.1, 0, 1.5), r=.03); [cyl(.02, .02, b, (0, 0, 1))]
+    for x in (-.2, .2): ball(.5, M('#ffffff', .3, .8), (x, 0, 1.0), (.16, .76, 1.08)); 
+    ball(.16, M('#ffffff', .1, 1), (-.58, -.24, 1.15)); ball(.09, M('#10121c', .1, 1), (-.61, -.36, 1.15)); ball(.09, M('#d8480c'), (-.95, -.05, .9), (.6, 1, .7))
+def bell(): cyl(.95, .22, WD(), (0, 0, .11), bev=.05); lathe(L([(0, 1.12), (.3, 1.08), (.7, .78), (.8, .4), (.86, .3), (.78, .28)]), mat('#e8eef6', .08, 1)); cyl(.1, .26, GO(), (0, 0, 1.2)); ball(.17, M('#e4283b', .15, 1), (0, 0, 1.36), (1.1, 1.1, .7)); [tube([(s * .95, -.2, 1.0 + k * .28), (s * (1.12 + k * .04), -.2, 1.08 + k * .34)], .04, mat('#ffd23a', .3, emit=.8)) for s in (-1, 1) for k in (0, 1)]
 PC = ['#e8463a', '#3a86f0', '#43b84a', '#f06aa8', '#ffc42e']
-THINGS = {k: v for k, v in dict(mushroom=mushroom, dew=drop, herb=herb, flower=flower, moondust=moondust, star=star, tteok=tteok, fry=fry, sundae=sundae, mandu=mandu, gimbap=gimbap, cheese=cheese, sikhye=sikhye, sword=sword, shield=shield, cannon=cannon, coconut=coconut, hook=hook, chest=chest, wave=wave, spyglass=spyglass, captain=captain, mate=mate, rebel=rebel, ghost=ghost, sheep=sheep, rabbit=rabbit, mole=mole, octopus=octopus, shell=shell, pearl=pearl, tree=tree, clay=clay, sprout=sprout, rock=rock, hut=hut, goldbar=goldbar, pickaxe=pickaxe, train=train, lock=lock, carrot=carrot, station=station, comet=comet, hole=hole, rocket=rocket, fest=fest, warp=warp, heart=heart, fence=fence,
+THINGS = {k: v for k, v in dict(mushroom=mushroom, dew=drop, herb=herb, flower=flower, moondust=moondust, star=star, tteok=tteok, fry=fry, sundae=sundae, mandu=mandu, gimbap=gimbap, cheese=cheese, sikhye=sikhye, sword=sword, shield=shield, cannon=cannon, coconut=coconut, hook=hook, chest=chest, wave=wave, spyglass=spyglass, captain=captain, mate=mate, rebel=rebel, ghost=ghost, sheep=sheep, rabbit=rabbit, mole=mole, octopus=octopus, shell=shell, pearl=pearl, tree=tree, clay=clay, sprout=sprout, rock=rock, hut=hut, goldbar=goldbar, pickaxe=pickaxe, train=train, lock=lock, carrot=carrot, station=station, comet=comet, hole=hole, rocket=rocket, fest=fest, warp=warp, heart=heart, fence=fence, cat=cat, fox=fox, bear=bear, otter=otter, seal=seal, turtle=turtle, parrot=parrot, hedgehog=hedgehog, crow=crow, crab=crab, wolf=wolf, boss=boss, penguin=penguin, barrel=barrel, sail=sail, twin=twin, chain=chain, powder=powder, duel=duel, feast=feast, arrows=arrows, broom=broom, crown=crown, letter=letter, strawberry=strawberry, banana=banana, plum=plum, kiwi=kiwi, anchor=anchor, fishy=fishy, bell=bell,
     potion0=potion(PC[0]), potion1=potion(PC[1]), potion2=potion(PC[2]), potion3=potion(PC[3]), potion4=potion(PC[4]),
     planet0=planet('#ffb0c8', '#ffe0ea'), planet1=planet('#3f9a4a', '#a8d85a', 'sprout'), planet2=planet('#1f78d8', '#7ad0ff'), planet3=planet('#ff7ab8', '#ffe08a', 'ring'), planet4=planet('#d8963a', '#ffd88a', 'band'), planet5=planet('#3a1a1a', '#ff5a1c'), planet6=planet('#8ad8f0', '#ffffff', 'ring'), planet7=planet('#e8a01c', '#fff0a0', 'crown')).items()}
 if __name__ == '__main__':

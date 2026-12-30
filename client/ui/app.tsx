@@ -228,7 +228,7 @@ function BoxPanel({ g }: { g: GameInfo }) {
       <div class="scroll">
         <h1>{g.name}</h1>
         <p class="lead">{g.blurb}</p>
-        {g.like && <p class="like">{g.like} 좋아한다면 잘 맞아요</p>}
+        {g.like && <p class="like"><b>{g.like.slice(0, -1)} 방식</b> {g.like} 좋아한다면 잘 맞아요</p>}
         <dl><div><dt>인원</dt><dd>{rangeText(g)}</dd></div><div><dt>난이도</dt><dd><span class="pips" aria-hidden="true">{[1, 2, 3, 4, 5].map((i) => <i class={i <= g.level ? 'on' : ''} />)}</span>{LEVELS[g.level]}</dd></div><div><dt>시간</dt><dd>{g.minutes}</dd></div><div><dt>종류</dt><dd>{g.genre}</dd></div></dl>
         <h2>이기는 방법</h2><p>{g.goal}</p>
         <h2>한눈에 보기</h2><ol>{g.how.map((h) => <li>{h}</li>)}</ol>

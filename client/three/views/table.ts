@@ -57,7 +57,7 @@ export abstract class TableView<S = any> extends GameView {
       let l = this.live.get(p.id);
       const key = `${p.pos}|${p.rot ?? ''}|${p.scale ?? 1}`, scale = p.scale ?? 1, to = V(...p.pos), quat = p.quat ?? new THREE.Quaternion().setFromEuler(new THREE.Euler(...(p.rot ?? [0, 0, 0]), 'YXZ'));
       if (l && l.spec.look !== p.look) { // 뒤집히거나 바뀐 물건
-        const o = p.make(); o.position.copy(l.o.position); o.quaternion.copy(l.o.quaternion); o.scale.copy(l.o.scale); l.o.removeFromParent();
+        const o = p.make(); o.position.copy(l.o.position); o.quaternion.copy(l.o.quaternion); o.scale.copy(l.o.scale); l.o.removeFromParent(); l.o.userData.free?.();
         this.group.add(o); l = { o, spec: p, key: l.key }; this.live.set(p.id, l);
         if (!first && l.key === key && !p.still) tween(l, 320, (k) => { o.position.y = to.y + Math.sin(k * Math.PI) * 0.4; });
       }
@@ -77,7 +77,7 @@ export abstract class TableView<S = any> extends GameView {
       l.o.userData.piece = p.id;
       this.light(l, p);
     }
-    for (const [id, l] of this.live) if (!ids.has(id)) { this.live.delete(id); if (first || l.spec.still) l.o.removeFromParent(); else moveTo(l.o, l.o.position.clone().add(V(0, 0.4, 0)), 260, { scale: 0.01, done: () => l.o.removeFromParent() }); }
+    for (const [id, l] of this.live) if (!ids.has(id)) { this.live.delete(id); if (first || l.spec.still) { l.o.removeFromParent(); l.o.userData.free?.(); } else moveTo(l.o, l.o.position.clone().add(V(0, 0.4, 0)), 260, { scale: 0.01, done: () => { l.o.removeFromParent(); l.o.userData.free?.(); } }); }
     if (moved && !first) sfx.card();
   }
   private hop(o: THREE.Object3D, path: P3[], delay: number) {
@@ -109,7 +109,7 @@ export abstract class TableView<S = any> extends GameView {
   /** 물건이 아닌 판을 눌렀을 때 */
   protected tapAt(_x: number, _z: number): boolean { return false; }
   override usable(hit: THREE.Intersection) { const id = findUp<string>(hit.object, 'piece'); return id !== undefined && !!this.live.get(id)?.spec.tap; }
-  dispose() { this.stop(); }
+  dispose() { this.stop(); for (const l of this.live.values()) l.o.userData.free?.(); }
   /** 손에 든 카드 i번째 자리 */
   protected fan(i: number, n: number, up = false, wide = 6.6, w = 0.98): { pos: P3; rot: P3 } {
     const gap = Math.min(w, wide / Math.max(n, 1)), x = (i - (n - 1) / 2) * gap;
@@ -168,6 +168,10 @@ export const backTex = (key: string, a: string, b: string, ic: string, w = 0.92,
   icon(c, ic, W / 2, H / 2, Math.min(W, H) * 0.56);
 });
 /** 자리마다 놓는 작은 정보판. 글자가 항상 내 쪽을 향한다 */
-export const plaque = (key: string, w: number, h: number, draw: (c: Ctx, w: number, h: number) => void) => () => { const g = flat(cardTex(key, w, h, draw), cardTex('plaque-back', 1, 1, (c, W, H) => { c.fillStyle = '#c9a47a'; c.fillRect(0, 0, W, H); }), w, h); return g; };
+export const plaque = (_key: string, w: number, h: number, draw: (c: Ctx, w: number, h: number) => void) => () => {
+  // 수치가 바뀔 때마다 새로 그리므로 쌓아 두지 않고, 치울 때 메모리에서도 지운다
+  const t = canvasTexture(Math.round(w * PX), Math.round(h * PX), (c, W) => { c.save(); c.scale(W / 200, W / 200); draw(c, 200, (200 * h) / w); c.restore(); });
+  const g = flat(t, cardTex('plaque-back', 1, 1, (c, W, H) => { c.fillStyle = '#c9a47a'; c.fillRect(0, 0, W, H); }), w, h); g.userData.free = () => t.dispose(); return g;
+};
 export const LIE = -Math.PI / 2;
 export const LIT = '#ffcf2e', BAD = '#ff4a3a', GOOD = '#4be08a';

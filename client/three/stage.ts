@@ -16,6 +16,7 @@ import { OneCardTable } from './views/onecard.ts';
 import { SnakesView } from './views/snakes.ts';
 import { MineTable, PearlTable, RunsTable, VaultTable } from './views/tiles.ts';
 import { findUp } from './views/view.ts';
+import { BellTable, IceTable, LetterTable, MosaicTable, PaperTable, QuestTable, ShapesTable, SpotTable } from './views/party.ts';
 import type { GameView } from './views/view.ts';
 
 export type Mode = 'home' | 'lobby' | 'select' | 'play';
@@ -24,6 +25,7 @@ export interface Insets { top: number; right: number; bottom: number; left: numb
 const VIEWS: Record<string, new (s: GameSnapshot, send: (a: unknown) => void) => GameView> = {
   yacht: YachtView, liar: LiarDiceView, onecard: OneCardTable, snakes: SnakesView, omok: OmokView, connect4: Connect4View, reversi: ReversiView,
   tour: TourTable, runs: RunsTable, mutiny: MutinyTable, isle: IsleTable, potion: PotionTable, rail: RailTable, herd: HerdTable, vault: VaultTable, pearl: PearlTable, snack: SnackTable, mine: MineTable, fence: FenceTable,
+  bell: BellTable, letter: LetterTable, paper: PaperTable, mosaic: MosaicTable, shapes: ShapesTable, spot: SpotTable, ice: IceTable, quest: QuestTable,
 };
 const SHELF_Z = -22, FLOOR = -5.2, SHELF_Y = FLOOR + 0.35 + SHELF_H / 2, TABLE_R = 6.3, FOV = 40;
 const TAN = Math.tan((FOV / 2) * (Math.PI / 180));
@@ -255,7 +257,7 @@ export class Stage {
       this.view.update(s, first);
       if (first && this.mode === 'play') this.goto(false);
     }
-    this.marker.visible = !!s && s.actors.length > 0;
+    this.marker.visible = !!s && s.actors.length > 0 && s.id !== 'spot';
     if (s?.actors.length) { const i = s.actors[0]; this.marker.position.copy(this.spot(i, ((i - (s.mySeat ?? 0)) / s.seats.length) * Math.PI * 2, 5.35)).y = 0.05; }
   }
 

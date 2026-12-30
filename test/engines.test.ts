@@ -27,7 +27,7 @@ for (const g of CATALOG) {
       const e = ENGINES[g.id], rng = seeded(seed * 100 + n), s = e.create(n, rng);
       let steps = 0;
       while (!e.result(s)) {
-        const seat = e.actors(s)[0];
+        const as = e.actors(s), seat = (e.botSeat ? e.botSeat(s, as, rng) : as[0]) ?? as[0];
         assert.ok(seat !== undefined, '끝나지 않았는데 둘 사람이 없다');
         const v = structuredClone(e.view(s, seat));
         assert.equal(e.act(s, seat, e.bot(v, seat, rng), rng), null);

@@ -13,6 +13,10 @@ T = {
  'herd': (['양 떼', '몰이'], '양 떼 몰이', '#ffffff', '#e8f4ff', '#1a5a2a', '#ffd23a'), 'vault': (['비밀', '금고'], '비밀 금고', '#ffffff', '#b8d4f0', '#141c30', '#f0b030'),
  'pearl': (['진주와', '문어'], '진주와 문어', '#ffffff', '#ffc8e0', '#0a2f70', '#ff6a9a'), 'snack': (['분식', '한 상'], '분식 한 상', '#fff27a', '#ffb01c', '#a8180c', '#ffffff'),
  'mine': (['황금', '광산'], '황금 광산', '#ffe88a', '#f0981c', '#3a1a08', '#e4483b'), 'fence': (['토끼', '울타리'], '토끼 울타리', '#ffffff', '#ffd8e4', '#7a2a4a', '#5cc84c'),
+ 'bell': (['땡!', '과일종'], '땡! 과일종', '#ffffff', '#ffe27a', '#0a4a3a', '#ff5a4a'), 'letter': (['공주의', '편지'], '공주의 편지', '#ffffff', '#ffc8dc', '#5a1040', '#ffc83a'),
+ 'paper': (['색종이', '영토'], '색종이 영토', '#ffffff', '#ffe88a', '#a82a1c', '#2f7ae8'), 'mosaic': (['유리', '정원'], '유리 정원', '#ffffff', '#a8e4ff', '#0c2a5a', '#ffc42a'),
+ 'shapes': (['도형', '파티'], '도형 파티', '#fff27a', '#ff9a3a', '#1c1040', '#5ad8ff'), 'spot': (['번쩍', '찾기'], '번쩍 찾기', '#ffffff', '#ffe27a', '#a81c14', '#ffffff'),
+ 'ice': (['펭귄', '빙판'], '펭귄 빙판', '#ffffff', '#bfeaff', '#0c3a78', '#ff9a1c'), 'quest': (['숲속', '원정대'], '숲속 원정대', '#fff2c0', '#f0b04a', '#101c3a', '#4ab06a'),
 }
 def face(a, b, h):
     m = mat(a, .25, coat=.8); n, l = m.node_tree.nodes, m.node_tree.links; c = n.new('ShaderNodeTexCoord'); s = n.new('ShaderNodeSeparateXYZ'); r = n.new('ShaderNodeMapRange'); x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'

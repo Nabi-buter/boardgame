@@ -50,3 +50,12 @@ export function scenery(kind: number): THREE.Group {
   if (kind === 4) return group(mesh(join(...spots.map(([x, z], i) => at(new THREE.IcosahedronGeometry(0.15 + (i % 3) * 0.04), x, 0.1, z, i * 1.3))), paint('#8c98a8', 0.75)));
   return new THREE.Group();
 }
+
+const birdBody = lazy(() => join(ball(0.3, 1, 1.25, 0.92).translate(0, 0.36, 0), ball(0.23).translate(0, 0.72, 0.02), ball(0.17, 0.3, 1.25, 0.65).rotateZ(-0.3).translate(0.3, 0.38, 0), ball(0.17, 0.3, 1.25, 0.65).rotateZ(0.3).translate(-0.3, 0.38, 0)));
+const birdWhite = lazy(() => join(ball(0.25, 0.95, 1.2, 0.8).translate(0, 0.32, 0.11), ball(0.11, 1, 1, 0.7).translate(0.08, 0.72, 0.16), ball(0.11, 1, 1, 0.7).translate(-0.08, 0.72, 0.16)));
+const birdOrange = lazy(() => join(new THREE.ConeGeometry(0.055, 0.14, 12).rotateX(Math.PI / 2).translate(0, 0.68, 0.3), ball(0.1, 1, 0.4, 1.4).translate(0.12, 0.03, 0.12), ball(0.1, 1, 0.4, 1.4).translate(-0.12, 0.03, 0.12)));
+const birdEye = lazy(() => join(ball(0.034).translate(0.08, 0.75, 0.24), ball(0.034).translate(-0.08, 0.75, 0.24)));
+const scarf = lazy(() => join(new THREE.TorusGeometry(0.2, 0.06, 10, 28).rotateX(Math.PI / 2).translate(0, 0.55, 0.02), rbox(0.11, 0.24, 0.06, 0.02).translate(0.12, 0.43, 0.24)));
+/** 몸과 목도리가 자리 색인 펭귄 */
+export const penguin = (color: string) => group(mesh(birdBody(), gloss('#26304e', 0.4)), mesh(birdWhite(), paint('#ffffff', 0.5)), mesh(birdOrange(), paint('#ff9a1c', 0.4)), mesh(birdEye(), paint('#10121c', 0.1)), mesh(scarf(), gloss(color, 0.4)));
+export const counterBell = () => group(mesh(new THREE.CylinderGeometry(0.78, 0.82, 0.16, 48), gloss('#8a4a22', 0.35), 0, 0.08, 0), mesh(turnedSmooth([[0.68, 0.2], [0.72, 0.28], [0.66, 0.4], [0.56, 0.66], [0.26, 0.88], [0, 0.92]], 48, 40), new THREE.MeshStandardMaterial({ color: '#eef2f8', metalness: 1, roughness: 0.12 })), mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 20), GOLD(), 0, 0.97, 0), mesh(ball(0.15, 1.1, 0.7, 1.1), gloss('#e4283b'), 0, 1.09, 0));

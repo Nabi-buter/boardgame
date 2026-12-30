@@ -3,8 +3,8 @@ import sys, os
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageChops
 A, T, O = sys.argv[1:4]; os.makedirs(O, exist_ok=True)
 BOTTOM = {'connect4'}
-TINT = {'yacht': ('#16306e', '#ff9a4a'), 'omok': ('#140a04', None), 'tour': ('#120838', None), 'mutiny': ('#060c24', None), 'vault': ('#0a1020', None), 'mine': ('#180a04', None)}
-WIDE = {'omok': .66, 'connect4': .62, 'yacht': .74, 'snakes': .8, 'liar': .84, 'runs': .54, 'potion': .54, 'rail': .5, 'herd': .6, 'vault': .54, 'snack': .6, 'mine': .62, 'tour': .76, 'mutiny': .76, 'pearl': .64, 'fence': .76, 'isle': .8}
+TINT = {'yacht': ('#16306e', '#ff9a4a'), 'omok': ('#140a04', None), 'tour': ('#120838', None), 'mutiny': ('#060c24', None), 'vault': ('#0a1020', None), 'mine': ('#180a04', None), 'quest': ('#060a20', None)}
+WIDE = {'omok': .66, 'connect4': .62, 'yacht': .74, 'snakes': .8, 'liar': .84, 'runs': .54, 'potion': .54, 'rail': .5, 'herd': .6, 'vault': .54, 'snack': .6, 'mine': .62, 'tour': .76, 'mutiny': .76, 'pearl': .64, 'fence': .76, 'isle': .8, 'bell': .62, 'letter': .56, 'paper': .72, 'mosaic': .46, 'shapes': .56, 'spot': .6, 'ice': .56, 'quest': .78}
 def ramp(w, h, a, b):  # 위 a → 아래 b 투명도
     g = Image.new('L', (1, h)); g.putdata([round(max(0, min(255, a + (b - a) * y / h))) for y in range(h)]); return g.resize((w, h))
 for f in sorted(os.listdir(A)):

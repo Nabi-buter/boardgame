@@ -276,7 +276,7 @@ export class Hub {
     const g = room.game;
     if (!g) return;
     const isAuto = (seat: number) => g.seats[seat].bot || !room.members.find((m) => m.id === g.seats[seat].id)?.online;
-    const seat = g.engine.actors(g.state).find(isAuto);
+    const autos = g.engine.actors(g.state).filter(isAuto), seat = g.engine.botSeat && autos.length ? g.engine.botSeat(g.state, autos, this.rng) : autos[0];
     if (seat === undefined) return;
     const view = g.engine.view(g.state, seat);
     const wait = Math.max(g.engine.botDelay?.(view) ?? 1000, g.seats[seat].bot ? 0 : AWAY_TURN);
