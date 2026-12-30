@@ -6,7 +6,7 @@ import type { GameInfo, ShelfSort } from '../../shared/catalog.ts';
 import type { Member, Phase } from '../../shared/protocol.ts';
 import { DEMO, P2P, savedName, saveName, saveSort, send } from '../net.ts';
 import { isMuted, setMuted } from '../sound.ts';
-import { chat, connected, finding, game, isHost, me, myId, openBox, room, rooms, say, SHELF, shelfCount, shelfPage, shelfSort, toast } from '../state.ts';
+import { chat, connected, finding, game, isHost, me, myId, openBox, room, rooms, say, SHELF, shelfCount, shelfPage, shelfSort, toast, trouble } from '../state.ts';
 import { PLAYER_COLORS, seatColor } from '../three/util.ts';
 import { Actions, SidePanel, seatNote } from './play.tsx';
 import { Dock } from './dock.tsx';
@@ -24,6 +24,7 @@ export function App() {
       {openBox.value && <BoxPanel key={openBox.value} g={gameInfo(openBox.value)!} />}
       {r && chatOpen.value && <Chat />}
       {toast.value && <div class="toast" role="status" key={toast.value.id}>{toast.value.text}</div>}
+      {trouble.value && <div class="trouble" role="alert"><p>{trouble.value}</p><button class="btn red" onClick={() => location.reload()}>새로고침</button><button class="btn" onClick={() => (trouble.value = '')}>닫기</button></div>}
       {finding.value && !toast.value && <div class="toast" role="status">{finding.value}</div>}
       {!connected.value && <div class="toast" role="status">{P2P ? '방에 다시 연결하고 있어요…' : '서버에 연결하고 있어요…'}</div>}
     </>

@@ -4,7 +4,7 @@ import { texture } from './assets.ts';
 
 export const PLAYER_COLORS = ['#e4483b', '#2f6fe0', '#f2b01e', '#2ea66a', '#8b4fd8', '#f27a24', '#ee6fa5', '#2b2f3a'];
 export const INK = '#14203c';
-const PIECES: Record<string, string[]> = { omok: ['#14203c', '#fffdf6'], reversi: ['#14203c', '#fffdf6'], connect4: ['#e4483b', '#f6bd2b'] };
+const PIECES: Record<string, string[]> = { omok: ['#14203c', '#fffdf6'], reversi: ['#14203c', '#fffdf6'], connect4: ['#e4483b', '#f6bd2b'], chess: ['#f2dfb8', '#33241c'], janggi: ['#1f8f58', '#d8281c'], baduk: ['#14203c', '#fffdf6'], flick: ['#14203c', '#fffdf6', '#d8301c', '#1c55c8'] };
 /** 돌 색이 정해진 게임에서는 이름표와 말도 그 색으로 보여준다 */
 export const seatColor = (game: { id: string; seats: { color: number }[] }, seat: number) => PIECES[game.id]?.[seat] ?? PLAYER_COLORS[game.seats[seat].color];
 export const DISPLAY = '"Black Han Sans", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';

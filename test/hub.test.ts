@@ -149,3 +149,25 @@ test('동시에 고르는 게임에서 자리를 비운 사람이 AI를 막지 �
   assert.ok(!left.some((s) => s.bot));
   hub.close();
 });
+
+test('게임 코드에서 오류가 나도 방은 살아 있고 두기 전으로 되돌아간다', async () => {
+  const { ENGINES } = await import('../shared/games/index.ts');
+  const hub = new Hub(Math.random, 0.001), a = player(hub, '방장'), b = player(hub, '친구'), log = console.error; console.error = () => {};
+  a.say({ t: 'create', title: '', isPublic: false }); b.say({ t: 'join', code: a.room!.code }); a.say({ t: 'phase', phase: 'select' });
+  a.say({ t: 'start', game: 'omok', players: a.room!.members.map((m) => m.id) });
+  const room = [...hub.rooms.values()][0], real = ENGINES.omok, seat = room.game!.engine.actors(room.game!.state)[0], who = a.room!.game!.mySeat === seat ? a : b, before = JSON.stringify(room.game!.state);
+  room.game!.engine = { ...real, act: (s: any) => { s.b = null; s.board = null; throw new Error('시험'); } };
+  who.say({ t: 'act', action: { t: 'put', at: 0 } });
+  assert.equal(JSON.stringify(room.game!.state), before); assert.equal(who.errors.length, 1); assert.equal(a.room!.phase, 'play');
+  // AI가 이어받았는데도 계속 오류가 나면 판만 접고 게임 고르기로 돌아간다
+  (who === a ? b : a).say({ t: 'chat', text: '안녕' }); hub.disconnect(who.conn); await wait(400);
+  assert.equal(room.phase, 'select'); assert.equal(room.game, null); console.error = log; hub.close();
+});
+
+test('적어 둔 판을 새 버전이 읽지 못해도 방은 되살아난다', () => {
+  const h = new Hub(), a = player(h, '방장'); a.say({ t: 'create', title: '', isPublic: false }); a.say({ t: 'addBot' }); a.say({ t: 'phase', phase: 'select' });
+  a.say({ t: 'start', game: 'west', players: a.room!.members.map((m) => m.id) }); a.say({ t: 'start', game: 'gems', players: a.room!.members.map((m) => m.id) });
+  const s = JSON.parse(JSON.stringify(h.save(a.room!.code))); h.close(); s.game.state = { odd: 1 };
+  const h2 = new Hub(); let got: RoomView | null = null; h2.restore(s, h2.connect((m) => { if (m.t === 'room') got = m.room; }));
+  assert.equal(got!.phase, 'select'); assert.equal(got!.game, null); h2.close();
+});

@@ -177,8 +177,8 @@ export class SpotTable extends TableView<SpotView> {
     big(v.middle, 0, -1.6, '#ffcf2e', [0, 1.6, -1.6]);
     v.cards.forEach((card, i) => {
       if (i === me) { big(card, 0, 2.3, v.miss[i] ? BAD : this.color(i)); return; }
-      const a = this.angle(i), n = this.snap.seats.length, r = n > 6 ? 0.36 : 0.42;
-      out.push({ id: `o${i}`, look: `${card}`, still: true, scale: r, pos: [-Math.sin(a) * (n > 6 ? 3.95 : 3.55), 0.09, Math.cos(a) * 3.4 - (Math.abs(Math.sin(a)) < 0.3 ? 0.75 : 0.2)], make: () => { const g = plate(this.color(i))(); FACES[card].forEach((p, k) => { const [x, z, t, s] = place(card, k), o = pic(p)(); o.position.set(x, 0.06 + k * 0.012, z); o.rotation.y = t; o.scale.setScalar(s); g.add(o); }); return g; } });
+      const a = this.angle(i), n = this.snap.seats.length, r = n > 6 || n === 5 ? 0.36 : 0.42;
+      out.push({ id: `o${i}`, look: `${card}`, still: true, scale: r, pos: [-Math.sin(a) * (n > 6 ? 3.95 : 3.55), 0.09, Math.cos(a) * 3.4 - (Math.abs(Math.sin(a)) < 0.45 ? 0.75 : 0.2)], make: () => { const g = plate(this.color(i))(); FACES[card].forEach((p, k) => { const [x, z, t, s] = place(card, k), o = pic(p)(); o.position.set(x, 0.06 + k * 0.012, z); o.rotation.y = t; o.scale.setScalar(s); g.add(o); }); return g; } });
     });
     return out;
   }

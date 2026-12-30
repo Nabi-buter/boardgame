@@ -23,6 +23,8 @@ export interface RoomView {
   /** 게임 추천: gameId → 추천한 사람들 */
   suggestions: Record<string, string[]>;
   game: GameSnapshot | null;
+  /** 방을 돌리는 쪽의 프로그램 버전. 손님과 다르면 새로고침을 권한다 */
+  build?: string;
 }
 export interface GameSnapshot {
   id: string;

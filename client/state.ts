@@ -2,7 +2,11 @@ import { computed, signal } from '@preact/signals';
 import type { ShelfSort } from '../shared/catalog.ts';
 import type { ChatLine, RoomListing, RoomView } from '../shared/protocol.ts';
 
+declare const __BUILD__: string;
+export const BUILD = __BUILD__;
 export const connected = signal(false);
+/** 방장과 버전이 다르거나 화면을 그리지 못할 때 보여 줄 안내 */
+export const trouble = signal('');
 /** 코드로 방을 찾는 중 */
 export const finding = signal('');
 export const myId = signal('');

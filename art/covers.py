@@ -394,9 +394,80 @@ def dig():
     for _ in range(46): s = Q.uniform(.07, .19); o = ball(s, gg, (Q.uniform(-1.3, 1.2), Q.uniform(-3.4, -2.5), -1.3 + Q.uniform(0, .22)), (1.2, 1, .85), (Q.uniform(0, 90),) * 3); e = o.modifiers.new('d', 'DECIMATE'); e.ratio = .08; o.data.polygons.foreach_set('use_smooth', [False] * len(o.data.polygons))
     light('AREA', (-3, -7, 5), 1150, '#ffe0b0', 2, (0, 0, .2)); light('POINT', (1.9, -3.0, .3), 110, '#ffa040', .2); light('POINT', (.4, 3.0, 1.6), 420, '#ffb050', .4)
 
+def chess():
+    sky('brown_photostudio_02', .5, 40, '#141a28'); cam((0, -10.2, 1.7), (0, 0, 1.3), 46); back(rays('#3a5088', '#1a2444', 14, .7, 0, -.5), 14, 36); G = 1600; im = Image.new('RGB', (G, G)); a = Image.open(f'{PH}/tex/oak_veneer_01_diff.jpg').convert('RGB').resize((200, 200)); a = Image.blend(a, Image.new('RGB', (200, 200), '#f2d8a4'), .6); b = Image.blend(Image.open(f'{PH}/tex/dark_wood_diff.jpg').convert('RGB').resize((200, 200)), Image.new('RGB', (200, 200), '#5a2c18'), .55)
+    for i in range(64): im.paste((a, b)[(i % 8 + i // 8) % 2], (i % 8 * 200, i // 8 * 200))
+    im.save(TMP + '/chess.png'); plane(13.6, 13.6, mat(rough=.22, coat=.6, img=TMP + '/chess.png'), (.85, 3.2, -1.55))
+    P = lambda k, x, y, r, s: model('chess_set', (x, y, -1.55), (0, 0, r), s, pick=lambda n: n.startswith(k))
+    P('piece_king_white', -.95, -1.1, 0, 3.7); P('piece_queen_black', 1.15, .5, 0, 3.7); P('piece_knight_white_01', -2.45, .4, 24, 2.7); P('piece_knight_black_01', 2.55, -.6, 160, 2.5); P('piece_bishop_black_01', -.1, 3.0, 0, 3.4); P('piece_rook_black_01', 3.4, 3.2, 0, 2.5); P('piece_rook_white_01', -3.3, 3.4, 0, 2.5)
+    [P('piece_pawn_white_01', x, y, 0, 1.95) for x, y in ((.35, -2.5), (-2.3, -2.5))]; e = P('piece_pawn_black_01', 0, 0, 0, 1.95); e.location = (1.85, -2.7, -1.12); e.rotation_euler = (math.radians(6), math.radians(82), .5)
+    light('AREA', (-4.5, -5, 6), 900, '#ffe6bc', 2, (0, 0, .4)); light('AREA', (5, 3, 4), 1000, '#4a7aff', 2.5, (0, 0, .6)); light('AREA', (0, 7, 3), 500, '#ff9a4a', 4, (0, 2, .5))
+def janggi_tile(c, r, h, col, loc, rot):
+    f = ImageFont.truetype(f"{os.environ['ART_HANJA']}/{ord(c):x}.ttf", 620); im = Image.open(f'{PH}/tex/oak_veneer_01_diff.jpg').convert('RGB').resize((1000, 1000)); im = Image.blend(im, Image.new('RGB', im.size, '#ffeac0'), .66); d = ImageDraw.Draw(im); q = [(500 + 425 * math.cos((k + .5) * math.tau / 8), 500 + 425 * math.sin((k + .5) * math.tau / 8)) for k in range(8)]; d.line(q + q[:2], fill=col, width=26, joint='curve'); d.text((503, 505), c, font=f, fill='#5a3a1a', anchor='mm'); d.text((500, 500), c, font=f, fill=col, anchor='mm'); p = f'{TMP}/jg{ord(c):x}.png'; im.save(p)
+    e = cyl(r, h, mat(tex='oak_veneer_01', scale=.5, tint='#ffd898'), loc, rot, r * .94, .05, 8); e.data.transform(Matrix.Rotation(math.radians(22.5), 4, 'Z')); t = plane(r * 1.98, r * 1.98, mat(rough=.3, coat=.5, img=p), (0, 0, h / 2 + .004)); t.parent = e
+    import bmesh; b = bmesh.new(); b.loops.layers.uv.verify(); uv = b.loops.layers.uv.verify(); v = [b.verts.new((math.cos((k + .5) * math.tau / 8) * r * .93, math.sin((k + .5) * math.tau / 8) * r * .93, 0)) for k in range(8)]; fc = b.faces.new(v)
+    for l in fc.loops: l[uv].uv = (l.vert.co.x / r / 1.86 + .5, l.vert.co.y / r / 1.86 + .5)
+    b.to_mesh(t.data); b.free(); t.data.materials.clear(); t.data.materials.append(mat(rough=.3, coat=.5, img=p)); return e
+def janggi():
+    sky('studio_small_09', .55, 60, '#0c3a28'); cam((0, -10.2, 3.0), (0, 0, 1.2), 46); back(rays('#1c7a52', '#0a4430', 13, .8, 0, -.6), 13, 34); G = 1600; im = Image.open(f'{PH}/tex/oak_veneer_01_diff.jpg').convert('RGB').resize((G, G)); im = Image.blend(im, Image.new('RGB', (G, G), '#e8a448'), .5); d = ImageDraw.Draw(im); g = 200
+    for k in range(9): d.line((k * g, 0, k * g, G), fill='#2a1606', width=9); d.line((0, k * g, G, k * g), fill='#2a1606', width=9)
+    d.line((600, 800, 1000, 1200), fill='#2a1606', width=9); d.line((1000, 800, 600, 1200), fill='#2a1606', width=9); im.save(TMP + '/jgb.png'); plane(13, 13, mat(rough=.35, coat=.3, img=TMP + '/jgb.png'), (0, 2.6, -1.6)); g_, r_ = '#0a5a32', '#b81410'
+    janggi_tile('楚', 1.5, .62, g_, (-1.25, -1.0, .15), (56, -12, 16)); janggi_tile('漢', 1.5, .62, r_, (1.35, .6, 1.25), (62, 14, -16))
+    for c, col, x, y, a in (('車', g_, -2.7, 1.8, 10), ('馬', r_, 2.9, 2.2, -14), ('包', g_, .2, 2.9, 4), ('象', r_, 2.75, -1.6, -20), ('卒', g_, -.1, -2.5, 8), ('兵', r_, 1.3, -2.6, -10), ('士', g_, -2.9, -1.9, 20)): janggi_tile(c, .72 if c in '卒兵士' else .88, .4, col, (x, y, -1.38), (0, 0, a))
+    light('AREA', (-4, -6, 6), 900, '#fff0d0', 2.2, (0, 0, .4)); light('AREA', (5, 1, 4), 420, '#ffb070', 3, (0, 0, .4))
+def baduk():
+    sky('kloofendal_48d_partly_cloudy_puresky', .55, 30, '#3a2410'); cam((0, -9.6, 4.2), (0, 0, .75), 46); back(rays('#c8842c', '#7a4212', 12, .8, 0, -.4), 13, 34); G = 1600; im = Image.open(f'{PH}/tex/oak_veneer_01_diff.jpg').convert('RGB').resize((G, G)); im = Image.blend(im, Image.new('RGB', (G, G), '#f2bc62'), .55); d = ImageDraw.Draw(im); g = G / 10
+    for k in range(1, 10): d.line((k * g, g, k * g, 9 * g), fill='#22140a', width=8); d.line((g, k * g, 9 * g, k * g), fill='#22140a', width=8)
+    for x in (3, 7): [d.ellipse((x * g - 14, y * g - 14, x * g + 14, y * g + 14), fill='#22140a') for y in (3, 7)]
+    im.save(TMP + '/go9.png'); plane(9.4, 9.4, mat(rough=.3, coat=.35, img=TMP + '/go9.png'), (0, 1.9, -1.2)); box(9.44, 9.44, 1.5, mat(tex='oak_veneer_01', scale=.25, tint='#e0a04a'), (0, 1.9, -1.955), r=.06); B, W = mat('#090b12', .16, coat=1), mat('#fbf6ea', .14, coat=1, sss=.2); st = lambda x, y, b, z=-1.0: ball(.44, B if b else W, (x * .94, 1.9 + y * .94, z), (1, 1, .42))
+    for x, y, b in ((0, -1, 1), (1, -1, 1), (0, 0, 0), (1, 0, 0), (-1, 0, 1), (-1, 1, 1), (2, 0, 1), (2, -2, 0), (0, 2, 1), (1, 2, 0), (-2, 2, 0), (3, 2, 1), (-3, 0, 0), (-2, -2, 0), (0, -3, 0), (3, -1, 0), (-3, 3, 1), (2, 3, 1)): st(x, y, b)
+    bw = mat(tex='dark_wood', scale=.5, tint='#a85a30')
+    for sx, m in ((-1, B), (1, W)):
+        c = (sx * 2.05, -1.5, -1.2); lathe([(0, 0), (.62, 0), (.95, .28), (1.08, .7), (1.0, 1.02), (.9, 1.02), (.94, .7), (.8, .3), (0, .2)], bw, c); Q = random.Random(7)
+        for k in range(46): a, r = Q.uniform(0, math.tau), .74 * math.sqrt(Q.random()); ball(.27, m, (c[0] + math.cos(a) * r, c[1] + math.sin(a) * r, c[2] + .72 + (.8 - r) * .55 * Q.uniform(.5, 1)), (1, 1, .42), (Q.uniform(-20, 20), Q.uniform(-20, 20), 0))
+    ball(1.15, B, (-.62, -.6, 1.15), (1, 1, .4), (4, 24, 0)); ball(1.15, W, (.85, .3, 2.0), (1, 1, .4), (0, -26, 0)); light('AREA', (-4, -6, 6), 850, '#fff0d8', 2, (0, 0, .4)); light('AREA', (5, 2, 4), 500, '#ff9a4a', 3, (0, 0, .4))
+def yutstick(loc, rot, flat_mark=False, s=1):
+    e = D.objects.new('e', None); bpy.context.collection.objects.link(e); n = 22; w, h = .3 * s, 3.1 * s; bark = mat(tex='dark_wood', scale=.6, tint='#a8602c'); bel = mat(tex='oak_veneer_01', scale=.4, tint='#ffdca0'); vs, fs = [], []; K = 24
+    for j in range(K + 1):
+        t = j / K * 2 - 1; q = 1 - .32 * abs(t) ** 5
+        for i in range(n + 1): a = math.pi * i / n; vs.append((math.cos(a) * w * q, math.sin(a) * w * q, t * h / 2))
+    N_ = n + 1
+    for j in range(K):
+        for i in range(n): fs.append((j * N_ + i, j * N_ + i + 1, (j + 1) * N_ + i + 1, (j + 1) * N_ + i))
+    fs += [tuple(range(N_))[::-1], tuple(K * N_ + i for i in range(N_))]; me = D.meshes.new('y'); me.from_pydata(vs, [], fs); obj(me, bark).parent = e
+    vs = [(sx * w * (1 - .32 * abs(j / K * 2 - 1) ** 5), 0, (j / K * 2 - 1) * h / 2) for j in range(K + 1) for sx in (-1, 1)]; me = D.meshes.new('f'); me.from_pydata(vs, [], [(2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2) for j in range(K)]); obj(me, bel).parent = e; dk = mat('#2a1206', .6)
+    for z in (-.62, 0, .62):
+        for a in (45, -45): b = box(.05 * s, .05 * s, .44 * s, dk, (0, w * .985, z * s), (0, a, 0), 0); b.parent = e
+    if flat_mark: r_ = mat('#d01c14', .4); a = box(.07 * s, .02, .7 * s, r_, (0, -.012, 0), r=0); a.parent = e; b = prism([(-.17 * s, .3 * s), (.17 * s, .3 * s), (0, .62 * s)], .02, r_, (0, -.012, 0), r=0); b.parent = e
+    e.location = loc; e.rotation_euler = [math.radians(a) for a in rot]; return e
+def yut():
+    sky('studio_small_09', .75, 60, '#1c3a8a'); cam((0, -10.4, 2.2), (0, 0, 1.2), 46); back(rays('#2c62c4', '#173a8c', 14, .85, 0, -.2), 13, 34); ball(2.7, mat('#fff0b8', .8, emit=1.1, noise=2), (0, 9, 2.6), (1, .2, 1)); G = 1500; im = Image.new('RGB', (G, G), '#f6ecd2'); d = ImageDraw.Draw(im); d.rectangle((24, 24, G - 24, G - 24), outline='#b8201c', width=22); a, z = 190, G - 190; S5 = (z - a) / 5; pt = [(a + S5 * i, y) for i in range(6) for y in (a, z)] + [(x, a + S5 * i) for i in range(6) for x in (a, z)] + [(a + (z - a) * i / 6, a + (z - a) * i / 6) for i in range(1, 6)] + [(a + (z - a) * i / 6, z - (z - a) * i / 6) for i in range(1, 6)]
+    for l in ((a, a, z, a), (z, a, z, z), (z, z, a, z), (a, z, a, a), (a, a, z, z), (a, z, z, a)): d.line(l, fill='#3a2c1c', width=10)
+    for x, y in pt: big = (x in (a, z) and y in (a, z)) or abs(x - G / 2) + abs(y - G / 2) < 2; r = 66 if big else 42; d.ellipse((x - r, y - r, x + r, y + r), fill='#fffaf0', outline='#1c4a9a' if big else '#3a2c1c', width=12)
+    im.save(TMP + '/yutb.png'); plane(8.2, 8.2, mat(rough=.75, img=TMP + '/yutb.png'), (0, 1.6, -1.5), (0, 0, 0)); box(60, 40, .1, mat('#b8803c', .8, noise=5), (0, 8, -1.6), r=0)
+    yutstick((-1.5, -.9, 1.35), (8, -28, 12), True, .98); yutstick((-.35, .1, 1.75), (0, -7, 200), False, .98); yutstick((.75, -.7, 1.3), (-8, 15, -14), False, .98); yutstick((1.85, .1, 1.7), (4, 34, 160), False, .98)
+    for c, x, y, r in (('#d8281c', -1.95, -1.6, 28), ('#1c55c8', 1.75, -1.7, -30), ('#f0b01e', -.1, -2.3, 6), ('#d8281c', -2.6, -.6, 30), ('#2ea66a', 2.7, .5, -40)):
+        e = model('chess_set', (x, y, -1.5), (0, 0, r), 1.55, pick=lambda n: n.startswith('piece_knight_white_01')); mm = mat(c, .25, coat=.8)
+        for o in e.children_recursive:
+            if o.type == 'MESH': o.data.materials.clear(); o.data.materials.append(mm)
+    confetti(60, ['#ffd23a', '#ff5a3a', '#ffffff', '#4ac88a'], (0, 1.5, 1.6), (3.2, 2, 2.4), .11); light('AREA', (-4, -6, 6), 900, '#fff0d8', 2.4, (0, 0, .4)); light('AREA', (5, 1, 4), 420, '#8ab0ff', 3, (0, 0, .6))
+def flick():
+    sky('studio_small_09', .7, 60, '#f07a1c'); cam((0, -10, 3.6), (0, 0, .9), 46); back(rays('#ffb02c', '#f06a14', 16, 1.0, 0, -.3), 13, 34); G = 1600; im = Image.open(f'{PH}/tex/oak_veneer_01_diff.jpg').convert('RGB').resize((G, G)); im = Image.blend(im, Image.new('RGB', (G, G), '#f2bc62'), .55); d = ImageDraw.Draw(im)
+    for k in range(9): d.line((60 + k * 185, 60, 60 + k * 185, G - 60), fill='#22140a', width=8); d.line((60, 60 + k * 185, G - 60, 60 + k * 185), fill='#22140a', width=8)
+    im.save(TMP + '/flick.png'); bd = box(6.6, 6.6, 1.0, mat(tex='oak_veneer_01', scale=.25, tint='#e0a04a'), (-.9, 2.0, -1.72), (0, 0, 24), r=.05); t = plane(6.54, 6.54, mat(rough=.3, coat=.35, img=TMP + '/flick.png'), (0, 0, .503)); t.parent = bd
+    B, W = mat('#090b12', .14, coat=1), mat('#fbf6ea', .14, coat=1, sss=.2); ball(1.12, B, (-.75, -1.35, .05), (1, 1, .44), (34, -16, 0)); ball(1.0, W, (1.35, -.9, 1.35), (1, 1, .44), (48, 38, 20)); ball(.72, W, (2.5, .4, 2.5), (1, 1, .44), (70, 50, 0)); ball(.62, W, (2.65, -1.9, -.6), (1, 1, .44), (20, 64, 0))
+    b = prism(starpts(11, 1.25, .62, 0), .1, mat('#fff27a', .5, emit=1.0), (.42, -.75, .95), (0, 12, 0), r=.02); prism(starpts(11, .8, .4, 0), .1, mat('#ffffff', .5, emit=1.6), (.42, -.86, .95), (0, 12, 0), r=.02)
+    for x, y, m in ((-2.6, 2.4, W), (-1.2, 3.4, B), (-.2, 2.0, W), (.6, 3.6, B), (-2.2, .9, B)): ball(.4, m, (x, y, -1.05), (1, 1, .44))
+    light('AREA', (-4, -6, 6), 850, '#fff4e0', 2, (0, 0, .4)); light('AREA', (5, 1, 3), 420, '#ffe0a0', 3, (0, 0, .6))
+def thief():
+    sky('studio_small_09', .5, 60, '#2c0a18'); cam((0, -9.6, 1.0), (0, 0, .75), 46); back(rays('#8a1c34', '#4a0c20', 14, .85, 0, -.5), 13, 34); put('d_jester', (0, 1.0, -.75), (0, 0, 0), 1.75)
+    for i in range(7): a = (i - 3) * 15; card(['7', 'Q', '3', 'A', '9', 'K', '5'][i], i % 4, (math.sin(math.radians(a)) * 3.0, -1.5 - i * .05 - (i == 3) * .45, -4.0 + (i == 3) * .28 + math.cos(math.radians(a)) * 3.0), (90, a, 0), 1.55, joker=i == 3, back=i != 3).rotation_euler = Euler((math.radians(86), math.radians(a), 0))
+    for i in range(9): card(R.choice(['3', '5', '9', '4', '6']), R.randrange(4), (R.choice((-1, 1)) * R.uniform(1.9, 3.6), R.uniform(2, 6), R.uniform(-1.5, 4.2)), (R.uniform(0, 360), R.uniform(0, 360), R.uniform(0, 360)), 1.1, back=i % 2 == 0)
+    light('AREA', (-4, -6, 5), 800, '#ffe8c8', 2, (0, 0, .6)); light('AREA', (4.5, 2.5, 4), 800, '#c84aff', 2.5, (0, 0, .8)); light('AREA', (0, -6, -2), 160, '#ffb070', 3, (0, 0, 0))
+
 if __name__ == '__main__':
     out, w, spp, *ids = sys.argv[1:]; os.makedirs(out, exist_ok=True)
-    for i in ids or 'yacht liar onecard snakes omok connect4 reversi tour runs west isle gems rail herd vault pearl snack mine fence bell letter paper mosaic shapes spot ice quest castle kaiju coup ruins realm climb ranks colors lobo bugs clue dig'.split():
+    for i in ids or 'yacht liar onecard snakes omok connect4 reversi tour runs west isle gems rail herd vault pearl snack mine fence bell letter paper mosaic shapes spot ice quest castle kaiju coup ruins realm climb ranks colors lobo bugs clue dig chess janggi baduk yut flick thief'.split():
         s = reset(); R.seed(4)
         _die = globals().get('_die', {}); import kit; kit._die.clear()
         try: globals()[i]()

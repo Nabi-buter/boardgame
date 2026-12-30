@@ -19,6 +19,7 @@ import { MineTable, PearlTable, RunsTable, VaultTable } from './views/tiles.ts';
 import { findUp } from './views/view.ts';
 import { BellTable, IceTable, LetterTable, MosaicTable, PaperTable, QuestTable, ShapesTable, SpotTable } from './views/party.ts';
 import { CastleTable, ClimbTable, CoupTable, KaijuTable, RealmTable, RuinsTable } from './views/more.ts';
+import { BadukView, ChessView, FlickView, JanggiView, ThiefTable, YutTable } from './views/classic.ts';
 import type { GameView } from './views/view.ts';
 
 export type Mode = 'home' | 'lobby' | 'select' | 'play';
@@ -30,6 +31,7 @@ export const VIEWS: Record<string, new (s: GameSnapshot, send: (a: unknown) => v
   bell: BellTable, letter: LetterTable, paper: PaperTable, mosaic: MosaicTable, shapes: ShapesTable, spot: SpotTable, ice: IceTable, quest: QuestTable,
   castle: CastleTable, kaiju: KaijuTable, coup: CoupTable, ruins: RuinsTable, realm: RealmTable, climb: ClimbTable,
   ranks: RanksTable, colors: ColorsTable, lobo: LoboTable, bugs: BugsTable, clue: ClueTable, dig: DigTable,
+  chess: ChessView, janggi: JanggiView, baduk: BadukView, yut: YutTable, flick: FlickView, thief: ThiefTable,
 };
 const SHELF_Z = -22, FLOOR = -5.2, SHELF_Y = FLOOR + 0.35 + SHELF_H / 2, TABLE_R = 6.3, FOV = 40;
 const TAN = Math.tan((FOV / 2) * (Math.PI / 180));
@@ -101,7 +103,9 @@ export class Stage {
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
     this.goto(true);
-    r.setAnimationLoop((t) => this.frame(t));
+    let bad = 0;
+    // 한 장면에서 오류가 나도 화면이 통째로 멈추지 않게 한다
+    r.setAnimationLoop((t) => { try { this.frame(t); } catch (e) { if (bad++ < 5) console.error('장면 오류', e); } });
   }
 
   private buildRoom() {
@@ -313,20 +317,31 @@ export class Stage {
   // ── 누르기 ───────────────────────────────────
   private bindPointer() {
     const ray = new THREE.Raycaster(), p = new THREE.Vector2(), down = new Map<number, { x: number; y: number }>();
-    let multi = false;
+    let multi = false, pull = -1; // 돌을 당기는 손가락
+    const flat = new THREE.Plane(V(0, 1, 0), -0.6), onTable = (e: PointerEvent) => { const r = this.canvas.getBoundingClientRect(); p.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(p, this.camera); return ray.ray.intersectPlane(flat, V(0, 0, 0)); };
+    const letGo = (moved: boolean) => { pull = -1; this.controls.enabled = !this.handObj && (this.mode === 'play' || this.mode === 'lobby'); this.view?.release?.(moved); };
     const cast = (e: PointerEvent, root: THREE.Object3D) => {
       const r = this.canvas.getBoundingClientRect();
       p.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       this.camera.updateMatrixWorld();
       ray.setFromCamera(p, this.camera);
-      return ray.intersectObject(root, true).find((h) => { if ((h.object as THREE.Sprite).isSprite) return false; for (let o: THREE.Object3D | null = h.object; o; o = o.parent) if (!o.visible) return false; return true; }) ?? null;
+      const found = ray.intersectObject(root, true).find((h) => { if ((h.object as THREE.Sprite).isSprite) return false; for (let o: THREE.Object3D | null = h.object; o; o = o.parent) if (!o.visible) return false; return true; }) ?? null;
+      if (found) found.object.userData.ray = ray.ray.clone();
+      return found;
     };
+    this.canvas.addEventListener('pointerdown', (e) => {
+      if (pull >= 0) { letGo(false); return; } // 두 번째 손가락이 닿으면 취소
+      if (this.mode !== 'play' || this.handObj || !this.view?.grab || down.size) return;
+      const hit = cast(e, this.table);
+      if (hit && this.view.grab(hit)) { pull = e.pointerId; this.controls.enabled = false; this.canvas.setPointerCapture(e.pointerId); }
+    }, { capture: true });
     this.canvas.addEventListener('pointerdown', (e) => { down.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (down.size > 1) multi = true; });
-    this.canvas.addEventListener('pointercancel', (e) => { down.delete(e.pointerId); if (!down.size) multi = false; });
+    this.canvas.addEventListener('pointercancel', (e) => { down.delete(e.pointerId); if (!down.size) multi = false; if (e.pointerId === pull) letGo(false); });
     this.canvas.addEventListener('pointerup', (e) => {
       const d = down.get(e.pointerId), wasMulti = multi;
       down.delete(e.pointerId);
       if (!down.size) multi = false;
+      if (e.pointerId === pull) letGo(!!d && !wasMulti && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 9);
       if (!d || wasMulti || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 9) return;
       if (this.handObj) { // 상자 바깥을 누르면 내려놓는다
         const q = this.handRect, r = this.canvas.getBoundingClientRect();
@@ -342,6 +357,7 @@ export class Stage {
       this.view?.tap(hit, e.pointerType !== 'mouse');
     });
     this.canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerId === pull) { const d = down.get(pull), q = onTable(e); if (d && q && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 9) this.view?.drag?.(q); return; }
       if (e.pointerType !== 'mouse' || e.buttons || this.handObj) return;
       let hot = false;
       if (this.mode === 'select') { const id = findUp<string>(cast(e, this.shelf.group)?.object ?? null, 'game') ?? null; this.shelf.setHover(id); hot = !!id; }

@@ -431,6 +431,79 @@ export const CATALOG: GameInfo[] = [
     ],
     tip: '귀퉁이 돌은 절대 뒤집히지 않아요. 초반에 돌 수가 적어도 괜찮아요.',
   },
+  {
+    id: 'chess', name: '체스', min: 2, max: 2, level: 4, minutes: '15~40분', genre: '전략',
+    blurb: '킹을 지키며 상대 킹을 몰아넣으세요. 천오백 년을 이어 온 두 사람의 싸움.',
+    goal: '상대 킹이 어디로도 피할 수 없게 만들면(체크메이트) 이겨요.',
+    how: [
+      '흰 말이 먼저 두고, 한 번에 말 하나를 움직여요.',
+      '말마다 가는 길이 달라요. 상대 말이 있는 칸으로 가면 그 말을 잡아요.',
+      '킹이 공격받으면 체크예요. 반드시 바로 막거나 피해야 해요.',
+      '폰이 맞은편 끝까지 가면 퀸 같은 강한 말로 바뀌어요.',
+    ],
+    tip: '처음에는 가운데 폰, 나이트, 비숍 순서로 꺼내고 일찍 캐슬링하세요.',
+  },
+  {
+    id: 'janggi', name: '장기', min: 2, max: 2, level: 4, minutes: '15~40분', genre: '전략',
+    blurb: '초와 한의 한판 승부. 포가 넘고 차가 달려 상대 궁을 노려요.',
+    goal: '상대 궁이 장군을 피할 수 없게 만들면(외통) 이겨요.',
+    how: [
+      '서로 상차림을 고른 뒤 초(초록)가 먼저 둬요.',
+      '차는 곧게 달리고, 포는 다른 말 하나를 넘어서 움직여요.',
+      '궁과 사는 궁성 안에서만 움직여요.',
+      '장군이 아니면 한 수 쉴 수도 있어요.',
+      '승부가 나지 않으면 남은 말의 점수로 가려요.',
+    ],
+    tip: '차는 13점으로 가장 강해요. 포를 궁 앞에 두면 튼튼한 수비가 돼요.',
+  },
+  {
+    id: 'baduk', name: '바둑', min: 2, max: 2, level: 4, minutes: '10~30분', genre: '전략',
+    blurb: '처음 배우기 좋은 9줄 바둑. 돌로 둘러싸서 내 집을 넓혀요.',
+    goal: '판이 끝났을 때 내 돌과 내 집을 더한 수가 더 많으면 이겨요.',
+    how: [
+      '흑이 먼저, 선이 만나는 곳에 돌을 하나씩 번갈아 놓아요.',
+      '상대 돌의 둘레를 빈틈없이 막으면 따낼 수 있어요.',
+      '더 둘 곳이 없으면 한 수 쉬어요. 둘 다 쉬면 끝나요.',
+      '백은 나중에 두는 대신 6집 반을 덤으로 받아요.',
+    ],
+    tip: '집은 귀, 변, 가운데 순서로 짓기 쉬워요. 눈이 두 개면 죽지 않아요.',
+  },
+  {
+    id: 'yut', name: '윷놀이', min: 2, max: 4, level: 1, minutes: '10~20분', genre: '파티',
+    blurb: '도개걸윷모! 잡고 업고 지름길로 달려 말 넷을 먼저 내세요.',
+    goal: '내 말 네 개를 모두 출발점 너머로 내보내면 이겨요.',
+    how: [
+      '윷가락 네 개를 던져 나온 만큼 말을 움직여요.',
+      '윷이나 모가 나오면 한 번 더 던져요.',
+      '상대 말이 있는 칸에 멈추면 잡아서 처음으로 돌려보내고 한 번 더 던져요.',
+      '내 말끼리 만나면 업고 함께 움직여요.',
+      '모퉁이나 가운데에 딱 멈추면 지름길로 갈 수 있어요.',
+    ],
+    tip: '업은 말은 빠르지만 잡히면 함께 돌아가요. 상대가 바로 뒤에 있을 때는 조심하세요.',
+  },
+  {
+    id: 'flick', name: '알까기', min: 2, max: 4, level: 1, minutes: '5~10분', genre: '손기술',
+    blurb: '손가락으로 톡! 바둑돌을 튕겨 상대 돌을 판 밖으로 밀어내요.',
+    goal: '상대 돌을 모두 판 밖으로 떨어뜨리고 내 돌을 남기면 이겨요.',
+    how: [
+      '번갈아 내 돌 하나를 골라 튕겨요.',
+      '돌을 뒤로 당겼다 놓거나, 방향을 누르고 힘을 정해 튕겨요.',
+      '판 밖으로 나간 돌은 내 것이라도 돌아오지 못해요.',
+    ],
+    tip: '너무 세게 치면 내 돌도 함께 떨어져요. 상대 돌 두 개가 나란히 선 곳을 노려 보세요.',
+  },
+  {
+    id: 'thief', name: '도둑잡기', min: 2, max: 8, level: 1, minutes: '5~10분', genre: '파티',
+    blurb: '옆 사람 패에서 한 장씩 쏙. 마지막까지 조커를 든 도둑은 누구?',
+    goal: '짝을 맞춰 패를 모두 버리세요. 마지막에 조커를 든 사람이 져요.',
+    how: [
+      '카드를 모두 나눠 갖고, 숫자가 같은 카드 두 장은 짝지어 버려요.',
+      '차례마다 옆 사람 패에서 보지 않고 한 장을 뽑아요.',
+      '뽑은 카드와 짝이 맞으면 두 장을 함께 버려요.',
+      '조커는 짝이 없어서 끝까지 남아요.',
+    ],
+    tip: '조커를 뽑았어도 티 내지 마세요. 누군가 곧 가져갈지도 몰라요.',
+  },
 ];
 
 export const LEVELS = ['', '아주 쉬움', '쉬움', '보통', '어려움', '아주 어려움'];
@@ -444,5 +517,5 @@ export type ShelfSort = 'popular' | 'name';
  * 보드게임카페의 규칙 영상 재생 순위(2025)와 국내 유통사의 월간 판매 순위(2026년 2월)에 자주 나오는 게임을 앞에 두고,
  * 규칙이 짧고 여럿이 떠들며 하기 좋은 게임을 끌어올렸다.
  */
-export const POPULAR = ['runs', 'bell', 'west', 'gems', 'mine', 'ranks', 'vault', 'yacht', 'colors', 'tour', 'dig', 'clue', 'bugs', 'spot', 'lobo', 'onecard', 'herd', 'quest', 'liar', 'castle', 'isle', 'letter', 'fence', 'coup', 'pearl', 'paper', 'snack', 'kaiju', 'rail', 'mosaic', 'ruins', 'climb', 'ice', 'realm', 'shapes', 'omok', 'connect4', 'snakes', 'reversi'];
+export const POPULAR = ['runs', 'bell', 'west', 'gems', 'mine', 'ranks', 'vault', 'yacht', 'colors', 'tour', 'dig', 'clue', 'bugs', 'spot', 'chess', 'lobo', 'onecard', 'thief', 'yut', 'herd', 'quest', 'liar', 'castle', 'isle', 'letter', 'fence', 'janggi', 'flick', 'coup', 'pearl', 'paper', 'snack', 'kaiju', 'rail', 'mosaic', 'ruins', 'climb', 'ice', 'realm', 'shapes', 'omok', 'baduk', 'connect4', 'snakes', 'reversi'];
 export const sortGames = (list: GameInfo[], by: ShelfSort) => [...list].sort(by === 'name' ? (a, b) => a.name.localeCompare(b.name, 'ko') : (a, b) => POPULAR.indexOf(a.id) - POPULAR.indexOf(b.id));

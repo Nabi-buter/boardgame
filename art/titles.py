@@ -2,7 +2,9 @@
 import sys
 from kit import *
 # id: (표지용 줄, 책등용, 윗색, 아랫색, 테두리, 바깥 테두리)
-T = {
+T = { 'chess': (['체스'], '체스', '#ffffff', '#f0d8a0', '#0c1020', '#c89a3a'), 'janggi': (['장기'], '장기', '#fff6d8', '#ffc85a', '#06281a', '#d8281c'), 'baduk': (['바둑'], '바둑', '#ffffff', '#ffe2a0', '#2a1406', '#ffffff'),
+ 'yut': (['윷놀이'], '윷놀이', '#fff27a', '#ffa21c', '#7a100c', '#ffffff'), 'flick': (['알까기'], '알까기', '#ffffff', '#fff0a0', '#8a1c0c', '#12182a'), 'thief': (['도둑잡기'], '도둑잡기', '#ffffff', '#ffc8a0', '#2a0410', '#ffc83a'),
+
  'yacht': (['요트', '다이스'], '요트 다이스', '#ffffff', '#ffd77a', '#0b2f6b', '#f5b21c'), 'liar': (['라이어', '다이스'], '라이어 다이스', '#ffe48a', '#f08a1c', '#2a0a3a', '#d8281c'),
  'onecard': (['원카드'], '원카드', '#ffffff', '#ffd23a', '#5a0808', '#12182a'), 'snakes': (['뱀과', '사다리'], '뱀과 사다리', '#fff27a', '#ffa21c', '#0f4a2a', '#ffffff'),
  'omok': (['오목'], '오목', '#ffffff', '#e8d4b0', '#0c0a08', '#c4261a'), 'connect4': (['사목'], '사목', '#ffe04a', '#ff9a14', '#0c2f86', '#ffffff'),

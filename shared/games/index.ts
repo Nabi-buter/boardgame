@@ -36,9 +36,15 @@ import { lobo } from './lobo.ts';
 import { bugs } from './bugs.ts';
 import { clue } from './clue.ts';
 import { dig } from './dig.ts';
+import { chess } from './chess.ts';
+import { janggi } from './janggi.ts';
+import { baduk } from './baduk.ts';
+import { yut } from './yut.ts';
+import { flick } from './flick.ts';
+import { thief } from './thief.ts';
 
 import { logged, sayGrid, sayLiar, sayOneCard, saySnakes, sayYacht } from './logged.ts';
 
 /** 새 게임을 추가하려면: 엔진을 만들어 여기에 넣고, catalog.ts에 설명을 적는다 */
-export const ENGINES: Record<string, GameEngine> = { tour, runs, west, isle, gems, rail, herd, vault, pearl, snack, mine, fence, bell, letter, paper, mosaic, shapes, spot, ice, quest, castle, kaiju, coup, ruins, realm, climb, ranks, colors, lobo, bugs, clue, dig, 
+export const ENGINES: Record<string, GameEngine> = { tour, runs, west, isle, gems, rail, herd, vault, pearl, snack, mine, fence, bell, letter, paper, mosaic, shapes, spot, ice, quest, castle, kaiju, coup, ruins, realm, climb, ranks, colors, lobo, bugs, clue, dig, chess, janggi, baduk, yut, flick, thief,
   yacht: logged(yacht, sayYacht), liar: logged(liar, sayLiar), onecard: logged(onecard, sayOneCard), snakes: logged(snakes, saySnakes), omok: logged(omok, sayGrid('omok')), connect4: logged(connect4, sayGrid('connect4')), reversi: logged(reversi, sayGrid('reversi')) };

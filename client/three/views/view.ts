@@ -17,6 +17,10 @@ export abstract class GameView {
   /** 마우스를 올렸을 때 손가락 모양으로 바꿀 곳인지 */
   usable(hit: THREE.Intersection): boolean { return this.mine && !!(findUp(hit.object, 'deck') || findUp(hit.object, 'card') !== undefined || findUp(hit.object, 'die') !== undefined); }
   hover(_hit: THREE.Intersection | null): void {}
+  /** 눌러서 끌기. grab이 참을 돌려주면 그동안 화면이 돌아가지 않는다 */
+  grab?(hit: THREE.Intersection): boolean;
+  drag?(p: THREE.Vector3): void;
+  release?(moved: boolean): void;
   tick(_t: number): void {}
   protected get base() { return this.snap.mySeat ?? 0; }
   protected get mine() { return this.snap.mySeat !== null && this.snap.actors.includes(this.snap.mySeat); }

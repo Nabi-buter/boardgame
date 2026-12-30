@@ -127,3 +127,11 @@ input:focus { border-color: var(--blue); outline: 0; } input.code { font: 30px v
 @media (orientation: portrait) { #ui:has(.sheet) .drawer { max-height: 25vh; } }
 /* 그림 없는 정보(노선표 등)는 한 줄로 */
 .fact > span:only-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+
+.sure { align-self: center; font-weight: 700; } .alert { color: #c8281c; } .tile { flex: none; }
+.power { display: flex; align-items: center; gap: 12px; font-weight: 700; width: min(340px, 78vw); margin: 0 auto; } .power input { flex: 1; height: 34px; accent-color: #d8281c; }
+
+.trouble { position: absolute; z-index: 60; left: 50%; top: calc(64px + var(--sat)); transform: translateX(-50%); width: min(440px, calc(100% - 24px)); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; background: #fff; color: var(--ink); padding: 14px 16px; border-radius: 14px; box-shadow: 0 8px 30px #0006; }
+.trouble p { margin: 0; width: 100%; text-align: center; font-weight: 700; line-height: 1.5; }
+.eight { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+.eight button { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 0; padding: 5px 2px; font-size: 13px; line-height: 1.2; min-width: 0; }

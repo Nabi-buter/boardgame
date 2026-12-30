@@ -16,16 +16,24 @@ const MAX_SPECTATORS = 12;
 const GRACE = 150_000;
 /** 끊긴 사람 차례에 AI가 대신 두기까지 */
 const AWAY_TURN = 12_000;
+/** AI가 이만큼 잇따라 두지 못하면 그 판은 접는다 */
+const GIVE_UP = 6;
 
 interface User { id: string; token: string; name: string; conn: Conn | null; room: Room | null; drop?: Timer }
 interface Room {
   code: string; title: string; isPublic: boolean; phase: RoomView['phase']; hostId: string;
   members: Member[]; suggestions: Record<string, string[]>;
-  game: { id: string; session: number; engine: GameEngine; state: any; seats: { id: string; name: string; color: number; bot: boolean }[] } | null;
+  game: { id: string; session: number; engine: GameEngine; state: any; seats: { id: string; name: string; color: number; bot: boolean }[]; fails?: number } | null;
   timer?: Timer;
 }
 type Timer = ReturnType<typeof setTimeout>;
 export interface Conn { send(m: ServerMsg): void; user: User | null }
+
+/** 판의 상태를 모든 자리에서 읽을 수 있는지, 다음에 둘 사람이 있는지 살핀다 */
+function check(g: NonNullable<Room['game']>) {
+  if (!g.engine.result(g.state) && !g.engine.actors(g.state).length) throw new Error('다음에 둘 사람이 없음');
+  for (let i = -1; i < g.seats.length; i++) g.engine.view(g.state, i < 0 ? null : i);
+}
 
 const clean = (s: unknown, max: number) =>
   (typeof s === 'string' ? s : '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, max);
@@ -36,6 +44,7 @@ export class Hub {
   private seq = 1;
   /** 방이 바뀔 때마다 불린다. 방장 브라우저가 상태를 적어 둘 때 쓴다 */
   onChange?: () => void;
+  build?: string;
   constructor(private rng: Rng = Math.random, private speed = 1) {}
 
   connect(send: (m: ServerMsg) => void): Conn { return { send, user: null }; }
@@ -49,6 +58,8 @@ export class Hub {
   }
   restore(s: NonNullable<ReturnType<Hub['save']>>, host: Conn) {
     const room: Room = { ...s.room, game: s.game && { ...s.game, engine: ENGINES[s.game.id] } };
+    // 그사이 게임이 새 버전으로 바뀌어 적어 둔 판을 읽을 수 없으면 판만 접고 방은 살린다
+    try { if (room.game) check(room.game); } catch { room.game = null; room.phase = 'select'; for (const m of room.members) m.spectator = false; }
     this.seq = s.seq;
     this.rooms.set(room.code, room);
     for (const u of s.users) {
@@ -290,8 +301,30 @@ export class Hub {
     if (seat < 0) return '구경 중에는 둘 수 없어요.';
     if (!g.engine.actors(g.state).includes(seat)) return '아직 내 차례가 아니에요.';
     if (!action || typeof action !== 'object') return '잘못된 요청이에요.';
-    const err = g.engine.act(g.state, seat, action, this.rng);
+    const err = this.move(g, seat, () => action);
     if (err) return err;
+    this.sync(room);
+  }
+  /** 한 수를 둔다. 게임 코드에서 오류가 나면 두기 전으로 되돌려 방과 판이 망가지지 않게 한다 */
+  private move(g: NonNullable<Room['game']>, seat: number, pick: () => unknown): string | null {
+    const before = structuredClone(g.state);
+    try {
+      const err = g.engine.act(g.state, seat, pick(), this.rng);
+      if (err) return err;
+      check(g);
+      return null;
+    } catch (e) {
+      console.error(`게임 처리 오류 (${g.id})`, e);
+      g.state = before;
+      return '지금은 그렇게 할 수 없어요. 다시 골라 주세요.';
+    }
+  }
+  /** 더 이어 갈 수 없는 판을 접고 게임 고르기로 돌아간다. 방은 그대로 남는다 */
+  private abandon(room: Room) {
+    const name = gameInfo(room.game!.id)?.name ?? '게임';
+    this.endGame(room);
+    room.phase = 'select';
+    this.chat(room, '', 0, `${name}에 문제가 생겨 판을 접었어요. 다시 골라 주세요.`, true);
     this.sync(room);
   }
   /** 다음 차례가 AI(또는 자리를 비운 사람)라면 잠시 뒤 대신 둔다 */
@@ -307,11 +340,12 @@ export class Hub {
     const wait = Math.max(g.engine.botDelay?.(view) ?? 1000, g.seats[seat].bot ? 0 : AWAY_TURN);
     room.timer = this.later(() => {
       if (room.game !== g) return;
-      let err: string | null;
-      try { err = g.engine.act(g.state, seat, g.engine.bot(g.engine.view(g.state, seat), seat, this.rng), this.rng); } catch (e) { err = String(e); }
-      if (!err) return this.sync(room);
+      const err = this.move(g, seat, () => g.engine.bot(g.engine.view(g.state, seat), seat, this.rng));
+      if (!err) { g.fails = 0; return this.sync(room); }
       // 한 번 어긋났다고 판이 멈추지 않게 잠시 뒤 다시 고른다
       console.error(`AI가 둘 수 없는 수를 골랐습니다 (${g.id}): ${err}`);
+      g.fails = (g.fails ?? 0) + 1;
+      if (g.fails >= GIVE_UP) return this.abandon(room);
       this.schedule(room);
     }, wait);
   }
@@ -329,7 +363,7 @@ export class Hub {
         t: 'room',
         room: {
           code: room.code, title: room.title, isPublic: room.isPublic, phase: room.phase, hostId: room.hostId,
-          members: room.members, suggestions: room.suggestions,
+          members: room.members, suggestions: room.suggestions, build: this.build,
           game: g && {
             id: g.id, session: g.session, seats: g.seats, mySeat, actors: g.engine.actors(g.state),
             view: g.engine.view(g.state, mySeat), result: g.engine.result(g.state),

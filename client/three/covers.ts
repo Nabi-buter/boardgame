@@ -16,6 +16,7 @@ const SPINE: Record<string, [string, string]> = {
   bell: ['#1fae88', '#0a5a48'], letter: ['#9a1c4a', '#3a0a1e'], paper: ['#2a5ac8', '#10245a'], mosaic: ['#2a78c0', '#a85a2a'], shapes: ['#6a48d0', '#241454'], spot: ['#f0941c', '#b8421a'], ice: ['#4ab4e8', '#0f5a9a'], quest: ['#24386a', '#0c1430'],
   castle: ['#4a9a3a', '#1c4a20'], kaiju: ['#d8401c', '#4a0c1c'], coup: ['#5a1c4a', '#1c0818'], ruins: ['#8a6a1c', '#1c2414'], realm: ['#2a6ac8', '#10306a'], climb: ['#2a80d0', '#0f3a70'],
   ranks: ['#7a2a9a', '#2a0a3a'], colors: ['#e0281c', '#1c2a6a'], lobo: ['#e8601c', '#6a1408'], bugs: ['#7aa02c', '#2a3a10'], clue: ['#2a3a78', '#0c1230'], dig: ['#a8642c', '#3a1c0c'],
+  chess: ['#2a3448', '#0c1018'], janggi: ['#1c6a44', '#0a2c1c'], baduk: ['#a87432', '#4a2c0c'], yut: ['#c8281c', '#1c3a8a'], flick: ['#e87a1c', '#8a300c'], thief: ['#8a1c30', '#2c0814'],
 };
 const info = (id: string) => CATALOG.find((g) => g.id === id)!;
 const back = (c: Ctx, id: string, w: number, h: number) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, SPINE[id][0]); g.addColorStop(1, SPINE[id][1]); c.fillStyle = g; c.fillRect(0, 0, w, h); };

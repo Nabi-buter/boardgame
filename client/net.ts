@@ -1,5 +1,6 @@
 import type { ClientMsg, ServerMsg } from '../shared/protocol.ts';
-import { chat, connected, myId, openBox, room, rooms, say } from './state.ts';
+import { gameInfo } from '../shared/catalog.ts';
+import { BUILD, chat, connected, myId, openBox, room, rooms, say, trouble } from './state.ts';
 
 /** 체험판 빌드: 서버 없이 브라우저 안에서 방을 돌린다(AI 전용) */
 export const DEMO = import.meta.env.MODE === 'demo';
@@ -28,7 +29,11 @@ function receive(m: ServerMsg) {
       myId.value = m.id; connected.value = true;
       if (!m.inRoom && room.value) { room.value = null; say('방과 연결이 끊어졌어요.'); }
       break;
-    case 'room': if (room.value?.code !== m.room.code) chat.value = []; room.value = m.room; break;
+    case 'room': if (room.value?.code !== m.room.code) chat.value = []; 
+      // 배포 직후에는 방장과 손님이 서로 다른 버전을 열어 두었을 수 있다
+      if (m.room.build && m.room.build !== BUILD) trouble.value = '방장과 게임 버전이 달라요. 방장과 함께 새로고침해 주세요. 방과 자리는 그대로예요.';
+      if (m.room.game && !gameInfo(m.room.game.id)) break;
+      room.value = m.room; break;
     case 'rooms': rooms.value = m.rooms; break;
     case 'left': room.value = null; openBox.value = null; chat.value = []; if (m.reason) say(m.reason); break;
     case 'chat': chat.value = [...chat.value.slice(-99), m.line]; break;
@@ -56,7 +61,14 @@ export async function start() {
     return;
   }
   if (P2P) {
-    const { p2p } = await import('./p2p.ts');
+    let p2p;
+    try { ({ p2p } = await import('./p2p.ts')); } catch (e) {
+      // 새 버전이 올라온 직후 옛 화면을 연 경우. 한 번만 스스로 새로 연다
+      console.error(e);
+      if (!store(() => sessionStorage, 'again')) { store(() => sessionStorage, 'again', '1'); return location.replace(`${location.pathname}?v=${Date.now()}${location.hash}`); }
+      connected.value = true; trouble.value = '온라인 기능을 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'; return;
+    }
+    try { sessionStorage.removeItem('again'); } catch { /* 저장이 막힌 브라우저 */ }
     post = p2p(receive, savedName, (on) => { connected.value = on; });
     return;
   }

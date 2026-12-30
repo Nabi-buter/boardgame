@@ -21,7 +21,9 @@ test('준비된 게임마다 엔진이 있다', () => {
   assert.deepEqual(CATALOG.map((g) => g.id).sort(), Object.keys(ENGINES).sort());
 });
 
-for (const g of CATALOG) {
+/** AI가 오래 생각하는 게임. 여러 판은 longplay.test.ts에서 따로, 나란히 돌린다 */
+const DEEP = ['chess', 'janggi', 'baduk'];
+for (const g of CATALOG.filter((x) => !DEEP.includes(x.id))) {
   test(`${g.name}: AI끼리 모든 인원으로 끝까지 둔다`, () => {
     for (let n = g.min; n <= g.max; n++) for (let seed = 0; seed < (g.id === 'yacht' ? 1 : 6); seed++) {
       const e = ENGINES[g.id], rng = seeded(seed * 100 + n);
@@ -106,14 +108,14 @@ test('엉뚱한 요청을 보내도 멈추지 않고, 거절하면 상태가 그
   const junk: unknown[] = [undefined, null, -1, 0, 1, 2, 3, 1.5, NaN, 1e9, '0', '', 'x', '__proto__', [], [0], [9, 9], [null], {}, true, false];
   for (const g of CATALOG) {
     const e = ENGINES[g.id], rng = seeded(7), s = e.create(g.min, rng);
-    for (let step = 0; step < 90 && !e.result(s); step++) {
+    for (let step = 0; step < (DEEP.includes(g.id) ? 8 : 90) && !e.result(s); step++) {
       const as = e.actors(s), seat = as[Math.floor(rng() * as.length)], good = e.bot(structuredClone(e.view(s, seat)), seat, rng) as Record<string, unknown>;
       for (let k = 0; k < 25; k++) {
         const bad = structuredClone(good), keys = Object.keys(bad), key = keys[Math.floor(rng() * keys.length)], j = junk[Math.floor(rng() * junk.length)];
         if (rng() < 0.2) delete bad[key]; else if (rng() < 0.15) bad.t = ['next', 'pass', 'end', 'done', 'roll', 'play', 'buy', 'constructor'][Math.floor(rng() * 8)]; else bad[key] = j;
         const copy = structuredClone(s); let err: string | null;
         try { err = e.act(copy, seat, bad, rng); } catch (x) { throw new Error(`${g.name}: ${JSON.stringify(bad)} → ${(x as Error).stack}`); }
-        if (err) assert.deepEqual(copy, s, `${g.name}: 거절했는데 상태가 바뀜 ${JSON.stringify(bad)}`);
+        if (DEEP.includes(g.id) && !err) { e.view(copy, seat); e.result(copy); e.actors(copy); } else if (err) assert.deepEqual(copy, s, `${g.name}: 거절했는데 상태가 바뀜 ${JSON.stringify(bad)}`);
         else { e.view(copy, seat); e.result(copy); for (const i of e.actors(copy)) e.bot(structuredClone(e.view(copy, i)), i, rng); JSON.stringify(copy, (_, v) => { assert.ok(!Number.isNaN(v), `${g.name}: 숫자가 아닌 값 ${JSON.stringify(bad)}`); return v; }); }
       }
       e.act(s, seat, good, rng);

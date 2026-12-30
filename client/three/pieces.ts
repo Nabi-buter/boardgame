@@ -117,21 +117,22 @@ export function cardShape(cw: number, ch: number): THREE.ShapeGeometry {
   return g;
 }
 const cardGeo = cardShape(CARD.w, CARD.h);
-const cardMaps = new Map<number, THREE.Texture>();
-/** 카드 55장이 10×6칸으로 한 장에 들어 있다. 마지막 칸은 뒷면 */
-function cardMap(card: number): THREE.Texture {
-  let t = cardMaps.get(card);
+const cardMaps = new Map<string, THREE.Texture>();
+/** 카드 55장이 10×6칸으로 한 장에 들어 있다. 마지막 칸은 뒷면. plain은 원카드 설명이 없는 보통 트럼프 */
+function cardMap(card: number, plain = false): THREE.Texture {
+  const key = `${plain}${card}`;
+  let t = cardMaps.get(key);
   if (t) return t;
   const i = card < 0 ? 54 : card;
-  t = texture('tex/cards').clone();
+  t = texture(plain ? 'tex/cards_plain' : 'tex/cards').clone();
   t.repeat.set(1 / 10, 1 / 6); t.offset.set((i % 10) / 10, 1 - (Math.floor(i / 10) + 1) / 6);
-  cardMaps.set(card, t);
+  cardMaps.set(key, t);
   return t;
 }
 /** card가 -1이면 뒷면만 보이는 카드. 앞면은 +z */
-export function makeCard(card: number): THREE.Group {
+export function makeCard(card: number, plain = false): THREE.Group {
   const g = new THREE.Group();
-  const f = mesh(cardGeo, new THREE.MeshStandardMaterial({ map: cardMap(card), roughness: 0.38 }), 0, 0, 0.004);
+  const f = mesh(cardGeo, new THREE.MeshStandardMaterial({ map: cardMap(card, plain), roughness: 0.38 }), 0, 0, 0.004);
   const b = mesh(cardGeo, new THREE.MeshStandardMaterial({ map: cardMap(-1), roughness: 0.38 }), 0, 0, -0.004);
   b.rotation.y = Math.PI;
   g.add(f, b);

@@ -51,7 +51,12 @@ def tentfig():
 def flagfig(): cyl(.05, 1.7, mat('#e8dcc0', .5), (0, 0, .85), seg=12); ball(.09, gold(), (0, 0, 1.74)); surf(lambda u, v: Vector((.04 + u * 1.0, .1 * math.sin(u * 6) * u, 1.62 - v * .62 * (1 - u * .12))), 14, 5, mat('#ff00ff', .5), .03, False); cyl(.3, .08, mat('#8a8478', .8), (0, 0, .04), seg=20)
 def keepfig():
     from tiles import keep; keep()
-OUT = dict(meeple=(meeple, 900), tent=(tentfig, 700), flag=(flagfig, 700), keep=(keepfig, 1900), robber=(robber, 6000), villa=(lambda: villa('#ff00ff'), 1500), building=(lambda: building('#ff00ff'), 2500), hotel=(lambda: hotel('#ff00ff'), 3500), woodpawn=(lambda: woodpawn('#ff00ff'), 1600), wagon=(wagon, 420),
+def chessman(k):
+    e = model('chess_set', pick=lambda n: n.startswith(k)); mm = mat('#ff00ff', .3); hs = dict(pawn=.054, rook=.061, knight=.075, bishop=.086, queen=.091, king=.095); e.scale = (1, 1, 1); bpy.context.view_layer.update()
+    ms = [o for o in D.objects if o.type == 'MESH']; h = max((o.matrix_world @ Vector(c)).z for o in ms for c in o.bound_box); e.scale = (hs[k.split('_')[1]] * 13.8 / h,) * 3
+    for o in ms: o.data.materials.clear(); o.data.materials.append(mm)
+OUT = dict(cm1=(lambda: chessman('piece_pawn_white_01'), 700), cm2=(lambda: chessman('piece_knight_white_01'), 1300), cm3=(lambda: chessman('piece_bishop_white_01'), 1100), cm4=(lambda: chessman('piece_rook_white_01'), 1200), cm5=(lambda: chessman('piece_queen_white'), 1300), cm6=(lambda: chessman('piece_king_white'), 1500),
+    meeple=(meeple, 900), tent=(tentfig, 700), flag=(flagfig, 700), keep=(keepfig, 1900), robber=(robber, 6000), villa=(lambda: villa('#ff00ff'), 1500), building=(lambda: building('#ff00ff'), 2500), hotel=(lambda: hotel('#ff00ff'), 3500), woodpawn=(lambda: woodpawn('#ff00ff'), 1600), wagon=(wagon, 420),
     land0=(forest, 4500), land1=(quarry, 3500), land2=(pasture, 6000), land3=(field, 5000), land4=(mountains, 2500), land5=(desert, 2500), hut=(lambda: town(False), 900), city=(lambda: town(True), 1500),
     gem0=(lambda: facet(GEM[0], 0), 400), gem1=(lambda: facet(GEM[1], 1), 400), gem2=(lambda: facet(GEM[2], 2), 400), gem3=(lambda: facet(GEM[3], 3), 400), gem4=(lambda: facet(GEM[4], 4), 400), gold=(goldbar, 1800))
 def hx(c): return '#' + ''.join('%02x' % max(0, min(255, round(255 * (12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055)))) for x in c[:3])

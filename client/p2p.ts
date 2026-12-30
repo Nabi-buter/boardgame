@@ -8,7 +8,7 @@ import { Hub } from '../shared/hub.ts';
 import type { Conn } from '../shared/hub.ts';
 import { relayGuest, relayHost, relayLobby } from './relay.ts';
 import type { Path } from './relay.ts';
-import { finding } from './state.ts';
+import { BUILD, finding } from './state.ts';
 import type { ClientMsg, RoomListing, ServerMsg } from '../shared/protocol.ts';
 
 const APP = 'boardgame-room-7f3k2q';
@@ -49,7 +49,7 @@ export function p2p(receive: (m: ServerMsg) => void, name: () => string, online:
   // ── 방장 ──
   function host(start: (hub: Hub, me: Conn) => void) {
     reset();
-    const hub = new Hub(), me = hub.connect(deliver), peers = new Map<string, Conn>();
+    const hub = Object.assign(new Hub(), { build: BUILD }), me = hub.connect(deliver), peers = new Map<string, Conn>();
     start(hub, me);
     const code = [...hub.rooms.keys()][0];
     if (!code) return;

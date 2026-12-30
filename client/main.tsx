@@ -1,10 +1,10 @@
-import { effect } from '@preact/signals';
+import { effect, untracked } from '@preact/signals';
 import { render } from 'preact';
 import { gameInfo, fits, CATALOG, sortGames } from '../shared/catalog.ts';
 import { ENGINES } from '../shared/games/index.ts';
 import { savedSort, send, start } from './net.ts';
 import { sfx } from './sound.ts';
-import { SHELF, busy, myTurn, omokGhost, openBox, room, say, sel, sevenCard, shelfCount, shelfPage, shelfSort } from './state.ts';
+import { SHELF, busy, myTurn, omokGhost, openBox, room, say, sel, sevenCard, shelfCount, shelfPage, shelfSort, trouble } from './state.ts';
 import './style.css';
 import { preload } from './three/assets.ts';
 import { Stage } from './three/stage.ts';
@@ -29,6 +29,13 @@ async function boot() {
     return;
   }
   bindStage(stage);
+  // 아이패드는 다른 앱에 오래 있으면 3D 화면을 거두어 간다. 스스로 돌아오지 않으면 알려 준다
+  const canvas = document.getElementById('stage')!;
+  let lost = 0;
+  const wake = () => { clearTimeout(lost); if (canvas.dataset.lost && document.visibilityState === 'visible') lost = window.setTimeout(() => { trouble.value = '3D 화면이 멈췄어요. 새로고침하면 하던 자리로 돌아가요.'; }, 3000); };
+  canvas.addEventListener('webglcontextlost', () => { canvas.dataset.lost = '1'; wake(); });
+  canvas.addEventListener('webglcontextrestored', () => { delete canvas.dataset.lost; clearTimeout(lost); });
+  document.addEventListener('visibilitychange', wake);
   stage.onAction = (action) => send({ t: 'act', action });
   stage.onBox = (id) => { openBox.value = id; };
   stage.onDismiss = () => { openBox.value = null; };
@@ -39,7 +46,10 @@ async function boot() {
     const r = room.value, g = r?.game ?? null;
     if (phase !== (r?.phase ?? '')) { phase = r?.phase ?? ''; openBox.value = null; }
     stage.setMode(!r ? 'home' : r.phase);
-    stage.setGame(g);
+    // 화면 쪽에서 읽는 '고르는 중' 값 때문에 장면이 통째로 다시 맞춰지지 않게 한다
+    untracked(() => {
+      try { stage.setGame(g); } catch (e) { console.error(e); trouble.value = '게임 화면을 그리지 못했어요. 새로고침하면 하던 자리로 돌아가요.'; }
+    });
     stage.setMembers(r?.members ?? []);
     if ((g?.session ?? 0) !== session) { session = g?.session ?? 0; clearTimeout(resultTimer); resultReady.value = false; busy.value = false; omokGhost.value = null; sevenCard.value = null; }
     if (g?.result && !resultTimer) {
@@ -93,6 +103,7 @@ async function boot() {
     suggested = all.length;
   });
 
+  try { sessionStorage.removeItem('boot'); } catch { /* 저장이 막힌 브라우저 */ }
   root.textContent = '';
   render(<App />, root);
   void start();
