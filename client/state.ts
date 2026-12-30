@@ -1,4 +1,5 @@
 import { computed, signal } from '@preact/signals';
+import type { ShelfSort } from '../shared/catalog.ts';
 import type { ChatLine, RoomListing, RoomView } from '../shared/protocol.ts';
 
 export const connected = signal(false);
@@ -22,6 +23,8 @@ export const shelfCount = signal(2);
 /** 책장이 여러 장일 때 보고 있는 장 */
 export const shelfPage = signal(0);
 export const SHELF = 25;
+/** 책장에 꽂는 순서. 사람마다 따로 고른다 */
+export const shelfSort = signal<ShelfSort>('popular');
 
 // 게임별로 3D와 버튼이 함께 쓰는 값
 export const yachtKeep = signal<boolean[]>([false, false, false, false, false]);

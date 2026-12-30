@@ -10,6 +10,8 @@ const store = (s: () => Storage, k: string, v?: string): string | null => {
   try { if (v === undefined) return s().getItem(k); s().setItem(k, v); return v; } catch { return null; }
 };
 export const savedName = () => store(() => localStorage, 'name') ?? '';
+export const savedSort = () => (store(() => localStorage, 'sort') === 'name' ? 'name' as const : 'popular' as const);
+export const saveSort = (s: string) => store(() => localStorage, 'sort', s);
 export const saveName = (n: string) => store(() => localStorage, 'name', n);
 
 // 탭마다 다른 사람으로 친다. 새로고침해도 같은 자리로 돌아온다

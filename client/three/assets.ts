@@ -55,7 +55,7 @@ export function texture(key: string, repeat = 1, repeatY = repeat, color = true)
 // ── 방: 빛은 미리 구워 두어서 실시간 조명 없이 그린다 ─────────
 const BAKED_MAX = 2; // art/room.py의 MAXV
 export function buildRoomMeshes(): THREE.Group {
-  const look: Record<string, [string | null, string]> = { shelf: ['tex/grain', '#2f6ae6'], wall: ['tex/plaster', '#f5ad2e'], panel: [null, '#fbf3e2'], floor: ['tex/floor', '#ffe9d2'], frame: ['tex/walnut', '#c8a08a'] };
+  const look: Record<string, [string | null, string]> = { shelf: ['tex/grain', '#8a6650'], wall: ['tex/plaster', '#f5ad2e'], panel: [null, '#fbf3e2'], floor: ['tex/floor', '#ffe9d2'], frame: ['tex/walnut', '#c8a08a'] };
   room.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;

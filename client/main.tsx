@@ -1,10 +1,10 @@
 import { effect } from '@preact/signals';
 import { render } from 'preact';
-import { gameInfo, fits, CATALOG } from '../shared/catalog.ts';
+import { gameInfo, fits, CATALOG, sortGames } from '../shared/catalog.ts';
 import { ENGINES } from '../shared/games/index.ts';
-import { send, start } from './net.ts';
+import { savedSort, send, start } from './net.ts';
 import { sfx } from './sound.ts';
-import { SHELF, busy, myTurn, omokGhost, openBox, room, say, sel, sevenCard, shelfCount, shelfPage } from './state.ts';
+import { SHELF, busy, myTurn, omokGhost, openBox, room, say, sel, sevenCard, shelfCount, shelfPage, shelfSort } from './state.ts';
 import './style.css';
 import { preload } from './three/assets.ts';
 import { Stage } from './three/stage.ts';
@@ -47,10 +47,11 @@ async function boot() {
       resultTimer = window.setTimeout(() => { resultReady.value = true; g.mySeat === null || g.result!.winners.includes(g.mySeat) ? sfx.win() : sfx.lose(); }, Math.max(1500, wait));
     } else if (!g?.result) { clearTimeout(resultTimer); resultTimer = 0; }
   });
+  shelfSort.value = savedSort();
   // 책장에는 고른 인원에 맞는 게임만
   effect(() => {
     const r = room.value;
-    const list = r ? CATALOG.filter((x) => fits(x, shelfCount.value)) : CATALOG;
+    const list = sortGames(r ? CATALOG.filter((x) => fits(x, shelfCount.value)) : CATALOG, shelfSort.value);
     const at = r ? Math.min(shelfPage.value, Math.ceil(list.length / SHELF) - 1) * SHELF : 0;
     stage.setShelf(list.slice(at, at + SHELF), r?.phase === 'select' ? r.suggestions : {});
   });

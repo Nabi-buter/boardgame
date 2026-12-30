@@ -8,19 +8,19 @@ W, H = COLS * CW + T * 2, ROWS * CH + T; FL = -5.2; Y = 22; CZ = FL + H / 2 + .3
 s = reset(); s.view_settings.view_transform = 'Standard'; s.view_settings.exposure = 0
 groups = {}
 def add(g, o): groups.setdefault(g, []).append(o); return o
-wh = mat('#c9c9c9', .8); blue = mat('#2a5fcc', .6); yel = mat('#d9962a', .9); wood = mat('#8a5a34', .7); dark = mat('#4a2c1a', .7); cream = mat('#efe6d2', .7)
+wh = mat('#c9c9c9', .8); oak = mat('#a9713f', .6); yel = mat('#d9962a', .9); wood = mat('#8a5a34', .7); dark = mat('#4a2c1a', .7); cream = mat('#efe6d2', .7)
 B = lambda g, sx, sy, sz, x, y, z, m, r=.025: add(g, box(sx, sy, sz, m, (x, Y + y, z), r=r, seg=2))
 top, bot = CZ + H / 2, CZ - H / 2
 # 책장: 옆판, 선반, 뒤판, 세로 홈 장식, 받침, 처마
-B('shelf', W, .08, H, 0, DEP, CZ, blue, 0)
+B('shelf', W, .08, H, 0, DEP, CZ, oak, 0)
 for x in (-1, 1):
-    B('shelf', T, DEP + .06, H, x * (W / 2 - T / 2), DEP / 2, CZ, blue); B('shelf', .42, .12, H + .02, x * (W / 2 + .1), -.02, CZ, blue, .03)
-    for k in (-1, 0, 1): B('shelf', .045, .05, H - .9, x * (W / 2 + .1) + k * .1, -.085, CZ, blue, .02)
-    B('shelf', .5, .2, .34, x * (W / 2 + .1), -.04, bot + .15, blue, .03); B('shelf', .5, .2, .3, x * (W / 2 + .1), -.04, top - .16, blue, .03)
+    B('shelf', T, DEP + .06, H, x * (W / 2 - T / 2), DEP / 2, CZ, oak); B('shelf', .42, .12, H + .02, x * (W / 2 + .1), -.02, CZ, oak, .03)
+    for k in (-1, 0, 1): B('shelf', .045, .05, H - .9, x * (W / 2 + .1) + k * .1, -.085, CZ, oak, .02)
+    B('shelf', .5, .2, .34, x * (W / 2 + .1), -.04, bot + .15, oak, .03); B('shelf', .5, .2, .3, x * (W / 2 + .1), -.04, top - .16, oak, .03)
 for r in range(ROWS + 1):
-    z = top - T / 2 - r * CH; B('shelf', W - T * 2, DEP, T, 0, DEP / 2, z, blue, .02); B('shelf', W - T * 2, .05, T + .07, 0, -.01, z - .03, blue, .015)
-B('shelf', W + .72, DEP + .3, .35, 0, DEP / 2 - .13, bot - .17, blue, .04)
-for i, (e, h) in enumerate(((.62, .14), (.8, .12), (1.02, .16))): B('shelf', W + e, DEP + e / 2, h, 0, DEP / 2 - e / 4 + .02, top + .07 + (0, .13, .27)[i], blue, .04)
+    z = top - T / 2 - r * CH; B('shelf', W - T * 2, DEP, T, 0, DEP / 2, z, oak, .02); B('shelf', W - T * 2, .05, T + .07, 0, -.01, z - .03, oak, .015)
+B('shelf', W + .72, DEP + .3, .35, 0, DEP / 2 - .13, bot - .17, oak, .04)
+for i, (e, h) in enumerate(((.62, .14), (.8, .12), (1.02, .16))): B('shelf', W + e, DEP + e / 2, h, 0, DEP / 2 - e / 4 + .02, top + .07 + (0, .13, .27)[i], oak, .04)
 # 벽: 위는 회벽, 아래는 나무 패널
 yw = DEP + .42
 add('wall', plane(60, 24, yel, (0, Y + yw, FL + 12), (90, 0, 0)))

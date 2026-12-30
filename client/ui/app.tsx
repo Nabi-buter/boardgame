@@ -2,11 +2,11 @@ import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { RULES } from '../../shared/rules.ts';
 import { CATALOG, LEVELS, fits, gameInfo, rangeText } from '../../shared/catalog.ts';
-import type { GameInfo } from '../../shared/catalog.ts';
+import type { GameInfo, ShelfSort } from '../../shared/catalog.ts';
 import type { Member, Phase } from '../../shared/protocol.ts';
-import { DEMO, P2P, savedName, saveName, send } from '../net.ts';
+import { DEMO, P2P, savedName, saveName, saveSort, send } from '../net.ts';
 import { isMuted, setMuted } from '../sound.ts';
-import { chat, connected, finding, game, isHost, me, myId, openBox, room, rooms, say, SHELF, shelfCount, shelfPage, toast } from '../state.ts';
+import { chat, connected, finding, game, isHost, me, myId, openBox, room, rooms, say, SHELF, shelfCount, shelfPage, shelfSort, toast } from '../state.ts';
 import { PLAYER_COLORS, seatColor } from '../three/util.ts';
 import { Actions, SidePanel, seatNote } from './play.tsx';
 import { isNarrow, theStage, useInset } from './stage-link.ts';
@@ -189,6 +189,7 @@ function Select() {
     <>
       <div class="counts" ref={top}>
         <Seg label="몇 명이서 할까요" value={c} onChange={(v) => { shelfCount.value = v; shelfPage.value = 0; }} options={Array.from({ length: n - 1 }, (_, i) => n - i).map((k) => [k, k === n ? `${k}명 모두` : `${k}명`])} />
+        <Seg<ShelfSort> label="정렬" value={shelfSort.value} onChange={(v) => { shelfSort.value = v; shelfPage.value = 0; saveSort(v); }} options={[['popular', '인기순'], ['name', '가나다순']]} />
         {pages > 1 && <Seg label="책장 넘기기" value={Math.min(shelfPage.value, pages - 1)} onChange={(v) => { shelfPage.value = v; }} options={Array.from({ length: pages }, (_, i) => [i, `책장 ${i + 1}`])} />}
       </div>
       <aside class="panel slim" ref={side}>

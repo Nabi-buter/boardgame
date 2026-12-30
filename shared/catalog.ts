@@ -395,3 +395,8 @@ export const LEVELS = ['', '아주 쉬움', '쉬움', '보통', '어려움', '�
 export const gameInfo = (id: string) => CATALOG.find((g) => g.id === id);
 export const fits = (g: GameInfo, n: number) => n >= g.min && n <= g.max;
 export const rangeText = (g: GameInfo) => (g.min === g.max ? `${g.min}인` : `${g.min}~${g.max}인`);
+
+export type ShelfSort = 'popular' | 'name';
+/** 원작(전통 게임은 그 게임)이 세계에서 얼마나 널리 즐겨지는지 어림잡은 순서. 순위 집계를 그대로 옮긴 것은 아니다 */
+export const POPULAR = ['isle', 'castle', 'rail', 'mosaic', 'gems', 'letter', 'kaiju', 'coup', 'realm', 'snack', 'west', 'quest', 'tour', 'paper', 'onecard', 'herd', 'spot', 'pearl', 'yacht', 'runs', 'shapes', 'fence', 'climb', 'ruins', 'connect4', 'mine', 'ice', 'liar', 'reversi', 'bell', 'vault', 'snakes', 'omok'];
+export const sortGames = (list: GameInfo[], by: ShelfSort) => [...list].sort(by === 'name' ? (a, b) => a.name.localeCompare(b.name, 'ko') : (a, b) => POPULAR.indexOf(a.id) - POPULAR.indexOf(b.id));

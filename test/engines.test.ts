@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CATALOG } from '../shared/catalog.ts';
+import { CATALOG, POPULAR, sortGames } from '../shared/catalog.ts';
 import { ENGINES } from '../shared/games/index.ts';
 import { omok, connect4, reversi } from '../shared/games/grid.ts';
 import { scoreFor, total } from '../shared/games/yacht.ts';
@@ -124,4 +124,9 @@ test('엉뚱한 요청을 보내도 멈추지 않고, 거절하면 상태가 그
 test('땡! 과일종: 벌칙으로 낼 카드가 없으면 헛종을 칠 수 없다', () => {
   const e = ENGINES.bell, s = e.create(2, Math.random); s.down[0] = []; s.up = [[0], []];
   assert.match(e.act(s, 0, { t: 'bell', tick: s.tick }, Math.random)!, /칠 수 없어요/); assert.equal(s.tick, 0);
+});
+
+test('인기순과 가나다순은 모든 게임을 한 번씩 담는다', () => {
+  assert.deepEqual([...POPULAR].sort(), CATALOG.map((g) => g.id).sort());
+  const names = sortGames(CATALOG, 'name').map((g) => g.name); assert.equal(names[0], '가면 궁정'); assert.equal(names.length, CATALOG.length);
 });

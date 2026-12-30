@@ -8,7 +8,7 @@ import { DISPLAY, INK, V, canvasTexture, ease, mesh, moveTo, tween } from './uti
 export const COLS = 5, ROWS = 5, CW = 1.78, CH = 2.06, T = 0.16, DEPTH = 1.5;
 export const SHELF_W = COLS * CW + T * 2, SHELF_H = ROWS * CH + T;
 
-/** 5×5 파란 책장. 원점이 책장 정면 한가운데 */
+/** 5×5 나무 책장. 원점이 책장 정면 한가운데 */
 export class Shelf {
   group = new THREE.Group();
   private boxes = new Map<string, THREE.Group>();
@@ -109,7 +109,7 @@ let shadeMat: THREE.MeshBasicMaterial | null = null;
 /** 물건 밑에 까는 부드러운 그림자 */
 function contact(): THREE.Mesh {
   shadeMat ??= new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTexture(128, 128, (c) => {
-    const g = c.createRadialGradient(64, 64, 8, 64, 64, 62); g.addColorStop(0, 'rgba(4,10,34,.75)'); g.addColorStop(0.55, 'rgba(4,10,34,.4)'); g.addColorStop(1, 'rgba(4,10,34,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+    const g = c.createRadialGradient(64, 64, 8, 64, 64, 62); g.addColorStop(0, 'rgba(30,14,4,.7)'); g.addColorStop(0.55, 'rgba(30,14,4,.38)'); g.addColorStop(1, 'rgba(30,14,4,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128);
   }) });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.0).rotateX(-Math.PI / 2), shadeMat);
   m.renderOrder = 1;
