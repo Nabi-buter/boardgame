@@ -4,7 +4,7 @@ import { LADDERS, SNAKES } from '../../../shared/games/snakes.ts';
 import type { SnakesState } from '../../../shared/games/snakes.ts';
 import { sfx } from '../../sound.ts';
 import { dieQuat, makeDie, makePawn } from '../pieces.ts';
-import { DISPLAY, INK, V, cancel, canvasTexture, ease, gloss, inspectable, mesh, moveTo, paint, rbox, surface, tween } from '../util.ts';
+import { DISPLAY, INK, V, cancel, canvasTexture, ease, gloss, mesh, moveTo, paint, rbox, surface, tween } from '../util.ts';
 import { throwDie } from './dice.ts';
 import { GameView } from './view.ts';
 
@@ -35,14 +35,14 @@ export class SnakesView extends GameView {
       }
     });
     const edge = surface('walnut', { repeat: 1.5, rough: 0.35 });
-    this.group.add(inspectable(mesh(rbox(10 * C + 0.36, 0.24, 10 * C + 0.36, 0.06), edge, 0, 0.12, 0), '게임판', '1번에서 100번까지 지그재그로 올라가요.'));
+    this.group.add(mesh(rbox(10 * C + 0.36, 0.24, 10 * C + 0.36, 0.06), edge, 0, 0.12, 0));
     const face = new THREE.Mesh(new THREE.PlaneGeometry(10 * C, 10 * C).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map, roughness: 0.7 }));
     face.position.y = TOP - 0.01; face.receiveShadow = true; this.group.add(face);
     for (const [a, b] of Object.entries(LADDERS)) this.group.add(ladder(+a, b));
     Object.entries(SNAKES).forEach(([a, b], i) => this.group.add(snake(+a, b, ['#8b4fd8', '#e4483b', '#2f6fe0', '#f27a24'][i % 4])));
-    s.seats.forEach((p, i) => { const g = inspectable(makePawn(this.color(i), 0.62), `${p.name}님의 말`, '100번 칸을 향해 가는 중이에요.'); this.pawns.push(g); this.group.add(g); });
+    s.seats.forEach((p, i) => { const g = makePawn(this.color(i), 0.62); this.pawns.push(g); this.group.add(g); });
     this.die.position.set(4.5, 0.35, 1.2);
-    this.group.add(inspectable(this.die, '주사위', '6이 나오면 한 번 더 굴려요.'));
+    this.group.add(this.die);
   }
   /** 같은 칸에 여럿이면 조금씩 비켜 선다 */
   private stand(i: number, pos: number[]) {
@@ -78,7 +78,7 @@ function ladder(a: number, b: number): THREE.Group {
   const n = Math.round(len / 0.26);
   for (let i = 1; i < n; i++) g.add(mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.28, 8).rotateZ(Math.PI / 2), m, 0, 0.06, -len / 2 + (i * len) / n));
   g.position.copy(p).lerp(q, 0.5); g.lookAt(q);
-  return inspectable(g, '사다리', `${a}번에서 ${b}번으로 올라가요.`);
+  return g;
 }
 function snake(a: number, b: number, color: string): THREE.Group {
   const p = spot(a, TOP + 0.12), q = spot(b, TOP + 0.08), d = q.clone().sub(p), side = V(-d.z, 0, d.x).normalize(), pts: THREE.Vector3[] = [];
@@ -92,5 +92,5 @@ function snake(a: number, b: number, color: string): THREE.Group {
   for (let i = 1; i < 11; i++) { curve.getPointAt(i / 15 + 0.03, c0); const s = mesh(new THREE.SphereGeometry(0.045, 12, 8), dot, c0.x, c0.y + 0.085, c0.z); s.scale.y = 0.4; g.add(s); }
   const head = mesh(new THREE.SphereGeometry(0.17, 20, 16), m, p.x, TOP + 0.16, p.z); head.scale.set(1, 0.8, 1); g.add(head);
   for (const k of [-1, 1]) { const e = p.clone().addScaledVector(side, k * 0.085); g.add(mesh(new THREE.SphereGeometry(0.055, 12, 10), paint('#fffdf6', 0.2), e.x, TOP + 0.29, e.z), mesh(new THREE.SphereGeometry(0.028, 10, 8), paint(INK, 0.2), e.x, TOP + 0.335, e.z)); }
-  return inspectable(g, '뱀', `${a}번에서 ${b}번으로 미끄러져요.`);
+  return g;
 }

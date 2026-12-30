@@ -4,8 +4,8 @@ import { playable, rankOf } from '../../../shared/games/onecard.ts';
 import type { OneCardView as State } from '../../../shared/games/onecard.ts';
 import { sfx } from '../../sound.ts';
 import { sevenCard } from '../../state.ts';
-import { CARD, cardName, cardNote, makeCard } from '../pieces.ts';
-import { GOLD, V, inspectable, mesh, moveTo, paint, surface } from '../util.ts';
+import { CARD, makeCard } from '../pieces.ts';
+import { GOLD, V, mesh, moveTo, paint, surface } from '../util.ts';
 import { GameView, findUp } from './view.ts';
 
 const FLAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
@@ -45,7 +45,7 @@ export class OneCardTable extends GameView {
       let c = first ? undefined : this.hand.get(v.top);
       if (c) this.hand.delete(v.top);
       else { c = makeCard(v.top); this.group.add(c); if (!first) { c.position.copy(this.at(seat, 3.9, 0.6)); c.quaternion.copy(BACK); } }
-      c.userData = { isCard: true, info: { title: cardName(v.top), text: cardNote(v.top) } };
+      c.userData = {};
       const q = FLAT.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), (Math.random() - 0.5) * 0.5));
       moveTo(c, PILE.clone().setY(y), first ? 1 : 420, { quat: q, arc: 0.9, scale: 1 });
       if (!first) sfx.card();
@@ -70,7 +70,7 @@ export class OneCardTable extends GameView {
     v.hand.forEach((card, i) => {
       let g = this.hand.get(card);
       const isNew = !g;
-      if (!g) { g = makeCard(card); g.position.copy(DECK).y = 0.6; g.quaternion.copy(BACK); this.hand.set(card, g); this.group.add(g); inspectable(g, cardName(card), cardNote(card)); g.userData.card = card; }
+      if (!g) { g = makeCard(card); g.position.copy(DECK).y = 0.6; g.quaternion.copy(BACK); this.hand.set(card, g); this.group.add(g); g.userData.card = card; }
       const ok = this.mine && playable(card, v), f = this.fan(i, v.hand.length, ok);
       moveTo(g, f.pos, 380, { quat: f.quat, arc: isNew ? 0.6 : 0, delay: isNew ? fresh++ * 70 : 0 });
       ((g.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial).color.set(!this.mine || ok ? '#ffffff' : '#a9adbb');
@@ -80,7 +80,7 @@ export class OneCardTable extends GameView {
     this.backs.forEach((g, i) => {
       const n = i === s.mySeat ? 0 : v.counts[i];
       while (g.children.length > n) g.children[g.children.length - 1].removeFromParent();
-      while (g.children.length < n) g.add(inspectable(makeCard(-1), '비밀 카드', `${s.seats[i].name}님의 손패예요. 살짝 봐도 뒷면뿐이에요.`));
+      while (g.children.length < n) g.add(makeCard(-1));
       g.children.forEach((c, k) => { const t = k - (n - 1) / 2; c.position.set(t * Math.min(0.26, 2.2 / n), 0.3 - Math.abs(t) * 0.012 + k * 0.012, 0); c.rotation.set(-1.1, 0, -t * 0.05); c.scale.setScalar(0.8); });
     });
     if (!this.mine) sevenCard.value = null;

@@ -11,6 +11,7 @@ import type { YachtState } from '../../shared/games/yacht.ts';
 import { send } from '../net.ts';
 import { busy, myTurn, omokGhost, sevenCard, yachtKeep } from '../state.ts';
 import { PIPS } from '../three/covers.ts';
+import { PROMPTS, named, note } from './prompts.tsx';
 import { useInset } from './stage-link.ts';
 
 const act = (action: unknown) => send({ t: 'act', action });
@@ -18,7 +19,8 @@ type G = { g: GameSnapshot };
 
 /** 이름 옆에 붙는 짧은 상태 */
 export function seatNote(g: GameSnapshot, i: number): string {
-  const v = g.view;
+  const v = g.view, n = note(g, i);
+  if (n !== null) return n;
   switch (g.id) {
     case 'yacht': return `${total(v.sheets[i])}점`;
     case 'liar': return v.counts[i] ? `주사위 ${v.counts[i]}` : '탈락';
@@ -33,7 +35,8 @@ export function seatNote(g: GameSnapshot, i: number): string {
 export function Actions({ g }: G) {
   const ref = useInset<HTMLDivElement>('bottom');
   const now = g.actors[0], waiting = now === undefined ? '' : `${g.seats[now].name}님 차례`;
-  const mine = myTurn.value;
+  const mine = myTurn.value, New = PROMPTS[g.id];
+  if (New) { const log = (g.view.log as string[]).slice(-2); return <div class="actions" ref={ref}>{log.length > 0 && <p class="log" aria-live="polite">{log.map((l, i) => <span key={i}>{named(g, l)}</span>)}</p>}<New g={g} v={g.view} mine={mine} /></div>; }
   return (
     <div class="actions" ref={ref}>
       {!mine || g.id === 'liar' ? null : <Mine g={g} />}

@@ -15,8 +15,6 @@ export const myTurn = computed(() => !!game.value && game.value.mySeat !== null 
 
 /** 책장에서 꺼내 보는 상자 */
 export const openBox = signal<string | null>(null);
-/** 테이블에서 집어 든 물건 */
-export const held = signal<{ title: string; text: string } | null>(null);
 /** 책장에 표시할 인원 */
 export const shelfCount = signal(2);
 
@@ -24,6 +22,10 @@ export const shelfCount = signal(2);
 export const yachtKeep = signal<boolean[]>([false, false, false, false, false]);
 export const omokGhost = signal<number | null>(null);
 export const sevenCard = signal<number | null>(null);
+/** 새 게임들이 함께 쓰는 '고르는 중' 상태. 차례가 바뀌면 비워진다 */
+export const sel = signal<any>(null);
+/** 숫자 잇기 손패를 숫자 순으로 볼지 */
+export const byNumber = signal(false);
 /** 주사위 굴림 등 연출이 끝날 때까지 true */
 export const busy = signal(false);
 

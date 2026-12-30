@@ -6,7 +6,7 @@ import type { GridState } from '../../../shared/games/grid.ts';
 import { sfx } from '../../sound.ts';
 import { omokGhost } from '../../state.ts';
 import { image, texture } from '../assets.ts';
-import { INK, V, canvasTexture, ease, gloss, inspectable, mesh, moveTo, rbox, surface, turned, turnedSmooth, tween } from '../util.ts';
+import { INK, V, canvasTexture, ease, gloss, mesh, moveTo, rbox, surface, turned, turnedSmooth, tween } from '../util.ts';
 import { GameView } from './view.ts';
 
 const CREAM = '#fffdf6';
@@ -44,7 +44,7 @@ export class OmokView extends GameView {
       const p = this.at(i, 0).add(V(i === this.base ? 4.35 : -4.35, 0.26, i === this.base ? 2.2 : -2.2));
       const bowl = mesh(turnedSmooth([[0.3, -0.26], [0.42, -0.25], [0.62, -0.05], [0.68, 0.14], [0.62, 0.27], [0.55, 0.27], [0.56, 0.16], [0, 0.12]], 48, 60), surface('walnut', { repeat: 2, rough: 0.3 }), p.x, p.y, p.z);
       for (let k = 0; k < 14; k++) { const st = mesh(this.geo, gloss(c, 0.3), Math.cos(k * 2.4) * 0.09 * Math.sqrt(k) * 1.4, 0.27 + (k % 3) * 0.05, Math.sin(k * 2.4) * 0.09 * Math.sqrt(k) * 1.4); bowl.add(st); }
-      this.group.add(inspectable(bowl, i ? '백돌 통' : '흑돌 통', `${s.seats[i].name}님의 돌이에요. 흑이 먼저 둬요.`));
+      this.group.add(bowl);
     });
     this.stop = effect(() => this.showGhost(omokGhost.value));
   }
@@ -64,7 +64,7 @@ export class OmokView extends GameView {
     const v = s.view as GridState;
     v.cells.forEach((c, i) => {
       if (c === -1 || this.stones.has(i)) return;
-      const m = inspectable(mesh(this.geo, gloss(c ? CREAM : '#0c101c', 0.3)), c ? '백돌' : '흑돌', `${s.seats[c].name}님이 놓은 돌이에요.`);
+      const m = mesh(this.geo, gloss(c ? CREAM : '#0c101c', 0.3));
       const p = this.pos(i);
       m.position.copy(p); this.stones.set(i, m); this.group.add(m);
       if (!first) { m.position.y += 1.6; moveTo(m, p, 260, { ease: (t) => t * t, done: sfx.stone }); }
@@ -104,7 +104,7 @@ export class ReversiView extends GameView {
       for (let i = 0; i <= 8; i++) { c.beginPath(); c.moveTo((i * w) / 8, 0); c.lineTo((i * w) / 8, w); c.moveTo(0, (i * w) / 8); c.lineTo(w, (i * w) / 8); c.stroke(); }
     });
     this.group.add(
-      inspectable(mesh(rbox(7, 0.36, 7, 0.08), surface('walnut', { repeat: 1.4, rough: 0.32 }), 0, 0.18, 0), '리버시 판', '8×8칸. 네 귀퉁이는 한번 차지하면 절대 뒤집히지 않아요.'),
+      mesh(rbox(7, 0.36, 7, 0.08), surface('walnut', { repeat: 1.4, rough: 0.32 }), 0, 0.18, 0),
       mesh(new THREE.BoxGeometry(6.4, 0.06, 6.4), new THREE.MeshStandardMaterial({ map: top, roughness: 0.95, normalMap: texture('tex/velvet_n', 3, 3, false) }), 0, 0.37, 0), this.mark);
     const geo = new THREE.CylinderGeometry(0.11, 0.11, 0.02, 24);
     for (let i = 0; i < 64; i++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#f6bd2b' })); m.position.copy(this.pos(i)).y = 0.41; m.visible = false; this.hints.push(m); this.group.add(m); }
@@ -120,7 +120,6 @@ export class ReversiView extends GameView {
       if (!d) {
         const g = new THREE.Group(), geo = HALF;
         g.add(mesh(geo, gloss('#0c101c'))); const w = mesh(geo, gloss(CREAM)); w.rotation.x = Math.PI; g.add(w);
-        inspectable(g, '돌', '한쪽은 검고 한쪽은 흰 돌. 끼이면 뒤집혀요.');
         g.rotation.x = rot; g.position.copy(this.pos(i));
         this.discs.set(i, { g, c }); this.group.add(g);
         if (!first) { g.position.y += 1.6; moveTo(g, this.pos(i), 240, { ease: (t) => t * t, done: sfx.stone }); }
@@ -162,7 +161,7 @@ export class Connect4View extends GameView {
     frame.add(mesh(geo, blue, 0, 0.3, 0.1), mesh(geo, blue, 0, 0.3, -0.17));
     for (const x of [-1, 1]) frame.add(mesh(rbox(0.2, h + 0.5, 0.36, 0.05), blue, x * (w / 2 + 0.08), h / 2 + 0.15, 0), mesh(rbox(0.34, 0.2, 2.2, 0.07), blue, x * (w / 2 + 0.08), 0.1, 0));
     frame.add(mesh(new THREE.BoxGeometry(w, 0.12, 0.34), blue, 0, 0.3, 0));
-    this.group.add(inspectable(frame, '사목 판', '7줄 6칸. 위에서 떨어뜨린 칩은 가장 아래 빈칸에 멈춰요.'));
+    this.group.add(frame);
     this.ghost = new THREE.Mesh(this.geo, new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.75 }));
     this.ghost.visible = false;
     this.group.add(this.ghost);
@@ -174,7 +173,7 @@ export class Connect4View extends GameView {
     const v = s.view as GridState;
     v.cells.forEach((c, i) => {
       if (c === -1 || this.discs.has(i)) return;
-      const m = inspectable(mesh(this.geo, gloss(C4_COLORS[c])), c ? '노란 칩' : '빨간 칩', `${s.seats[c].name}님의 칩이에요.`), p = this.pos(i);
+      const m = mesh(this.geo, gloss(C4_COLORS[c])), p = this.pos(i);
       this.discs.set(i, m); this.group.add(m); m.position.copy(p);
       if (!first) { m.position.y = 6.4; moveTo(m, p, 380 + (6 - Math.floor(i / 7)) * 60, { ease: ease.bounce }); setTimeout(sfx.chip, 230); }
     });

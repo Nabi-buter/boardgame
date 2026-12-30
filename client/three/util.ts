@@ -115,10 +115,4 @@ export function mesh(geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Mate
   m.castShadow = m.receiveShadow = true;
   return m;
 }
-/** 눌렀을 때 자세히 볼 수 있는 물건으로 표시 */
-export interface Info { title: string; text: string }
-export function inspectable<T extends THREE.Object3D>(o: T, title: string, text: string): T {
-  o.userData.info = { title, text } satisfies Info;
-  return o;
-}
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);

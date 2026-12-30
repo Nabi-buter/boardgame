@@ -2,9 +2,9 @@
 import sys, os
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageChops
 A, T, O = sys.argv[1:4]; os.makedirs(O, exist_ok=True)
-BOTTOM = {'connect4', 'oldmaid', 'indian'}
-TINT = {'yacht': ('#16306e', '#ff9a4a'), 'mafia': ('#0a0f24', None), 'chess': ('#060a18', None), 'omok': ('#140a04', None), 'mancala': ('#2a0e04', None), 'yut': ('#0a1238', None)}
-WIDE = {'omok': .66, 'chess': .66, 'ludo': .66, 'connect4': .62, 'yacht': .74, 'snakes': .8, 'liar': .84, 'indian': .95, 'wordchain': .92}
+BOTTOM = {'connect4'}
+TINT = {'yacht': ('#16306e', '#ff9a4a'), 'omok': ('#140a04', None), 'tour': ('#120838', None), 'mutiny': ('#060c24', None), 'vault': ('#0a1020', None), 'mine': ('#180a04', None)}
+WIDE = {'omok': .66, 'connect4': .62, 'yacht': .74, 'snakes': .8, 'liar': .84, 'runs': .54, 'potion': .54, 'rail': .5, 'herd': .6, 'vault': .54, 'snack': .6, 'mine': .62, 'tour': .76, 'mutiny': .76, 'pearl': .64, 'fence': .76, 'isle': .8}
 def ramp(w, h, a, b):  # 위 a → 아래 b 투명도
     g = Image.new('L', (1, h)); g.putdata([round(max(0, min(255, a + (b - a) * y / h))) for y in range(h)]); return g.resize((w, h))
 for f in sorted(os.listdir(A)):
@@ -16,7 +16,7 @@ for f in sorted(os.listdir(A)):
     im.paste(Image.new('RGB', (W, H), top), (0, 0), g)
     if warm: m = Image.new('L', (W, H)); m.paste(ramp(W, int(H * .3), 0, 110), (0, int(H * .3))); m.paste(ramp(W, int(H * .2), 110, 0), (0, int(H * .6))); im = Image.composite(ImageChops.multiply(im, Image.new('RGB', (W, H), warm)).point(lambda v: min(255, int(v * 1.25))), im, m)
     b = Image.new('L', (W, H)); b.paste(ramp(W, int(H * .16), 0, 170), (0, H - int(H * .16))); im.paste(Image.new('RGB', (W, H), '#070a14'), (0, 0), b)  # 아이콘 자리
-    t = Image.open(f'{T}/{k}{"_1" if k == "indian" else ""}.png'); w = int(W * WIDE.get(k, .88)); t = t.resize((w, round(t.height * w / t.width)), Image.LANCZOS)
+    t = Image.open(f'{T}/{k}.png'); w = int(W * WIDE.get(k, .88)); t = t.resize((w, round(t.height * w / t.width)), Image.LANCZOS)
     y = int(H * .05) if not bottom else H - int(H * .115) - t.height; x = (W - w) // 2
     sh = Image.new('L', (W, H)); sh.paste(t.split()[3], (x, y + 12)); sh = sh.filter(ImageFilter.GaussianBlur(13)).point(lambda v: int(v * .75)); im.paste(Image.new('RGB', (W, H), '#04060c'), (0, 0), sh); im.paste(t, (x, y), t)
     im.save(f'{O}/{k}.webp', quality=84, method=6)

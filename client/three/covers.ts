@@ -12,10 +12,8 @@ export const PIPS: Record<number, [number, number][]> = {
 /** 책등과 옆면 바탕색 [위, 아래] */
 const SPINE: Record<string, [string, string]> = {
   yacht: ['#1a4a8c', '#0a2450'], liar: ['#4a1560', '#1e0a30'], onecard: ['#c81e18', '#7a0a0c'], snakes: ['#1f8f58', '#0f4a2e'], omok: ['#b5742c', '#5a3010'], connect4: ['#f0a01a', '#c66a08'], reversi: ['#127a50', '#06341f'],
-  yut: ['#1c2f74', '#0a1238'], mafia: ['#2c2632', '#0c0a12'], oldmaid: ['#e85f96', '#a82a68'], indian: ['#f07a1c', '#b04408'], chess: ['#26304e', '#080c1a'], ludo: ['#2a72e0', '#123e96'], mancala: ['#9c5226', '#4a200a'],
-  domino: ['#1ba0b6', '#0b5a6c'], blackjack: ['#0f6a46', '#052a1a'], wordchain: ['#ffc21e', '#ee8f08'],
+  tour: ['#4a2a9a', '#1a0c48'], runs: ['#17a0a8', '#0a5a68'], mutiny: ['#1c3a78', '#080f28'], isle: ['#24a8c8', '#0f6a4a'], potion: ['#7a2fa8', '#2a0f48'], rail: ['#2f9a8a', '#7a3018'], herd: ['#4aa8e8', '#2f8a38'], vault: ['#2a3a60', '#0c1224'], pearl: ['#2f8ae8', '#0c3a88'], snack: ['#e8402c', '#9a140c'], mine: ['#8a5226', '#2a140a'], fence: ['#58b848', '#2a6a2c'],
 };
-const TITLE_LOW = new Set(['connect4', 'oldmaid', 'indian']);
 const info = (id: string) => CATALOG.find((g) => g.id === id)!;
 const back = (c: Ctx, id: string, w: number, h: number) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, SPINE[id][0]); g.addColorStop(1, SPINE[id][1]); c.fillStyle = g; c.fillRect(0, 0, w, h); };
 /** 가로 w에 맞춰 로고를 (x, y) 가운데에 놓는다 */
@@ -39,12 +37,6 @@ const memo = (key: string, make: () => ReturnType<typeof canvasTexture>) => cach
 export const coverTexture = (id: string) => memo('c' + id, () => canvasTexture(W, H, (c) => {
   c.drawImage(image(`covers/${id}`), 0, 0, W, H);
   facts(c, id, H - 44);
-  if (!info(id).ready) { // 둥근 스티커
-    c.save(); c.translate(W - 92, TITLE_LOW.has(id) ? 92 : H - 158); c.rotate(0.2);
-    c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 14; c.shadowOffsetY = 5; c.fillStyle = '#fffdf6'; c.beginPath(); c.arc(0, 0, 66, 0, 7); c.fill(); c.shadowColor = 'transparent';
-    c.strokeStyle = '#d8281c'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 57, 0, 7); c.stroke();
-    c.fillStyle = '#d8281c'; c.font = `36px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('준비 중', 0, 2); c.restore();
-  }
 }));
 export const spineTexture = (id: string) => memo('s' + id, () => canvasTexture(144, 864, (c, w, h) => {
   back(c, id, w, h);

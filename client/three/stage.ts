@@ -7,12 +7,14 @@ import { sfx } from '../sound.ts';
 import { buildRoomMeshes, prop, texture } from './assets.ts';
 import { gameBox, makePawn, nameTag } from './pieces.ts';
 import { SHELF_H, SHELF_W, Shelf } from './shelf.ts';
-import { PLAYER_COLORS, V, seatColor, ease, inspectable, mesh, moveTo, stepTweens, surface, turned, turnedSmooth, tween } from './util.ts';
-import type { Info } from './util.ts';
+import { PLAYER_COLORS, V, seatColor, ease, mesh, moveTo, stepTweens, surface, turned, turnedSmooth, tween } from './util.ts';
+import { FenceTable, IsleTable, RailTable, TourTable } from './views/boards.ts';
+import { HerdTable, MutinyTable, PotionTable, SnackTable } from './views/cards.ts';
 import { LiarDiceView, YachtView } from './views/dice.ts';
 import { Connect4View, OmokView, ReversiView } from './views/grid.ts';
 import { OneCardTable } from './views/onecard.ts';
 import { SnakesView } from './views/snakes.ts';
+import { MineTable, PearlTable, RunsTable, VaultTable } from './views/tiles.ts';
 import { findUp } from './views/view.ts';
 import type { GameView } from './views/view.ts';
 
@@ -21,13 +23,13 @@ export type Preset = 'seat' | 'top' | 'side';
 export interface Insets { top: number; right: number; bottom: number; left: number }
 const VIEWS: Record<string, new (s: GameSnapshot, send: (a: unknown) => void) => GameView> = {
   yacht: YachtView, liar: LiarDiceView, onecard: OneCardTable, snakes: SnakesView, omok: OmokView, connect4: Connect4View, reversi: ReversiView,
+  tour: TourTable, runs: RunsTable, mutiny: MutinyTable, isle: IsleTable, potion: PotionTable, rail: RailTable, herd: HerdTable, vault: VaultTable, pearl: PearlTable, snack: SnackTable, mine: MineTable, fence: FenceTable,
 };
 const SHELF_Z = -22, FLOOR = -5.2, SHELF_Y = FLOOR + 0.35 + SHELF_H / 2, TABLE_R = 6.3, FOV = 40;
 const TAN = Math.tan((FOV / 2) * (Math.PI / 180));
 
 export class Stage {
   onBox: (id: string) => void = () => {};
-  onInfo: (i: Info) => void = () => {};
   onDismiss: () => void = () => {};
   onAction: (a: unknown) => void = () => {};
 
@@ -42,7 +44,6 @@ export class Stage {
   private marker: THREE.Mesh;
   private view: GameView | null = null;
   private viewKey = '';
-  private tableBox: THREE.Group | null = null;
   private mode: Mode = 'home';
   private insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
   private flying = false;
@@ -50,7 +51,7 @@ export class Stage {
   private moved = false;
   private snap: GameSnapshot | null = null;
 
-  // 물건을 꺼내 돌려보는 별도 장면
+  // 상자를 꺼내 돌려보는 별도 장면
   private hand = new THREE.Scene();
   private handCam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   private handCtl: OrbitControls;
@@ -222,7 +223,7 @@ export class Stage {
       const a = ((i - base) / n) * Math.PI * 2, r = this.snap ? 5.35 : 3.6;
       const to = this.spot(i, a, r), col = this.snap ? seatColor(this.snap, i) : PLAYER_COLORS[m.color];
       if (!e) {
-        const g = inspectable(makePawn(col, this.snap ? 0.9 : 1.5), m.name, m.bot ? 'AI 플레이어예요. 사람과 똑같이 자기 패만 보고 둬요.' : '함께 하는 플레이어예요.');
+        const g = makePawn(col, this.snap ? 0.9 : 1.5);
         const tag = nameTag(m.name, col);
         tag.position.y = this.snap ? 1.62 : 1.5;
         tag.scale.multiplyScalar(this.snap ? 0.95 : 0.85);
@@ -244,15 +245,10 @@ export class Stage {
     const first = key !== this.viewKey;
     if (first) {
       if (this.view) { (this.view as { dispose?: () => void }).dispose?.(); this.table.remove(this.view.group); this.view = null; }
-      if (this.tableBox) { this.table.remove(this.tableBox); this.tableBox = null; }
       this.viewKey = key;
       if (s) {
         this.view = new VIEWS[s.id](s, (a) => this.onAction(a));
         this.table.add(this.view.group);
-        // 테이블 옆에 상자를 눕혀 둔다. 누르면 규칙을 다시 볼 수 있다
-        const b = (this.tableBox = gameBox(s.id));
-        b.scale.setScalar(1.05); b.rotation.set(-Math.PI / 2, 0, 0.5); b.position.set(4.35, 0.22, -3.35);
-        this.table.add(b);
       }
     }
     if (s && this.view) {
@@ -265,8 +261,8 @@ export class Stage {
 
   // ── 꺼내 보기 ─────────────────────────────────
   /** 상자를 꺼내 중앙에 띄운다. rect는 화면에서 상자가 놓일 영역 */
-  showBox(id: string) { this.shelf.setOut(id); this.hold(gameBox(id, true), true); }
-  private hold(o: THREE.Object3D, box: boolean) {
+  showBox(id: string) { this.shelf.setOut(id); this.hold(gameBox(id, true)); }
+  private hold(o: THREE.Object3D) {
     this.drop();
     sfx.box();
     const wrap = new THREE.Group(), b = new THREE.Box3().setFromObject(o), c = b.getCenter(V(0, 0, 0)), size = b.getSize(V(0, 0, 0)).length();
@@ -277,7 +273,7 @@ export class Stage {
     this.controls.enabled = false;
     this.handCtl.enabled = true;
     this.handCtl.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.handCam.position.set(box ? -1.9 : 1.6, box ? 0.7 : 2.6, box ? 5.6 : 5);
+    this.handCam.position.set(-1.9, 0.7, 5.6);
     this.handCtl.target.set(0, 0, 0);
     this.handCtl.minDistance = 3; this.handCtl.maxDistance = 11;
     const s = 2.35 / size;
@@ -325,27 +321,13 @@ export class Stage {
       if (this.mode === 'home') return;
       const hit = cast(e, this.table);
       if (!hit) return;
-      if (this.view && this.view.tap(hit, e.pointerType !== 'mouse')) return;
-      const box = findUp<string>(hit.object, 'game');
-      if (box) { this.onBox(box); return; }
-      const info = findUp<Info>(hit.object, 'info');
-      if (!info) return;
-      let o: THREE.Object3D = hit.object;
-      while (o.userData.info === undefined) o = o.parent!;
-      const copy = o.clone(true);
-      copy.traverse((c) => { if ((c as THREE.Sprite).isSprite) c.visible = false; });
-      for (const c of [...copy.children]) if ((c as THREE.Sprite).isSprite) copy.remove(c);
-      copy.position.set(0, 0, 0);
-      copy.scale.copy(o.getWorldScale(V(0, 0, 0)));
-      if (o.userData.isCard) copy.rotation.set(0, 0, 0);
-      this.hold(copy, false);
-      this.onInfo(info);
+      this.view?.tap(hit, e.pointerType !== 'mouse');
     });
     this.canvas.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse' || e.buttons || this.handObj) return;
       let hot = false;
       if (this.mode === 'select') { const id = findUp<string>(cast(e, this.shelf.group)?.object ?? null, 'game') ?? null; this.shelf.setHover(id); hot = !!id; }
-      else if (this.mode === 'play' && this.view) { const h = cast(e, this.table); this.view.hover(h); hot = !!h && (!!findUp(h.object, 'info') || !!findUp(h.object, 'game') || !!findUp(h.object, 'deck')); }
+      else if (this.mode === 'play' && this.view) { const h = cast(e, this.table); this.view.hover(h); hot = !!h && this.view.usable(h); }
       this.canvas.style.cursor = hot ? 'pointer' : '';
     });
   }

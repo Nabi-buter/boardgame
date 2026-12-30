@@ -10,8 +10,10 @@ export abstract class GameView {
   mySpot: THREE.Vector3 | null = null;
   constructor(protected snap: GameSnapshot, protected send: (a: unknown) => void) {}
   abstract update(s: GameSnapshot, first: boolean): void;
-  /** 게임 행동으로 처리했으면 true. 아니면 물건을 집어 들어 보여준다 */
+  /** 게임 행동으로 처리했으면 true */
   tap(_hit: THREE.Intersection, _touch: boolean): boolean { return false; }
+  /** 마우스를 올렸을 때 손가락 모양으로 바꿀 곳인지 */
+  usable(hit: THREE.Intersection): boolean { return this.mine && !!(findUp(hit.object, 'deck') || findUp(hit.object, 'card') !== undefined || findUp(hit.object, 'die') !== undefined); }
   hover(_hit: THREE.Intersection | null): void {}
   tick(_t: number): void {}
   protected get base() { return this.snap.mySeat ?? 0; }

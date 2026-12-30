@@ -6,12 +6,13 @@ T = {
  'yacht': (['요트', '다이스'], '요트 다이스', '#ffffff', '#ffd77a', '#0b2f6b', '#f5b21c'), 'liar': (['라이어', '다이스'], '라이어 다이스', '#ffe48a', '#f08a1c', '#2a0a3a', '#d8281c'),
  'onecard': (['원카드'], '원카드', '#ffffff', '#ffd23a', '#5a0808', '#12182a'), 'snakes': (['뱀과', '사다리'], '뱀과 사다리', '#fff27a', '#ffa21c', '#0f4a2a', '#ffffff'),
  'omok': (['오목'], '오목', '#ffffff', '#e8d4b0', '#0c0a08', '#c4261a'), 'connect4': (['사목'], '사목', '#ffe04a', '#ff9a14', '#0c2f86', '#ffffff'),
- 'reversi': (['리버시'], '리버시', '#ffffff', '#b8f0d0', '#04140d', '#35c884'), 'yut': (['윷놀이'], '윷놀이', '#fff2c8', '#ffb43a', '#8a1414', '#10182e'),
- 'mafia': (['마피아'], '마피아', '#ff5a48', '#b00f12', '#0a0a10', '#d8c8a8'), 'oldmaid': (['도둑잡기'], '도둑잡기', '#ffffff', '#ffd23a', '#5a1a8a', '#ffffff'),
- 'indian': (['인디언', '포커'], '인디언 포커', '#ffffff', '#ffe08a', '#7a1a0c', '#12182a'), 'chess': (['체스'], '체스', '#ffffff', '#c8b88a', '#0c1020', '#c89a3a'),
- 'ludo': (['루도'], '루도', '#fff27a', '#ff9a1c', '#a3140f', '#ffffff'), 'mancala': (['만칼라'], '만칼라', '#fff0b8', '#f0a03a', '#4a1c08', '#2aa89a'),
- 'domino': (['도미노'], '도미노', '#ffffff', '#ffe04a', '#0c1424', '#e0261a'), 'blackjack': (['블랙잭'], '블랙잭', '#fff0a8', '#d89a1c', '#0a0c10', '#c4261a'),
- 'wordchain': (['끝말잇기'], '끝말잇기', '#ffffff', '#ffe9a0', '#c41a14', '#10182e'),
+ 'reversi': (['리버시'], '리버시', '#ffffff', '#b8f0d0', '#04140d', '#35c884'),
+ 'tour': (['은하', '부동산'], '은하 부동산', '#fff6c0', '#ffb02a', '#2a1470', '#ff5aa0'), 'runs': (['숫자', '잇기'], '숫자 잇기', '#ffffff', '#ffe27a', '#0a4a5a', '#ff5a3a'),
+ 'mutiny': (['달빛', '해적선'], '달빛 해적선', '#fff2c0', '#f0a52a', '#0a1430', '#c4261a'), 'isle': (['새싹 섬'], '새싹 섬', '#ffffff', '#d8ff8a', '#0f5a3a', '#ffc21e'),
+ 'potion': (['물약', '공방'], '물약 공방', '#ffe8ff', '#ff9ad8', '#3a0f5a', '#5af0c8'), 'rail': (['철길', '잇기'], '철길 잇기', '#fff4d0', '#ffb43a', '#5a1a10', '#1a7a6a'),
+ 'herd': (['양 떼', '몰이'], '양 떼 몰이', '#ffffff', '#e8f4ff', '#1a5a2a', '#ffd23a'), 'vault': (['비밀', '금고'], '비밀 금고', '#ffffff', '#b8d4f0', '#141c30', '#f0b030'),
+ 'pearl': (['진주와', '문어'], '진주와 문어', '#ffffff', '#ffc8e0', '#0a2f70', '#ff6a9a'), 'snack': (['분식', '한 상'], '분식 한 상', '#fff27a', '#ffb01c', '#a8180c', '#ffffff'),
+ 'mine': (['황금', '광산'], '황금 광산', '#ffe88a', '#f0981c', '#3a1a08', '#e4483b'), 'fence': (['토끼', '울타리'], '토끼 울타리', '#ffffff', '#ffd8e4', '#7a2a4a', '#5cc84c'),
 }
 def face(a, b, h):
     m = mat(a, .25, coat=.8); n, l = m.node_tree.nodes, m.node_tree.links; c = n.new('ShaderNodeTexCoord'); s = n.new('ShaderNodeSeparateXYZ'); r = n.new('ShaderNodeMapRange'); x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'

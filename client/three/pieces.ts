@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { SUITS, attackOf, rankOf, suitOf } from '../../shared/games/onecard.ts';
 import { texture } from './assets.ts';
 import { PIPS, backTexture, coverTexture, edgeTexture, spineTexture } from './covers.ts';
 import { BODY, INK, V, canvasTexture, gloss, mesh, paint, rbox, turnedSmooth } from './util.ts';
@@ -96,19 +95,21 @@ export function nameTag(text: string, color: string): THREE.Sprite {
 
 // ── 카드 ─────────────────────────────────────
 export const CARD = { w: 0.92, h: 1.29 };
-const cardGeo = (() => {
-  const w = CARD.w / 2, h = CARD.h / 2, r = 0.08, s = new THREE.Shape();
+const shapes = new Map<string, THREE.ShapeGeometry>();
+/** 모서리가 둥근 얇은 카드 모양 */
+export function cardShape(cw: number, ch: number): THREE.ShapeGeometry {
+  const key = `${cw}x${ch}`, old = shapes.get(key);
+  if (old) return old;
+  const w = cw / 2, h = ch / 2, r = 0.08, s = new THREE.Shape();
   s.moveTo(-w + r, -h); s.lineTo(w - r, -h); s.quadraticCurveTo(w, -h, w, -h + r); s.lineTo(w, h - r); s.quadraticCurveTo(w, h, w - r, h);
   s.lineTo(-w + r, h); s.quadraticCurveTo(-w, h, -w, h - r); s.lineTo(-w, -h + r); s.quadraticCurveTo(-w, -h, -w + r, -h);
   const g = new THREE.ShapeGeometry(s, 5), p = g.attributes.position, uv = g.attributes.uv;
-  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / CARD.w + 0.5, p.getY(i) / CARD.h + 0.5);
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / cw + 0.5, p.getY(i) / ch + 0.5);
+  shapes.set(key, g);
   return g;
-})();
+}
+const cardGeo = cardShape(CARD.w, CARD.h);
 const cardMaps = new Map<number, THREE.Texture>();
-const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-const NOTE: Record<number, string> = { 7: '무늬 바꾸기', 11: '건너뛰기', 12: '방향 바꾸기', 13: '한 번 더' };
-export const cardName = (c: number) => (c === 53 ? '컬러 조커' : c === 52 ? '흑백 조커' : `${SUITS[suitOf(c)]} ${RANKS[rankOf(c)]}`);
-export const cardNote = (c: number) => (attackOf(c) ? `공격 카드예요. 다음 사람이 ${attackOf(c)}장을 먹어야 해요.` : NOTE[rankOf(c)] ? `특수 카드: ${NOTE[rankOf(c)]}` : '무늬나 숫자가 같을 때 낼 수 있어요.');
 /** 카드 55장이 10×6칸으로 한 장에 들어 있다. 마지막 칸은 뒷면 */
 function cardMap(card: number): THREE.Texture {
   let t = cardMaps.get(card);
@@ -127,6 +128,5 @@ export function makeCard(card: number): THREE.Group {
   b.rotation.y = Math.PI;
   g.add(f, b);
   g.userData.card = card;
-  g.userData.isCard = true;
   return g;
 }

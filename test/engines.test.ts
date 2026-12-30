@@ -18,10 +18,10 @@ function seeded(seed: number) {
 }
 
 test('준비된 게임마다 엔진이 있다', () => {
-  assert.deepEqual(CATALOG.filter((g) => g.ready).map((g) => g.id).sort(), Object.keys(ENGINES).sort());
+  assert.deepEqual(CATALOG.map((g) => g.id).sort(), Object.keys(ENGINES).sort());
 });
 
-for (const g of CATALOG.filter((x) => x.ready)) {
+for (const g of CATALOG) {
   test(`${g.name}: AI끼리 모든 인원으로 끝까지 둔다`, () => {
     for (let n = g.min; n <= g.max; n++) for (let seed = 0; seed < (g.id === 'yacht' ? 1 : 6); seed++) {
       const e = ENGINES[g.id], rng = seeded(seed * 100 + n), s = e.create(n, rng);

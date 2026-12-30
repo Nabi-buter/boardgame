@@ -101,7 +101,7 @@ export class Hub {
         if (host) return '방장은 바로 고를 수 있어요.';
         if (this.member(u)?.spectator) return '구경 중에는 추천할 수 없어요. 다음 판부터 함께해요.';
         const g = typeof msg.game === 'string' ? gameInfo(msg.game) : undefined;
-        if (!g?.ready) return '아직 준비 중인 게임이에요.';
+        if (!g) return '없는 게임이에요.';
         const list = room.suggestions[g.id] ?? [], had = list.includes(u.id);
         // 한 사람당 추천은 하나. 다시 누르면 취소
         for (const k of Object.keys(room.suggestions)) {
@@ -219,7 +219,7 @@ export class Hub {
     if (room.phase === 'lobby') return '먼저 게임 고르기로 넘어가 주세요.';
     if (room.phase === 'play' && room.game && !room.game.engine.result(room.game.state)) return '아직 게임이 진행 중이에요.';
     const info = typeof gameId === 'string' ? gameInfo(gameId) : undefined;
-    if (!info?.ready || !Object.hasOwn(ENGINES, gameId)) return '아직 준비 중인 게임이에요.';
+    if (!info || !Object.hasOwn(ENGINES, gameId)) return '없는 게임이에요.';
     if (!Array.isArray(ids)) return '잘못된 요청이에요.';
     const again = room.phase === 'play';
     if (again) this.endGame(room);

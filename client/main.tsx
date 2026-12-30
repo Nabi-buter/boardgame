@@ -4,7 +4,7 @@ import { gameInfo, fits, CATALOG } from '../shared/catalog.ts';
 import { ENGINES } from '../shared/games/index.ts';
 import { send, start } from './net.ts';
 import { sfx } from './sound.ts';
-import { busy, held, myTurn, omokGhost, openBox, room, say, sevenCard, shelfCount } from './state.ts';
+import { busy, myTurn, omokGhost, openBox, room, say, sel, sevenCard, shelfCount } from './state.ts';
 import './style.css';
 import { preload } from './three/assets.ts';
 import { Stage } from './three/stage.ts';
@@ -31,14 +31,13 @@ async function boot() {
   bindStage(stage);
   stage.onAction = (action) => send({ t: 'act', action });
   stage.onBox = (id) => { openBox.value = id; };
-  stage.onInfo = (i) => { held.value = i; };
-  stage.onDismiss = () => { openBox.value = null; held.value = null; };
+  stage.onDismiss = () => { openBox.value = null; };
 
   // 방 상태 → 3D 장면
   let session = 0, resultTimer = 0, phase = '';
   effect(() => {
     const r = room.value, g = r?.game ?? null;
-    if (phase !== (r?.phase ?? '')) { phase = r?.phase ?? ''; openBox.value = null; held.value = null; }
+    if (phase !== (r?.phase ?? '')) { phase = r?.phase ?? ''; openBox.value = null; }
     stage.setMode(!r ? 'home' : r.phase);
     stage.setGame(g);
     stage.setMembers(r?.members ?? []);
@@ -52,7 +51,7 @@ async function boot() {
   effect(() => {
     const r = room.value;
     const list = r ? CATALOG.filter((x) => fits(x, shelfCount.value)) : CATALOG;
-    stage.setShelf([...list].sort((a, b) => +b.ready - +a.ready), r?.phase === 'select' ? r.suggestions : {});
+    stage.setShelf(list, r?.phase === 'select' ? r.suggestions : {});
   });
   // 인원이 바뀌면 책장도 그 인원으로
   let before = 0;
@@ -62,21 +61,26 @@ async function boot() {
   });
   effect(() => {
     const id = openBox.value;
-    if (id) { held.value = null; stage.showBox(id); } else stage.closeBox();
+    if (id) stage.showBox(id); else stage.closeBox();
   });
-  effect(() => { if (!held.value && !openBox.value) stage.drop(); });
   // 주사위가 구르는 동안에는 다음 행동을 잠근다
   let roll = '', busyTimer = 0;
   effect(() => {
     const g = room.value?.game;
-    const key = !g ? '' : g.id === 'yacht' ? `${g.session}:${g.view.rollId}` : g.id === 'snakes' ? `${g.session}:${g.view.moveId}` : '';
+    const key = !g ? '' : g.id === 'yacht' ? `${g.session}:${g.view.rollId}` : g.id === 'snakes' ? `${g.session}:${g.view.moveId}` : g.id === 'tour' || g.id === 'mine' ? `${g.session}:${g.view.rollId}` : '';
     if (key === roll) return;
     const fresh = key.split(':')[0] !== roll.split(':')[0];
     roll = key;
     if (!key || fresh) return;
     busy.value = true;
     clearTimeout(busyTimer);
-    busyTimer = window.setTimeout(() => { busy.value = false; }, g!.id === 'yacht' ? 1050 : ENGINES.snakes.botDelay!(g!.view) - 300);
+    busyTimer = window.setTimeout(() => { busy.value = false; }, g!.id === 'yacht' || g!.id === 'mine' ? 1050 : g!.id === 'tour' ? 2400 : ENGINES.snakes.botDelay!(g!.view) - 300);
+  });
+  // 차례나 단계가 바뀌면 고르던 것을 비운다
+  let step = '';
+  effect(() => {
+    const g = room.value?.game, key = g ? `${g.session}|${g.mySeat !== null && g.actors.includes(g.mySeat)}|${g.view.phase ?? ''}|${g.view.turn ?? ''}|${g.view.round ?? g.view.deal ?? ''}` : '';
+    if (key !== step) { step = key; if (sel.peek()) sel.value = null; }
   });
   let mine = false;
   effect(() => { const t = myTurn.value; if (t && !mine && room.value?.game?.seats.length) sfx.turn(); mine = t; });
