@@ -24,6 +24,12 @@ import { shapes } from './shapes.ts';
 import { spot } from './spot.ts';
 import { ice } from './ice.ts';
 import { quest } from './quest.ts';
+import { castle } from './castle.ts';
+import { kaiju } from './kaiju.ts';
+import { coup } from './coup.ts';
+import { ruins } from './ruins.ts';
+import { realm } from './realm.ts';
+import { climb } from './climb.ts';
 
 /** 새 게임을 추가하려면: 엔진을 만들어 여기에 넣고, catalog.ts에 설명을 적는다 */
-export const ENGINES: Record<string, GameEngine> = { tour, runs, west, isle, gems, rail, herd, vault, pearl, snack, mine, fence, bell, letter, paper, mosaic, shapes, spot, ice, quest, yacht, liar, onecard, snakes, omok, connect4, reversi };
+export const ENGINES: Record<string, GameEngine> = { tour, runs, west, isle, gems, rail, herd, vault, pearl, snack, mine, fence, bell, letter, paper, mosaic, shapes, spot, ice, quest, castle, kaiju, coup, ruins, realm, climb, yacht, liar, onecard, snakes, omok, connect4, reversi };

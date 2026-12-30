@@ -43,7 +43,15 @@ def tint(fn):
 def knightfig(): P_knight()
 def skullfig(): skull()
 def rosefig(): new(rose, s=1.0)
-OUT = dict(robber=(robber, 6000), villa=(lambda: villa('#ff00ff'), 1500), building=(lambda: building('#ff00ff'), 2500), hotel=(lambda: hotel('#ff00ff'), 3500), woodpawn=(lambda: woodpawn('#ff00ff'), 1600), wagon=(wagon, 420),
+def meeple():
+    from things import prism
+    p = [(0, 2.0), (.2, 1.95), (.33, 1.8), (.34, 1.62), (.26, 1.44), (.62, 1.26), (.94, 1.06), (.96, .88), (.82, .78), (.46, .8), (.4, .76), (.62, .3), (.72, .06), (.66, 0), (.22, 0), (.14, .06), (0, .34)]; q = smooth_pts([(x, 0, z) for x, z in p], 3); L_ = [(v.x, v.z) for v in q]; prism(L_ + [(-x, z) for x, z in L_[::-1][1:-1]], .5, mat('#ff00ff', .35), r=.07)
+def tentfig():
+    from more import tent; tent()
+def flagfig(): cyl(.05, 1.7, mat('#e8dcc0', .5), (0, 0, .85), seg=12); ball(.09, gold(), (0, 0, 1.74)); surf(lambda u, v: Vector((.04 + u * 1.0, .1 * math.sin(u * 6) * u, 1.62 - v * .62 * (1 - u * .12))), 14, 5, mat('#ff00ff', .5), .03, False); cyl(.3, .08, mat('#8a8478', .8), (0, 0, .04), seg=20)
+def keepfig():
+    from tiles import keep; keep()
+OUT = dict(meeple=(meeple, 900), tent=(tentfig, 700), flag=(flagfig, 700), keep=(keepfig, 1900), robber=(robber, 6000), villa=(lambda: villa('#ff00ff'), 1500), building=(lambda: building('#ff00ff'), 2500), hotel=(lambda: hotel('#ff00ff'), 3500), woodpawn=(lambda: woodpawn('#ff00ff'), 1600), wagon=(wagon, 420),
     land0=(forest, 4500), land1=(quarry, 3500), land2=(pasture, 6000), land3=(field, 5000), land4=(mountains, 2500), land5=(desert, 2500), hut=(lambda: town(False), 900), city=(lambda: town(True), 1500),
     gem0=(lambda: facet(GEM[0], 0), 400), gem1=(lambda: facet(GEM[1], 1), 400), gem2=(lambda: facet(GEM[2], 2), 400), gem3=(lambda: facet(GEM[3], 3), 400), gem4=(lambda: facet(GEM[4], 4), 400), gold=(goldbar, 1800))
 def hx(c): return '#' + ''.join('%02x' % max(0, min(255, round(255 * (12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055)))) for x in c[:3])

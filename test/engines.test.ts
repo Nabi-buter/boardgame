@@ -101,3 +101,27 @@ test('뱀과 사다리: 100을 넘으면 되돌아온다', () => {
   assert.deepEqual(s.last!.path, [98, 99, 100, 99, 98]);
   assert.equal(s.pos[0], 79);
 });
+
+test('엉뚱한 요청을 보내도 멈추지 않고, 거절하면 상태가 그대로다', () => {
+  const junk: unknown[] = [undefined, null, -1, 0, 1, 2, 3, 1.5, NaN, 1e9, '0', '', 'x', '__proto__', [], [0], [9, 9], [null], {}, true, false];
+  for (const g of CATALOG) {
+    const e = ENGINES[g.id], rng = seeded(7), s = e.create(g.min, rng);
+    for (let step = 0; step < 90 && !e.result(s); step++) {
+      const as = e.actors(s), seat = as[Math.floor(rng() * as.length)], good = e.bot(structuredClone(e.view(s, seat)), seat, rng) as Record<string, unknown>;
+      for (let k = 0; k < 25; k++) {
+        const bad = structuredClone(good), keys = Object.keys(bad), key = keys[Math.floor(rng() * keys.length)], j = junk[Math.floor(rng() * junk.length)];
+        if (rng() < 0.2) delete bad[key]; else if (rng() < 0.15) bad.t = ['next', 'pass', 'end', 'done', 'roll', 'play', 'buy', 'constructor'][Math.floor(rng() * 8)]; else bad[key] = j;
+        const copy = structuredClone(s); let err: string | null;
+        try { err = e.act(copy, seat, bad, rng); } catch (x) { throw new Error(`${g.name}: ${JSON.stringify(bad)} → ${(x as Error).stack}`); }
+        if (err) assert.deepEqual(copy, s, `${g.name}: 거절했는데 상태가 바뀜 ${JSON.stringify(bad)}`);
+        else { e.view(copy, seat); e.result(copy); for (const i of e.actors(copy)) e.bot(structuredClone(e.view(copy, i)), i, rng); JSON.stringify(copy, (_, v) => { assert.ok(!Number.isNaN(v), `${g.name}: 숫자가 아닌 값 ${JSON.stringify(bad)}`); return v; }); }
+      }
+      e.act(s, seat, good, rng);
+    }
+  }
+});
+
+test('땡! 과일종: 벌칙으로 낼 카드가 없으면 헛종을 칠 수 없다', () => {
+  const e = ENGINES.bell, s = e.create(2, Math.random); s.down[0] = []; s.up = [[0], []];
+  assert.match(e.act(s, 0, { t: 'bell', tick: s.tick }, Math.random)!, /칠 수 없어요/); assert.equal(s.tick, 0);
+});

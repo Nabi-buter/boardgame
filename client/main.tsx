@@ -4,7 +4,7 @@ import { gameInfo, fits, CATALOG } from '../shared/catalog.ts';
 import { ENGINES } from '../shared/games/index.ts';
 import { send, start } from './net.ts';
 import { sfx } from './sound.ts';
-import { busy, myTurn, omokGhost, openBox, room, say, sel, sevenCard, shelfCount } from './state.ts';
+import { SHELF, busy, myTurn, omokGhost, openBox, room, say, sel, sevenCard, shelfCount, shelfPage } from './state.ts';
 import './style.css';
 import { preload } from './three/assets.ts';
 import { Stage } from './three/stage.ts';
@@ -51,7 +51,8 @@ async function boot() {
   effect(() => {
     const r = room.value;
     const list = r ? CATALOG.filter((x) => fits(x, shelfCount.value)) : CATALOG;
-    stage.setShelf(list, r?.phase === 'select' ? r.suggestions : {});
+    const at = r ? Math.min(shelfPage.value, Math.ceil(list.length / SHELF) - 1) * SHELF : 0;
+    stage.setShelf(list.slice(at, at + SHELF), r?.phase === 'select' ? r.suggestions : {});
   });
   // 인원이 바뀌면 책장도 그 인원으로
   let before = 0;
@@ -67,14 +68,14 @@ async function boot() {
   let roll = '', busyTimer = 0;
   effect(() => {
     const g = room.value?.game;
-    const key = !g ? '' : g.id === 'yacht' ? `${g.session}:${g.view.rollId}` : g.id === 'snakes' ? `${g.session}:${g.view.moveId}` : g.id === 'tour' || g.id === 'mine' ? `${g.session}:${g.view.rollId}` : '';
+    const key = !g ? '' : g.id === 'yacht' ? `${g.session}:${g.view.rollId}` : g.id === 'snakes' ? `${g.session}:${g.view.moveId}` : ['tour', 'mine', 'kaiju', 'climb'].includes(g.id) ? `${g.session}:${g.view.rollId}` : '';
     if (key === roll) return;
     const fresh = key.split(':')[0] !== roll.split(':')[0];
     roll = key;
     if (!key || fresh) return;
     busy.value = true;
     clearTimeout(busyTimer);
-    busyTimer = window.setTimeout(() => { busy.value = false; }, g!.id === 'yacht' || g!.id === 'mine' ? 1050 : g!.id === 'tour' ? 2400 : ENGINES.snakes.botDelay!(g!.view) - 300);
+    busyTimer = window.setTimeout(() => { busy.value = false; }, ['yacht', 'mine', 'kaiju', 'climb'].includes(g!.id) ? 1050 : g!.id === 'tour' ? 2400 : ENGINES.snakes.botDelay!(g!.view) - 300);
   });
   // 차례나 단계가 바뀌면 고르던 것을 비운다
   let step = '';

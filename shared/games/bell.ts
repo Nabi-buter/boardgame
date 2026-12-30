@@ -30,6 +30,7 @@ export const bell: GameEngine<BellState, BellAction, BellView> = {
       if (s.flips >= s.limit && !five(tops(s))) s.over = true;
     } else if (a.t === 'bell') {
       const ok = five(tops(s));
+      if (!ok && !s.down[p].length) return '나눠 줄 카드가 없어서 지금은 칠 수 없어요.';
       if (!ok && a.tick !== s.tick) return '조금 늦었어요!';
       if (ok) {
         const pot = s.up.flatMap((u) => u.splice(0)); s.down[p].unshift(...pot); s.rang = { seat: p, ok, got: pot.length };

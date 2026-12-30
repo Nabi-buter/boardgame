@@ -17,6 +17,7 @@ import { SnakesView } from './views/snakes.ts';
 import { MineTable, PearlTable, RunsTable, VaultTable } from './views/tiles.ts';
 import { findUp } from './views/view.ts';
 import { BellTable, IceTable, LetterTable, MosaicTable, PaperTable, QuestTable, ShapesTable, SpotTable } from './views/party.ts';
+import { CastleTable, ClimbTable, CoupTable, KaijuTable, RealmTable, RuinsTable } from './views/more.ts';
 import type { GameView } from './views/view.ts';
 
 export type Mode = 'home' | 'lobby' | 'select' | 'play';
@@ -26,6 +27,7 @@ export const VIEWS: Record<string, new (s: GameSnapshot, send: (a: unknown) => v
   yacht: YachtView, liar: LiarDiceView, onecard: OneCardTable, snakes: SnakesView, omok: OmokView, connect4: Connect4View, reversi: ReversiView,
   tour: TourTable, runs: RunsTable, west: WestTable, isle: IsleTable, gems: GemsTable, rail: RailTable, herd: HerdTable, vault: VaultTable, pearl: PearlTable, snack: SnackTable, mine: MineTable, fence: FenceTable,
   bell: BellTable, letter: LetterTable, paper: PaperTable, mosaic: MosaicTable, shapes: ShapesTable, spot: SpotTable, ice: IceTable, quest: QuestTable,
+  castle: CastleTable, kaiju: KaijuTable, coup: CoupTable, ruins: RuinsTable, realm: RealmTable, climb: ClimbTable,
 };
 const SHELF_Z = -22, FLOOR = -5.2, SHELF_Y = FLOOR + 0.35 + SHELF_H / 2, TABLE_R = 6.3, FOV = 40;
 const TAN = Math.tan((FOV / 2) * (Math.PI / 180));

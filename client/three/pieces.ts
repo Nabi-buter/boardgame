@@ -56,6 +56,13 @@ export function makeDie(size: number, color = '#fffdf6', pip = INK): THREE.Mesh 
   m.scale.setScalar(size);
   return m;
 }
+/** 눈 대신 그림이 있는 주사위. draw는 256×256 한 면을 그린다 */
+export function makeArtDie(key: string, size: number, draw: (c: CanvasRenderingContext2D, v: number) => void): THREE.Mesh {
+  if (!dieMaps.has(key)) dieMaps.set(key, canvasTexture(768, 512, (c) => FACE_VALUES.forEach((v, i) => { c.save(); c.translate((i % 3) * 256, Math.floor(i / 3) * 256); draw(c, v); c.restore(); })));
+  const m = mesh(dieGeo, new THREE.MeshStandardMaterial({ map: dieMaps.get(key)!, roughness: 0.22 }));
+  m.scale.setScalar(size);
+  return m;
+}
 export function dieQuat(value: number, yaw = 0): THREE.Quaternion {
   const q = new THREE.Quaternion().setFromUnitVectors(NORMALS[FACE_VALUES.indexOf(value)], UP);
   return q.premultiply(new THREE.Quaternion().setFromAxisAngle(UP, yaw));

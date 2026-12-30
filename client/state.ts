@@ -19,6 +19,9 @@ export const myTurn = computed(() => !!game.value && game.value.mySeat !== null 
 export const openBox = signal<string | null>(null);
 /** 책장에 표시할 인원 */
 export const shelfCount = signal(2);
+/** 책장이 여러 장일 때 보고 있는 장 */
+export const shelfPage = signal(0);
+export const SHELF = 25;
 
 // 게임별로 3D와 버튼이 함께 쓰는 값
 export const yachtKeep = signal<boolean[]>([false, false, false, false, false]);

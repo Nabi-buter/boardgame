@@ -280,10 +280,65 @@ def quest():
     [cyl(.42, .07, m_, (x, -3.5 + abs(x) * .3, -1.2), bev=.02) for x, m_ in ((-.35, mat('#f0ead8', .4, coat=.5)), (.42, mat('#1c1a22', .3, coat=.6)))]
     [(cyl(.12, .6, mat('#f4e8d0', .5, sss=.4), (x, y, -.95)), ball(.07, mat('#ffd080', emit=9), (x, y, -.55), (.7, .7, 1.6)), light('POINT', (x, y - .3, -.4), 60, '#ffa04a', .1)) for x, y in ((0, -1.9), (-2.4, -2.0), (2.4, -2.0))]
     light('AREA', (-4, -6, 6), 760, '#ffe8c8', 2, (0, 0, .3)); light('AREA', (3, 5, 6), 800, '#7aa8ff', 3, (0, 0, .5))
+def at(fn, loc, rot=0, k=1.0, tint=None):
+    old = {o.name for o in D.objects}; fn(); bpy.context.view_layer.update(); e = D.objects.new('e', None); bpy.context.collection.objects.link(e)
+    for o in [x for x in D.objects if x.name not in old and x != e]:
+        if o.parent is None: o.parent = e
+        if tint: paint_tint(o, tint)
+    e.location = loc; e.rotation_euler = [math.radians(a) for a in rot] if isinstance(rot, tuple) else (0, 0, math.radians(rot)); e.scale = (k,) * 3; return e
+def castle():
+    import tiles, meshes; sky('kloofendal_48d_partly_cloudy_puresky', .95, 60, '#8ad0f4'); cam((0, -10.4, 4.3), (0, .4, 1.75), 45); plane(160, 90, mat('#2f5a1c', .95, noise=.6), (0, 40, -.35)); at(meshes.OUT['keep'][0], (0, 7.6, 0), 12, 2.3); [ball(1, mat('#3a6a28', .95, noise=2), (x, y, -.5), (w, 2.4, h)) for x, y, w, h in ((-6, 13, 5, 2.4), (5.5, 14, 6, 2.0), (0, 17, 9, 2.8))]
+    for x, y, i, r in ((-2, 2, 13, 180), (0, 2, 16, 0), (2, 2, 13, 270), (-2, 0, 12, 270), (0, 0, 19, 0), (2, 0, 9, 0), (-2, -2, 1, 0), (0, -2, 22, 180), (2, -2, 21, 180), (-2, 4, 4, 180), (0, 4, 4, 180), (2, 4, 4, 180)): at(lambda: tiles.tile(i), (x, y, .004 * (x + 2) + .0013 * (y + 2)), -r, 1.0)
+    box(8.3, 8.3, .3, mat('#5a9a34', .9), (0, 1, -.2), r=.06)
+    M = meshes.OUT['meeple'][0]
+    for x, y, c, k, r in ((-.02, -1.05, '#d8281c', .62, 0), (1.25, -2.15, '#1c5ad8', .56, -14), (-1.3, -2.35, '#f0b01c', .56, 16)): at(M, (x, y, .02), r, k, c)
+    light('SUN', (-6, -5, 9), 3.0, '#fff0d0', 4)
+def kaiju():
+    import more; sky(color='#e8603a', strength=.55); cam((0, -10.4, 1.7), (0, 0, 1.5), 45); back(rays('#ffb83a', '#e8482a', 14, 1.05, 0, -.6), 16, 44); plane(40, 26, mat('#4a4658', .8, noise=3), (0, 6, -1.55)); Q = random.Random(9)
+    for i in range(20): x = -5.6 + (i % 10) * 1.25; y = 4.4 + (i // 10) * 2.2; more_h = Q.uniform(1.6, 3.6); at(lambda: more.bld(1.0, .9, more_h, Q.choice(['#5a6a9a', '#7a5a8a', '#4a5a7a', '#8a6a7a']), n=4), (x, y, -1.55), Q.uniform(-8, 8))
+    put('k_lizard', (-1.3, -.1, -1.5), (0, 0, 20), 1.82); put('k_ape', (1.45, .35, -1.5), (0, 0, -18), 1.72); put('k_squid', (-2.7, 2.7, -.9), (0, 0, 16), 1.35); put('k_robot', (2.9, 2.9, -1.0), (0, 0, -14), 1.45); put('k_bunny', (.1, 1.9, -.6), (0, 0, 0), 1.3)
+    put('k_tank', (-1.0, -3.0, -1.5), (0, 0, 12), .52); put('k_tank', (1.5, -2.8, -1.5), (0, 0, 164), .5); put('k_jet', (2.35, -1.2, 2.05), (0, 0, 20), .55); put('k_jet', (-2.35, -1, 2.3), (0, 0, -30), .5); [ball(Q.uniform(.12, .3), mat('#e8c8b0', .95, sss=.3), (Q.uniform(-3, 3), Q.uniform(-1.6, .6), Q.uniform(-1.6, -1.3))) for _ in range(46)]
+    light('AREA', (-4, -6, 5), 700, '#ffe0b0', 2, (0, 0, .4)); light('AREA', (4, 3, 5), 900, '#ff7a3a', 3, (0, 0, .8)); light('AREA', (5, -4, 1), 200, '#8ab0ff', 3)
+def coup():
+    sky(color='#3a1c4a', strength=.5); cam((0, -10.2, 1.9), (0, 0, 1.5), 45); plane(30, 18, mat('#5a1c3a', .85, noise=2), (0, 5, 3), (90, 0, 0)); [(cyl(.3, 9, mat('#d8c090', .5, coat=.4), (x, 4.2, 3), bev=.02), cyl(.42, .3, GO(), (x, 4.2, -1.0))) for x in (-3.1, 3.1)]
+    for s in (-1, 1): surf_ = [cyl(.16, 6, mat('#a81c34', .8, sheen=.8), (s * (1.75 + k * .2), 3.9 - (k % 2) * .12, 2.6), bev=.02) for k in range(7)]
+    put('p_duke', (0, .5, -1.0), (0, 0, 0), 1.35); put('p_lady', (1.65, -.05, -1.2), (0, 0, -16), 1.18); put('p_hitman', (-1.65, -.05, -1.2), (0, 0, 16), 1.18); put('p_captain', (-2.7, 1.8, -.9), (0, 0, 24), 1.02); put('p_envoy', (2.7, 1.8, -.9), (0, 0, -24), 1.02)
+    cyl(3.7, .3, mat(tex='dark_wood', scale=.5, tint='#a8683a'), (0, -2.0, -1.45), bev=.06); m = mat('#7a1c34', .8, sheen=.6); cyl(3.2, .02, m, (0, -2.0, -1.29), bev=0); [coin((R.uniform(-1.1, 1.1), R.uniform(-3.4, -2.3), -1.24 + .05 * (k % 4)), (R.uniform(-9, 9), R.uniform(-9, 9), 0), .2) for k in range(30)]
+    from people import clay, surf; w = mat('#fff6e8', .3, coat=.8); g = GO(); q = surf(lambda u, v: Vector((math.sin((u - .5) * 2.7) * .62, -math.cos((u - .5) * 2.7) * .3, .3 * math.cos((v - .5) * 3.1) * (1 if v < .5 else .8) * (1.15 - abs(u - .5) * .3) * (1 if v < .5 else -1) * (1 - math.exp(-((abs(u - .5) - .25) / .1) ** 2) * .3))), 40, 12, w, .04, False); q.location = (0, -3.1, -.85); q.rotation_euler = (-.35, 0, .1); [ball(.13, mat('#1c0c14', .8), (x, -3.4, -.8), (1.35, .4, .75)) for x in (-.23, .23)]; ball(.07, mat('#d81c34', .05, coat=1), (0, -3.42, -.62))
+    light('AREA', (-4, -6, 6), 720, '#ffe4c0', 2, (0, 0, .3)); light('AREA', (3, 3.4, 6), 500, '#c07aff', 3, (0, 0, .5)); light('POINT', (0, -3.0, .4), 60, '#ffb060', .2)
+def ruins():
+    sky(color='#1c3a3a', strength=.45); cam((0, -11.6, 2.4), (0, 0, 2.05), 45); st = mat('#7a7058', .9, noise=4); dk = mat('#4a4636', .95, noise=4); plane(30, 24, mat('#5a5240', .95, noise=3), (0, 4, -1.5)); Q = random.Random(2); plane(30, 18, mat('#141c1c', .95), (0, 9, 3), (90, 0, 0))
+    for s in (-1, 1):
+        for k in range(9): box(1.5, 1.6, .7, (st, dk)[k % 2], (s * (2.85 + Q.uniform(-.08, .08)), 1.2 + Q.uniform(-.1, .1), -1.2 + k * .72), (0, 0, Q.uniform(-3, 3)), .07)
+    for k in range(5): box(1.55, 1.6, .7, (st, dk)[k % 2], (-3 + k * 1.5, 1.2, 4.6), r=.07)
+    [box(5.2 - k * .5, .9, .3, st, (0, 5.6 + k * .7, -1.35 + k * .3), r=.04) for k in range(5)]; put('r_mask', (0, 5.6, .0), (0, 0, 0), 1.75); light('POINT', (0, 4.2, 1.9), 420, '#ffcf6a', .4); ball(1.9, mat('#ffe08a', emit=1.6), (0, 9, 1.8), (1, .2, 1))
+    put('r_idol', (-1.55, -.9, -1.45), (0, 0, 16), .95); put('r_snake', (1.6, -.7, -1.45), (0, 0, -14), 1.12); put('r_mummy', (2.0, 2.4, -1.0), (0, 0, -18), 1.2); put('r_spider', (-1.9, .3, 1.9), (0, 0, 0), .55); tube([(-1.9, .55, 2.6), (-1.9, .55, 5)], .012, mat('#e8e8e8')); put('r_cup', (-.15, -2.1, -1.45), (0, 0, 0), .72)
+    for i in range(64): x, y = Q.gauss(0, 1.15), Q.uniform(-3.5, -.9); put(f'gem{i % 5}', (x, y, -1.5 + max(0, .3 - abs(x) * .2) * Q.random()), (Q.uniform(-60, 60), Q.uniform(-60, 60), Q.uniform(0, 360)), Q.uniform(.14, .22)) if i < 40 else coin((x, y, -1.44), (Q.uniform(-20, 20), Q.uniform(-20, 20), 0), .16)
+    for s in (-1, 1): cyl(.07, .9, mat('#5a3418', .8), (s * 2.0, .2, .9), (0, s * 14, 0)); [ball(.16 - k * .04, mat(c, emit=e), (s * 2.1, .15, 1.45 + k * .13), (.8, .8, 1.5)) for k, (c, e) in enumerate((('#ff5a10', 4), ('#ffa02a', 6), ('#ffe08a', 8)))]; light('POINT', (s * 1.9, -.4, 1.6), 150, '#ff9a4a', .2)
+    light('AREA', (-3, -7, 5), 420, '#ffe8c0', 3, (0, 0, -.3))
+def realm():
+    import tiles, meshes; sky('kloofendal_48d_partly_cloudy_puresky', .95, 60, '#8ad0f4'); cam((0, -9.6, 6.4), (0, .7, .75), 45); plane(80, 80, mat('#3a9ad0', .15, coat=1, noise=1), (0, 20, -.4)); G_ = [[1, 1, 0, 0], [2, 1, 0, 3], [2, 2, 3, 3], [5, 4, 3, 1]]; box(8.3, 8.3, .35, mat('#a8703a', .8), (0, 1, -.22), r=.08)
+    for j, row in enumerate(G_):
+        for i, k in enumerate(row):
+            if (i, j) in ((1, 1), (2, 1), (1, 2), (2, 2)) and 0: continue
+            at(lambda: tiles.land(k), (-3 + i * 2, 4 - j * 2, .003 * i + .001 * j), 0, 1.0)
+    cyl(1.4, .12, mat('#c8b48a', .9, noise=6), (0, .9, .03)); at(meshes.OUT['keep'][0], (0, .9, .06), 12, 1.15); put('p_king', (-1.45, -2.3, .02), (0, 0, 14), .78); put('p_queen', (1.5, -2.3, .02), (0, 0, -14), .76); put('crown', (0, -2.7, .0), (0, 0, 8), .55)
+    light('SUN', (-6, -5, 9), 3.0, '#fff0d0', 4)
+def climb():
+    import meshes; sky('kloofendal_48d_partly_cloudy_puresky', 1.0, 40, '#4aa8ee'); cam((0, -11.8, 1.9), (0, 0, 2.25), 45); from people import surf; r, w = mat('#3a4a6a', .9, noise=3), mat('#e8f0fa', .6); back(rays('#8ad4fa', '#3a94e4', 12, 1.0, 0, .2), 34, 90)
+    def mt(x, y, h, b, z=-2.4):
+        def f(u, v): a = u * TAU_; q = 1 + .24 * math.sin(a * 5 + x) * v ** .6 + .11 * math.sin(a * 12 + y) * v + .05 * math.sin(a * 23) * v; t = h * (1 - v ** .8) + .12 * math.sin(v * 26 + a * 3) * v * (1 - v); return Vector((x + math.sin(a) * b * v * q, y - math.cos(a) * b * v * q, z + t))
+        surf(f, 90, 40, r, 0, True, 0)
+        def g(u, v): p = f(u, v * (.42 + .1 * math.sin(u * TAU_ * 7) + .05 * math.sin(u * TAU_ * 17))); return Vector((x + (p.x - x) * 1.035, y + (p.y - y) * 1.035, p.z + .05))
+        surf(g, 90, 20, w, 0, True, 1)
+    TAU_ = math.tau; mt(0, 4, 5.9, 3.6); mt(-3.9, 7, 5.0, 3.2); mt(4.1, 8, 5.2, 3.3); plane(60, 30, mat('#f4faff', .6), (0, 6, -2.35)); at(meshes.OUT['flag'][0], (0, 3.75, 3.35), 0, .75, '#e4281c')
+    at(meshes.OUT['tent'][0], (-1.75, -1.2, -2.1), 18, .95, '#f07a1c'); at(meshes.OUT['tent'][0], (1.95, -.9, -2.1), -24, .8, '#1c6ae0'); [ball(random.Random(k).uniform(.3, .7), w, (-3.4 + k * .52, -1.4 + math.sin(k * 2) * .5, -2.5), (1.4, 1, .6)) for k in range(14)]
+    die(.86, (-.55, -2.6, -1.5), (12, 18, 24)); die(.8, (.6, -2.8, -1.55), (-8, 30, -30), mat('#e4281c', .2, coat=1), mat('#ffffff', .3)); die(.62, (.1, -2.2, -.55), (30, 20, 50)); [cyl(.03, 1.0, mat('#8a5a30', .7), (x, y, -1.75), (0, t, 0)) for x, y, t in ((-.7, -1.0, 8), (.8, -1.0, -8))]
+    light('SUN', (-8, -4, 5), 2.6, '#fff0d8', 3)
 
 if __name__ == '__main__':
     out, w, spp, *ids = sys.argv[1:]; os.makedirs(out, exist_ok=True)
-    for i in ids or 'yacht liar onecard snakes omok connect4 reversi tour runs west isle gems rail herd vault pearl snack mine fence bell letter paper mosaic shapes spot ice quest'.split():
+    for i in ids or 'yacht liar onecard snakes omok connect4 reversi tour runs west isle gems rail herd vault pearl snack mine fence bell letter paper mosaic shapes spot ice quest castle kaiju coup ruins realm climb'.split():
         s = reset(); R.seed(4)
         _die = globals().get('_die', {}); import kit; kit._die.clear()
         try: globals()[i]()

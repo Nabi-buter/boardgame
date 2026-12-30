@@ -160,7 +160,8 @@ export class Hub {
       case 'phase': {
         if (msg.phase !== 'lobby' && msg.phase !== 'select') return;
         if (msg.phase === 'select' && room.phase === 'lobby' && this.players(room).length < 2) return '2명부터 시작할 수 있어요. 친구를 부르거나 AI를 추가해 주세요.';
-        this.endGame(room);
+        // 고르는 중에 들어와 구경하던 사람도 대기실로 돌아가면 함께 앉는다
+        if (room.game || msg.phase === 'lobby') this.endGame(room);
         room.phase = msg.phase;
         return this.sync(room);
       }
@@ -264,7 +265,6 @@ export class Hub {
     this.sync(room);
   }
   private endGame(room: Room) {
-    if (!room.game) return;
     clearTimeout(room.timer);
     room.game = null;
     // 구경하던 사람이 다음 판부터 참가. 자리가 없으면 AI가 비켜 준다
@@ -300,15 +300,19 @@ export class Hub {
     const g = room.game;
     if (!g) return;
     const isAuto = (seat: number) => g.seats[seat].bot || !room.members.find((m) => m.id === g.seats[seat].id)?.online;
-    const autos = g.engine.actors(g.state).filter(isAuto), seat = g.engine.botSeat && autos.length ? g.engine.botSeat(g.state, autos, this.rng) : autos[0];
+    // 동시에 고르는 게임에서는 자리를 비운 사람보다 AI가 먼저 둔다
+    const all = g.engine.actors(g.state).filter(isAuto), bots = all.filter((i) => g.seats[i].bot), autos = bots.length ? bots : all, seat = g.engine.botSeat && autos.length ? g.engine.botSeat(g.state, autos, this.rng) : autos[0];
     if (seat === undefined) return;
     const view = g.engine.view(g.state, seat);
     const wait = Math.max(g.engine.botDelay?.(view) ?? 1000, g.seats[seat].bot ? 0 : AWAY_TURN);
     room.timer = this.later(() => {
       if (room.game !== g) return;
-      const err = g.engine.act(g.state, seat, g.engine.bot(g.engine.view(g.state, seat), seat, this.rng), this.rng);
-      if (err) { console.error(`AI가 둘 수 없는 수를 골랐습니다 (${g.id}): ${err}`); return; }
-      this.sync(room);
+      let err: string | null;
+      try { err = g.engine.act(g.state, seat, g.engine.bot(g.engine.view(g.state, seat), seat, this.rng), this.rng); } catch (e) { err = String(e); }
+      if (!err) return this.sync(room);
+      // 한 번 어긋났다고 판이 멈추지 않게 잠시 뒤 다시 고른다
+      console.error(`AI가 둘 수 없는 수를 골랐습니다 (${g.id}): ${err}`);
+      this.schedule(room);
     }, wait);
   }
 

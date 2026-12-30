@@ -6,7 +6,7 @@ import type { GameInfo } from '../../shared/catalog.ts';
 import type { Member, Phase } from '../../shared/protocol.ts';
 import { DEMO, P2P, savedName, saveName, send } from '../net.ts';
 import { isMuted, setMuted } from '../sound.ts';
-import { chat, connected, finding, game, isHost, me, myId, openBox, room, rooms, say, shelfCount, toast } from '../state.ts';
+import { chat, connected, finding, game, isHost, me, myId, openBox, room, rooms, say, SHELF, shelfCount, shelfPage, toast } from '../state.ts';
 import { PLAYER_COLORS, seatColor } from '../three/util.ts';
 import { Actions, SidePanel, seatNote } from './play.tsx';
 import { isNarrow, theStage, useInset } from './stage-link.ts';
@@ -182,13 +182,14 @@ function Lobby() {
 // ── 2단계: 책장 ──────────────────────────────────
 function Select() {
   const r = room.value!, top = useInset<HTMLDivElement>('top'), side = useInset<HTMLElement>('right', 'bottom');
-  const n = Math.max(2, r.members.filter((m) => !m.spectator).length), c = shelfCount.value;
+  const n = Math.max(2, r.members.filter((m) => !m.spectator).length), c = shelfCount.value, pages = Math.ceil(CATALOG.filter((g) => fits(g, c)).length / SHELF);
   const recs = Object.entries(r.suggestions).sort((a, b) => b[1].length - a[1].length);
   const name = (id: string) => r.members.find((m) => m.id === id)?.name ?? '';
   return (
     <>
       <div class="counts" ref={top}>
-        <Seg label="몇 명이서 할까요" value={c} onChange={(v) => { shelfCount.value = v; }} options={Array.from({ length: n - 1 }, (_, i) => n - i).map((k) => [k, k === n ? `${k}명 모두` : `${k}명`])} />
+        <Seg label="몇 명이서 할까요" value={c} onChange={(v) => { shelfCount.value = v; shelfPage.value = 0; }} options={Array.from({ length: n - 1 }, (_, i) => n - i).map((k) => [k, k === n ? `${k}명 모두` : `${k}명`])} />
+        {pages > 1 && <Seg label="책장 넘기기" value={Math.min(shelfPage.value, pages - 1)} onChange={(v) => { shelfPage.value = v; }} options={Array.from({ length: pages }, (_, i) => [i, `책장 ${i + 1}`])} />}
       </div>
       <aside class="panel slim" ref={side}>
         <h2>{c === n ? `${n}명이 함께하는 게임` : `${c}명만 앉는 게임`} <span>{CATALOG.filter((g) => fits(g, c)).length}</span></h2>

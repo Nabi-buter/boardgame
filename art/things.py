@@ -331,6 +331,8 @@ THINGS = {k: v for k, v in dict(mushroom=mushroom, dew=drop, herb=herb, flower=f
 from people import PEOPLE
 from gear import PROPS
 THINGS.update(PROPS)
+from more import MORE
+THINGS.update(MORE)
 THINGS.update({'p_' + k: v for k, v in PEOPLE.items()})
 if __name__ == '__main__':
     out, px, spp, *ids = sys.argv[1:]; os.makedirs(out, exist_ok=True)

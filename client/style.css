@@ -43,7 +43,7 @@ input:focus { border-color: var(--blue); outline: 0; } input.code { font: 30px v
 .panel.slim { bottom: auto; width: 270px; max-height: calc(100% - 90px); }
 .invite { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; } .invite span { font-size: 14px; font-weight: 700; } .invite strong { font: 38px/1 var(--show); letter-spacing: .04em; white-space: nowrap; grid-row: 2; } .invite .btn { grid-row: 1/3; grid-column: 2; padding-inline: 12px; }
 .members { flex: 1; overflow-y: auto; min-height: 60px; } .members li { display: flex; align-items: center; gap: 9px; min-height: 48px; border-bottom: 1px solid var(--line); } .members small { color: var(--dim); font-size: 14px; flex: 1; } .members .link { font-size: 14px; }
-.counts { position: absolute; top: calc(68px + var(--sat)); left: 14px; right: 298px; display: flex; justify-content: center; pointer-events: none !important; } .counts .seg { pointer-events: auto; background: var(--paper); max-width: 100%; overflow-x: auto; }
+.counts { position: absolute; top: calc(68px + var(--sat)); left: 14px; right: 298px; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; pointer-events: none !important; } .counts .seg { pointer-events: auto; background: var(--paper); max-width: 100%; overflow-x: auto; }
 .recs { display: grid; gap: 6px; } .recs button { width: 100%; text-align: left; background: var(--yel); border-radius: 12px; padding: 9px 13px; display: grid; } .recs b { font: 18px var(--show); } .recs small { font-size: 14px; }
 
 /* 꺼낸 상자 설명. 뒤쪽 패널은 자리만 지키고 숨는다 */

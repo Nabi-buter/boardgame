@@ -84,7 +84,7 @@ export class Shelf {
     const back = this.out && this.boxes.get(this.out);
     if (back) { back.visible = this.shown.includes(this.out!); back.position.copy(slot(Math.max(0, this.shown.indexOf(this.out!)))).z += 1.6; moveTo(back, slot(Math.max(0, this.shown.indexOf(this.out!))), 350, { scale: 1 }); }
     this.out = id;
-    if (id) this.boxes.get(id)!.visible = false;
+    const now = id && this.boxes.get(id); if (now) now.visible = false; // 다른 장에 꽂힌 상자를 추천 목록에서 열 수도 있다
     this.placeBadges();
   }
   setHover(id: string | null) {

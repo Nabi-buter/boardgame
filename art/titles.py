@@ -17,6 +17,9 @@ T = {
  'paper': (['블록', '영토'], '블록 영토', '#ffffff', '#ffe27a', '#1a2a6a', '#e0281c'), 'mosaic': (['궁전의', '타일'], '궁전의 타일', '#ffffff', '#ffe8b8', '#16336a', '#e89a2a'),
  'shapes': (['도형', '파티'], '도형 파티', '#fff27a', '#ff9a3a', '#1c1040', '#5ad8ff'), 'spot': (['번쩍', '찾기'], '번쩍 찾기', '#ffffff', '#ffe27a', '#a81c14', '#ffffff'),
  'ice': (['펭귄', '빙판'], '펭귄 빙판', '#ffffff', '#bfeaff', '#0c3a78', '#ff9a1c'), 'quest': (['원탁의', '원정'], '원탁의 원정', '#fff2c0', '#f0b04a', '#101c3a', '#a81c2c'),
+ 'castle': (['성벽과', '길'], '성벽과 길', '#ffffff', '#ffe8a0', '#1a4a1c', '#c8482c'), 'kaiju': (['괴수', '대격돌'], '괴수 대격돌', '#fff27a', '#ff9a1c', '#3a0c1c', '#e4281c'),
+ 'coup': (['가면', '궁정'], '가면 궁정', '#fff4d0', '#e8b84a', '#2a0a24', '#a81c34'), 'ruins': (['황금', '유적'], '황금 유적', '#fff2a0', '#f0a01c', '#1c2414', '#1a7a5a'),
+ 'realm': (['작은', '왕국'], '작은 왕국', '#ffffff', '#ffe27a', '#1c3a7a', '#e8a01c'), 'climb': (['정상을', '향해'], '정상을 향해', '#ffffff', '#d0ecff', '#123a72', '#e4281c'),
 }
 def face(a, b, h):
     m = mat(a, .25, coat=.8); n, l = m.node_tree.nodes, m.node_tree.links; c = n.new('ShaderNodeTexCoord'); s = n.new('ShaderNodeSeparateXYZ'); r = n.new('ShaderNodeMapRange'); x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'

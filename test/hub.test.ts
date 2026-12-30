@@ -122,3 +122,30 @@ test('방장이 새로고침해도 방과 게임이 이어진다', () => {
   assert.equal(b2.room!.game!.view.last, 7);
   next.close();
 });
+
+test('고르는 중에 들어온 친구는 대기실로 돌아가면 함께 앉는다', () => {
+  const hub = new Hub(Math.random, 0.01), a = player(hub, '방장'), b = player(hub, '친구');
+  a.say({ t: 'create', title: '', isPublic: false });
+  a.say({ t: 'addBot' });
+  a.say({ t: 'phase', phase: 'select' });
+  b.say({ t: 'join', code: a.room!.code });
+  assert.equal(b.room!.members.find((m) => m.id === b.id)!.spectator, true);
+  a.say({ t: 'phase', phase: 'lobby' });
+  assert.equal(a.room!.phase, 'lobby');
+  assert.equal(b.room!.members.find((m) => m.id === b.id)!.spectator, false);
+  hub.close();
+});
+
+test('동시에 고르는 게임에서 자리를 비운 사람이 AI를 막지 않는다', async () => {
+  const hub = new Hub(Math.random, 0.02), a = player(hub, '방장'), b = player(hub, '친구');
+  a.say({ t: 'create', title: '', isPublic: false });
+  b.say({ t: 'join', code: a.room!.code });
+  a.say({ t: 'addBot' }); a.say({ t: 'addBot' });
+  a.say({ t: 'phase', phase: 'select' });
+  a.say({ t: 'start', game: 'ruins', players: a.room!.members.map((m) => m.id) });
+  hub.disconnect(b.conn);
+  await wait(150);
+  const g = a.room!.game!, left = g.actors.map((i) => g.seats[i]);
+  assert.ok(!left.some((s) => s.bot));
+  hub.close();
+});
