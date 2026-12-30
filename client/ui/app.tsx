@@ -23,7 +23,7 @@ export function App() {
       {openBox.value && <BoxPanel key={openBox.value} g={gameInfo(openBox.value)!} />}
       {r && chatOpen.value && <Chat />}
       {toast.value && <div class="toast" role="status" key={toast.value.id}>{toast.value.text}</div>}
-      {finding.value && !toast.value && <div class="toast" role="status">방을 찾고 있어요. 30초쯤 걸릴 수 있어요…</div>}
+      {finding.value && !toast.value && <div class="toast" role="status">{finding.value}</div>}
       {!connected.value && <div class="toast" role="status">{P2P ? '방에 다시 연결하고 있어요…' : '서버에 연결하고 있어요…'}</div>}
     </>
   );
@@ -109,7 +109,10 @@ function Seg<T>({ value, options, onChange, label }: { value: T; options: [T, st
 const Dot = ({ c }: { c: number | string }) => <i class="dot" style={{ background: typeof c === 'string' ? c : PLAYER_COLORS[c] }} />;
 function copyInvite() {
   const code = room.value!.code, text = DEMO ? code : `${location.origin}${location.pathname}#${code}`;
-  navigator.clipboard?.writeText(text).then(() => say(DEMO ? '코드를 복사했어요.' : '초대 링크를 복사했어요. 친구에게 보내 주세요.'), () => say(`방 코드: ${code}`));
+  // 휴대폰·아이패드에서는 이 화면을 떠나지 않고 바로 보낼 수 있는 공유 창을 연다. 방장이 다른 앱으로 넘어가면 방이 멈추기 때문이다
+  if (!DEMO && matchMedia('(pointer: coarse)').matches && navigator.share) { navigator.share({ title: '보드게임방', text: `보드게임방 초대! 방 코드 ${code}`, url: text }).catch((e) => { if (e.name !== 'AbortError') copy(); }); return; }
+  copy();
+  function copy() { navigator.clipboard?.writeText(text).then(() => say(DEMO ? '코드를 복사했어요.' : '초대 링크를 복사했어요. 친구에게 보내 주세요.'), () => say(`방 코드: ${code}`)); }
 }
 const unread = signal(0);
 let seen = 0;
@@ -166,8 +169,8 @@ function Lobby() {
   const r = room.value!, ref = useInset<HTMLElement>('right', 'bottom'), n = r.members.length;
   return (
     <aside class="panel" ref={ref}>
-      <div class="invite"><span>방 코드</span><strong>{r.code}</strong><button class="btn white" onClick={copyInvite}>{DEMO ? '코드 복사' : '초대 링크 복사'}</button></div>
-      {P2P && isHost.value && <p class="fine">이 화면이 방을 열어 두고 있어요. 게임하는 동안 이 창을 닫거나 다른 앱으로 넘어가지 마세요.</p>}
+      <div class="invite"><span>방 코드</span><strong>{r.code}</strong><button class="btn white" onClick={copyInvite}>{DEMO ? '코드 복사' : '친구 초대하기'}</button></div>
+      {P2P && isHost.value && <p class="fine">이 화면이 방을 열어 두고 있어요. 다른 앱으로 넘어가면 방이 멈추고, 돌아오면 이어져요. 친구에게 코드를 보낸 뒤 꼭 돌아와 주세요.</p>}
       {isHost.value ? <Seg label="방 공개 여부" value={r.isPublic} onChange={(v) => send({ t: 'setPublic', isPublic: v })} options={[[false, '비공개'], [true, '공개']]} /> : <p class="fine">{r.isPublic ? '공개 방' : '비공개 방'}이에요.</p>}
       <h2>모인 사람 <span>{n}/8</span></h2>
       <ul class="members">{r.members.map((m) => <MemberRow key={m.id} m={m} />)}</ul>

@@ -13,7 +13,7 @@ const BOT_NAMES = ['보리', '두부', '감자', '모카', '콩떡', '단추', '
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_SPECTATORS = 12;
 /** 연결이 끊긴 사람의 자리를 비워 두는 시간 */
-const GRACE = 60_000;
+const GRACE = 150_000;
 /** 끊긴 사람 차례에 AI가 대신 두기까지 */
 const AWAY_TURN = 12_000;
 

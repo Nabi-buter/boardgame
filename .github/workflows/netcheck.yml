@@ -3,18 +3,20 @@ name: 온라인 점검
 on:
   workflow_dispatch:
   push:
-    paths: ['test/net/**', '.github/workflows/netcheck.yml']
+    paths: ['test/net/**', '.github/workflows/netcheck.yml', 'client/p2p.ts', 'client/relay.ts', 'client/mqtt.ts']
 permissions: { contents: read }
 jobs:
   meet:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy: { fail-fast: false, matrix: { role: [host, guest] } }
+    strategy: { fail-fast: false, matrix: { role: [host, guest], direct: [on, off] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      # 배포되기 전의 코드로 시험하도록 이 컴퓨터에서 직접 연다
+      - run: npm ci >/dev/null && npm run build:pages >/dev/null && mkdir -p /tmp/w && cp -r dist-pages /tmp/w/boardgame && (cd /tmp/w && nohup python3 -m http.server 8080 >/dev/null 2>&1 &)
       - run: mkdir /tmp/n && cp test/net/live.cjs /tmp/n && cd /tmp/n && npm init -y >/dev/null && npm i playwright >/dev/null && npx playwright install --with-deps --only-shell chromium >/dev/null
       - if: matrix.role == 'host'
         run: node --experimental-strip-types test/net/brokers.ts
-      - run: cd /tmp/n && C=$(echo ABCDEFGHJKLMNPQRSTUVWXYZ23456789 | cut -c$((GITHUB_RUN_NUMBER % 32 + 1))) && node live.cjs ${{ matrix.role }} $C$C$C$C$C
+      - run: cd /tmp/n && C=$(echo ABCDEFGHJKLMNPQRSTUVWXYZ23456789 | cut -c$(((GITHUB_RUN_NUMBER * 2 + ${{ matrix.direct == 'on' && 1 || 0 }}) % 32 + 1))) && NO_RTC=${{ matrix.direct == 'off' && 1 || '' }} node live.cjs ${{ matrix.role }} $C$C$C$C$C http://localhost:8080/boardgame/

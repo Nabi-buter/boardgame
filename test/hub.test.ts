@@ -72,7 +72,7 @@ test('비공개 방은 목록에 없고, 끊겼다 돌아오면 자리가 남아
   b.connect();
   assert.equal(b.room!.members[1].online, true);
   hub.disconnect(a.conn);
-  await wait(700);
+  await wait(1700);
   assert.equal(b.room!.hostId, b.id, '방장이 넘어온다');
   b.say({ t: 'leave' });
   assert.equal(hub.rooms.size, 0);
