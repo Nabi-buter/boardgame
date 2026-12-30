@@ -97,6 +97,8 @@ export abstract class TableView<S = any> extends GameView {
       (l.halo.material as THREE.MeshBasicMaterial).color.set(p.lit); l.halo.visible = true;
     } else if (l.halo) l.halo.visible = false;
     const face = l.o.userData.face as THREE.MeshStandardMaterial | undefined;
+    // 손에 든 카드는 빛을 정면으로 받아 글자가 뿌옇게 떠 보여서 광택을 없앤다
+    if (face && p.rot && p.rot[0] > -1 && p.rot[0] < 0) { face.roughness = 1; face.envMapIntensity = 0.3; }
     if (face) face.color.set(p.dim ? '#7f8698' : p.rot && p.rot[0] > -1 && p.rot[0] < 0 ? '#c2c2c6' : '#ffffff');
   }
   override tap(hit: THREE.Intersection) {
