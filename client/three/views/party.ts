@@ -1,11 +1,11 @@
-/** 땡! 과일종, 공주의 편지, 색종이 영토, 유리 정원, 도형 파티, 번쩍 찾기, 펭귄 빙판, 숲속 원정대 */
+/** 땡! 과일종, 공주의 편지, 블록 영토, 궁전의 타일, 도형 파티, 번쩍 찾기, 펭귄 빙판, 원탁의 원정 */
 import * as THREE from 'three';
 import type { GameSnapshot } from '../../../shared/protocol.ts';
 import { countOf, fruitOf } from '../../../shared/games/bell.ts';
 import type { BellView } from '../../../shared/games/bell.ts';
 import { CELLS, slides } from '../../../shared/games/ice.ts';
 import type { IceState } from '../../../shared/games/ice.ts';
-import { COURT, aims, mustSeal, targets } from '../../../shared/games/letter.ts';
+import { COURT, aims, mustCountess, targets } from '../../../shared/games/letter.ts';
 import type { LetterView } from '../../../shared/games/letter.ts';
 import { FLOOR, rowError, wallColor } from '../../../shared/games/mosaic.ts';
 import type { MosaicView } from '../../../shared/games/mosaic.ts';
@@ -29,7 +29,7 @@ type Snap = GameSnapshot; type Send = (a: unknown) => void;
 const cloth = (r: number, color: string) => [mesh(new THREE.CylinderGeometry(r, r, 0.04, 90), surface('velvet', { color, repeat: 3, rough: 0.95 }), 0, 0.02, 0), mesh(new THREE.TorusGeometry(r, 0.035, 10, 100).rotateX(Math.PI / 2), GOLD(), 0, 0.04, 0)];
 
 // ── 땡! 과일종 ──────────────────────────────────
-export const FRUIT_ICON = ['strawberry', 'banana', 'plum', 'kiwi'];
+export const FRUIT_ICON = ['strawberry', 'banana', 'plum', 'lime'];
 const FRUIT_TONE = ['#ffd8d8', '#fff2b8', '#ead8ff', '#dff5c0'];
 const LAY = [[], [[0, 0, 150]], [[-38, -58, 92], [38, 58, 92]], [[-42, -72, 82], [0, 0, 82], [42, 72, 82]], [[-42, -58, 80], [42, -58, 80], [-42, 58, 80], [42, 58, 80]], [[-44, -74, 74], [44, -74, 74], [0, 0, 74], [-44, 74, 74], [44, 74, 74]]];
 const fruitFace = (c: number) => { const f = fruitOf(c), n = countOf(c); return cardTex(`fruit:${f}:${n}`, 0.92, 1.29, (x, W, H) => { sheet(x, W, H, '#ffffff', FRUIT_TONE[f]); for (const [a, b, s] of LAY[n]) icon(x, FRUIT_ICON[f], W / 2 + a, H / 2 + b, s); }); };
@@ -66,12 +66,12 @@ export class LetterTable extends TableView<LetterView> {
       v.played[i].forEach((c, k, all) => out.push({ id: `${v.round}-${i}-${k}`, look: `${c}`, make: () => flat(courtFace(c), back), pos: mine ? [-1.6 + k * 0.42, 0.05 + k * 0.012, 2.15] : this.near(i, r, 0.45 + k * Math.min(0.32, 1.2 / all.length), 0.05 + k * 0.012), rot: [LIE, 0, 0], scale: mine ? 0.78 : 0.66, from: this.near(i, 4.4, 0, 0.8) }));
       if (mine && can) out.push({ id: 'self', look: 's', make: plaque('', 1.3, 0.5, (c, W, H) => { c.fillStyle = '#ffcf2e'; c.fillRect(0, 0, W, H); label(c, '나에게 쓰기', W / 2, H / 2 + 2, 32); }), pos: [2.6, 0.06, 2.2], rot: [LIE, 0, 0], lit: s?.target === i && LIT, tap: () => { sel.value = { ...s, target: i }; } });
     });
-    if (v.phase === 'play') v.hand.forEach((c, i, all) => { const ok = this.my && c !== 8 && !(mustSeal(v.hand) && c !== 7), on = s?.card === c; out.push({ id: `h${c}-${v.hand.slice(0, i).filter((x) => x === c).length}`, look: 'h', make: () => flat(courtFace(c), back), ...this.fan(i, all.length, on, 6, 1.35), scale: 1.25, from: [0, 0.6, 0], dim: this.my && !ok, lit: on && LIT, tap: ok ? () => { sel.value = on ? null : { card: c }; } : undefined }); });
+    if (v.phase === 'play') v.hand.forEach((c, i, all) => { const ok = this.my && c !== 8 && !(mustCountess(v.hand) && c !== 7), on = s?.card === c; out.push({ id: `h${c}-${v.hand.slice(0, i).filter((x) => x === c).length}`, look: 'h', make: () => flat(courtFace(c), back), ...this.fan(i, all.length, on, 6, 1.35), scale: 1.25, from: [0, 0.6, 0], dim: this.my && !ok, lit: on && LIT, tap: ok ? () => { sel.value = on ? null : { card: c }; } : undefined }); });
     return out;
   }
 }
 
-// ── 색종이 영토 ─────────────────────────────────
+// ── 블록 영토 ─────────────────────────────────
 const PW = 8.7, cellGeo = new Map<number, THREE.BufferGeometry>();
 const cells3 = (cells: [number, number][], F: number, color: string, ghost = false) => {
   if (!cellGeo.has(F)) cellGeo.set(F, rbox(F * 0.94, 0.13, F * 0.94, F * 0.08, 2));
@@ -103,8 +103,8 @@ export class PaperTable extends TableView<PaperState> {
   }
 }
 
-// ── 유리 정원 ───────────────────────────────────
-export const GLASS_HEX = ['#38b4ec', '#ffbe22', '#e8362a', '#8a4ae0', '#2fae66'];
+// ── 궁전의 타일 ───────────────────────────────────
+export const GLASS_HEX = ['#2458c0', '#ffbe22', '#d8362a', '#26262e', '#6accdc'];
 const MARK = (c: Ctx, k: number, x: number, y: number, r: number) => { c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = r * 0.22; c.beginPath(); if (k === 0) c.arc(x, y, r * 0.5, 0, 7); else if (k === 1) { for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.7); } } else if (k === 2) { c.moveTo(x, y - r * 0.65); c.lineTo(x + r * 0.65, y); c.lineTo(x, y + r * 0.65); c.lineTo(x - r * 0.65, y); c.closePath(); } else if (k === 3) { c.moveTo(x - r * 0.6, y - r * 0.6); c.lineTo(x + r * 0.6, y + r * 0.6); c.moveTo(x + r * 0.6, y - r * 0.6); c.lineTo(x - r * 0.6, y + r * 0.6); } else { c.moveTo(x, y - r * 0.6); c.lineTo(x + r * 0.6, y + r * 0.5); c.lineTo(x - r * 0.6, y + r * 0.5); c.closePath(); } c.stroke(); };
 function pane(c: Ctx, k: number, x: number, y: number, s: number, on: boolean) { c.globalAlpha = on ? 1 : 0.2; c.fillStyle = GLASS_HEX[k]; c.beginPath(); c.roundRect(x - s / 2, y - s / 2, s, s, s * 0.14); c.fill(); if (on) MARK(c, k, x, y, s * 0.42); c.globalAlpha = 1; }
 const glassFace = (k: number) => cardTex(`glass${k}`, 0.5, 0.5, (c, W) => { c.fillStyle = GLASS_HEX[k]; c.fillRect(0, 0, W, W); MARK(c, k, W / 2, W / 2, W * 0.42); });
@@ -202,11 +202,11 @@ export class IceTable extends TableView<IceState> {
 }
 
 // ── 숲속 원정대 ─────────────────────────────────
-const sideFace = (r: Side) => cardTex(`side:${r}`, 0.92, 1.29, (c, W, H) => { sheet(c, W, H, bad(r) ? '#c8b8e8' : r === 'owl' ? '#ffe9a8' : '#d8f5c8', bad(r) ? '#4a2a7a' : r === 'owl' ? '#d88a2a' : '#3a8a4a'); icon(c, SIDE_ICON[r], W / 2, 128, 182); label(c, SIDE_NAME[r], W / 2, H - 36, 33, '#fff', { stroke: INK, max: W - 30 }); });
+const sideFace = (r: Side) => cardTex(`side:${r}`, 0.92, 1.29, (c, W, H) => { sheet(c, W, H, bad(r) ? '#e8b8b0' : r === 'merlin' ? '#ffe9a8' : '#cfe0f8', bad(r) ? '#7a1420' : r === 'merlin' ? '#d88a2a' : '#2f5aa8'); icon(c, SIDE_ICON[r], W / 2, 128, 182); label(c, SIDE_NAME[r], W / 2, H - 36, 33, '#fff', { stroke: INK, max: W - 30 }); });
 export class QuestTable extends TableView<QuestView> {
-  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.1, tilt: 0.6, lookY: 0.1 }; this.mySpot = V(-4.4, 0, 3.6); this.group.add(...cloth(4.7, '#2a5a44')); }
+  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.1, tilt: 0.6, lookY: 0.1 }; this.mySpot = V(-4.4, 0, 3.6); this.group.add(...cloth(4.7, '#2a3f7a')); }
   layout(v: QuestView): Piece[] {
-    const out: Piece[] = [], back = backTex('quest', '#3a7a5a', '#143a34', 'tree'), me = this.snap.mySeat, s = sel.value as { seats?: number[]; seat?: number } | null, team = this.my && v.phase === 'team' ? s?.seats ?? [] : v.team, n = v.roles.length, size = TEAM[n][Math.min(4, v.quest)];
+    const out: Piece[] = [], back = backTex('quest', '#3a5aa8', '#141f4a', 'crown'), me = this.snap.mySeat, s = sel.value as { seats?: number[]; seat?: number } | null, team = this.my && v.phase === 'team' ? s?.seats ?? [] : v.team, n = v.roles.length, size = TEAM[n][Math.min(4, v.quest)];
     v.roles.forEach((r, i) => {
       const mine = i === me, pos = mine ? ([0, 0.06, 3.05] as P3) : this.near(i, 3.55, 0, 0.06), hunt = this.my && v.phase === 'hunt' && !bad(r), on = team.includes(i);
       out.push({ id: `r${i}`, look: `${r}`, make: () => flat(r ? sideFace(r) : null, back), pos, rot: [LIE, 0, 0], scale: mine ? 1.2 : 1, lit: s?.seat === i ? BAD : on ? LIT : v.hunted === i && BAD, tap: this.my && v.phase === 'team' ? () => { sel.value = { seats: on ? team.filter((x) => x !== i) : team.length < size ? [...team, i] : team }; } : hunt ? () => { sel.value = { seat: i }; } : undefined });

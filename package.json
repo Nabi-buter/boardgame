@@ -10,6 +10,7 @@
     "dev": "concurrently -k -n server,web \"tsx watch server/index.ts\" \"vite\"",
     "build": "vite build && esbuild server/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/index.js",
     "build:demo": "vite build --mode demo",
+    "build:pages": "vite build --mode pages",
     "start": "node dist-server/index.js",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts"
@@ -18,6 +19,7 @@
     "@preact/signals": "^2.12.0",
     "preact": "^11.3.0",
     "three": "^0.188.0",
+    "trystero": "^0.27.0",
     "ws": "^8.23.4"
   },
   "devDependencies": {

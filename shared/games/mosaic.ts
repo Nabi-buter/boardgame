@@ -1,15 +1,15 @@
-/** 유리 정원: 접시에서 같은 색 유리를 모두 가져와 창문을 채운다 */
+/** 궁전의 타일: 접시에서 같은 무늬 타일을 모두 가져와 궁전 벽을 채운다 */
 import type { GameEngine, Rng } from '../engine.ts';
 import { isInt, shuffle } from '../engine.ts';
 
-export const GLASS = ['하늘', '노랑', '빨강', '보라', '초록'], FLOOR = [-1, -1, -2, -2, -2, -3, -3];
-/** 창문 r줄 c칸의 색 */
+export const GLASS = ['파랑', '노랑', '빨강', '검정', '하늘'], FLOOR = [-1, -1, -2, -2, -2, -3, -3];
+/** 벽 r줄 c칸의 색 */
 export const wallColor = (r: number, c: number) => (c - r + 5) % 5, wallCol = (r: number, color: number) => (color + r) % 5;
 export interface MosaicState { plates: number[][]; middle: number[]; /** 가운데의 시작 표시 */ first: boolean; rows: { color: number; n: number }[][]; wall: boolean[][][]; floor: number[]; score: number[]; bag: number[]; box: number[]; turn: number; starter: number; round: number; gain: number[]; last: { seat: number; from: number; color: number; row: number } | null; log: string[]; tick: number; over: boolean }
 export type MosaicAction = { t: 'take'; from: number; color: number; row: number };
 export interface MosaicView extends Omit<MosaicState, 'bag' | 'box'> { bag: number }
 type W = Pick<MosaicState, 'rows' | 'wall'>;
-export const rowError = (v: W, p: number, row: number, color: number) => (row === 5 ? null : v.rows[p][row].n && v.rows[p][row].color !== color ? '그 줄에는 다른 색이 있어요.' : v.rows[p][row].n > row ? '그 줄은 가득 찼어요.' : v.wall[p][row][wallCol(row, color)] ? '그 줄 창문에 이미 있는 색이에요.' : null);
+export const rowError = (v: W, p: number, row: number, color: number) => (row === 5 ? null : v.rows[p][row].n && v.rows[p][row].color !== color ? '그 줄에는 다른 색이 있어요.' : v.rows[p][row].n > row ? '그 줄은 가득 찼어요.' : v.wall[p][row][wallCol(row, color)] ? '그 줄 벽에 이미 있는 색이에요.' : null);
 export const placeScore = (w: boolean[][], r: number, c: number) => { const run = (dr: number, dc: number) => { let n = 0; for (let k = 1; w[r + dr * k]?.[c + dc * k]; k++) n++; return n; }; const h = run(0, 1) + run(0, -1) + 1, v = run(1, 0) + run(-1, 0) + 1; return (h > 1 ? h : 0) + (v > 1 ? v : 0) || 1; };
 const lost = (n: number) => FLOOR.slice(0, n).reduce((a, b) => a + b, 0);
 const say = (s: MosaicState, t: string) => { s.log = [...s.log.slice(-5), t]; };
@@ -30,9 +30,9 @@ export const mosaic: GameEngine<MosaicState, MosaicAction, MosaicView> = {
   create(n, rng) { const each = <T,>(f: () => T) => Array.from({ length: n }, f), s: MosaicState = { plates: Array(2 * n + 1).fill([]), middle: [], first: true, rows: each(() => Array.from({ length: 5 }, () => ({ color: 0, n: 0 }))), wall: each(() => Array.from({ length: 5 }, () => Array(5).fill(false))), floor: Array(n).fill(0), score: Array(n).fill(0), bag: shuffle(Array.from({ length: 100 }, (_, i) => i % 5), rng), box: [], turn: 0, starter: 0, round: 1, gain: [], last: null, log: [], tick: 0, over: false }; fill(s, rng); return s; },
   actors: (s) => (s.over ? [] : [s.turn]),
   act(s, p, a, rng) {
-    if (a.t !== 'take' || !isInt(a.from, -1, s.plates.length - 1) || !isInt(a.color, 0, 4) || !isInt(a.row, 0, 5)) return '가져올 유리와 줄을 골라 주세요.';
+    if (a.t !== 'take' || !isInt(a.from, -1, s.plates.length - 1) || !isInt(a.color, 0, 4) || !isInt(a.row, 0, 5)) return '가져올 타일과 줄을 골라 주세요.';
     const src = a.from < 0 ? s.middle : s.plates[a.from], n = src.filter((c) => c === a.color).length;
-    if (!n) return '그 색 유리가 없어요.';
+    if (!n) return '그 색 타일이 없어요.';
     const e = rowError(s, p, a.row, a.color); if (e) return e;
     const rest = src.filter((c) => c !== a.color);
     if (a.from < 0) { s.middle = rest; if (s.first) { s.first = false; s.starter = p; s.floor[p]++; } } else { s.plates[a.from] = []; s.middle.push(...rest); s.middle.sort(); }

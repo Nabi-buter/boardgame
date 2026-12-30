@@ -12,8 +12,8 @@ export const PIPS: Record<number, [number, number][]> = {
 /** 책등과 옆면 바탕색 [위, 아래] */
 const SPINE: Record<string, [string, string]> = {
   yacht: ['#1a4a8c', '#0a2450'], liar: ['#4a1560', '#1e0a30'], onecard: ['#c81e18', '#7a0a0c'], snakes: ['#1f8f58', '#0f4a2e'], omok: ['#b5742c', '#5a3010'], connect4: ['#f0a01a', '#c66a08'], reversi: ['#127a50', '#06341f'],
-  tour: ['#4a2a9a', '#1a0c48'], runs: ['#17a0a8', '#0a5a68'], mutiny: ['#1c3a78', '#080f28'], isle: ['#24a8c8', '#0f6a4a'], potion: ['#7a2fa8', '#2a0f48'], rail: ['#2f9a8a', '#7a3018'], herd: ['#4aa8e8', '#2f8a38'], vault: ['#2a3a60', '#0c1224'], pearl: ['#2f8ae8', '#0c3a88'], snack: ['#e8402c', '#9a140c'], mine: ['#8a5226', '#2a140a'], fence: ['#58b848', '#2a6a2c'],
-  bell: ['#1fae88', '#0a5a48'], letter: ['#c43a78', '#4a1040'], paper: ['#1fa894', '#0c5a52'], mosaic: ['#2a78c0', '#0e2f60'], shapes: ['#6a48d0', '#241454'], spot: ['#f0941c', '#b8421a'], ice: ['#4ab4e8', '#0f5a9a'], quest: ['#2a6a4a', '#101c3a'],
+  tour: ['#1f6ab8', '#0c2f60'], runs: ['#17a0a8', '#0a5a68'], west: ['#b04a1c', '#4a1a0a'], isle: ['#2a9ac8', '#b8702a'], gems: ['#12604a', '#06281e'], rail: ['#2f9a6a', '#7a3018'], herd: ['#d8481c', '#7a180a'], vault: ['#2a3a60', '#0c1224'], pearl: ['#8a1828', '#2a060c'], snack: ['#c82a1c', '#6a100a'], mine: ['#2a1a5a', '#0e0824'], fence: ['#a8602a', '#4a2410'],
+  bell: ['#1fae88', '#0a5a48'], letter: ['#9a1c4a', '#3a0a1e'], paper: ['#2a5ac8', '#10245a'], mosaic: ['#2a78c0', '#a85a2a'], shapes: ['#6a48d0', '#241454'], spot: ['#f0941c', '#b8421a'], ice: ['#4ab4e8', '#0f5a9a'], quest: ['#24386a', '#0c1430'],
 };
 const info = (id: string) => CATALOG.find((g) => g.id === id)!;
 const back = (c: Ctx, id: string, w: number, h: number) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, SPINE[id][0]); g.addColorStop(1, SPINE[id][1]); c.fillStyle = g; c.fillRect(0, 0, w, h); };

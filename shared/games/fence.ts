@@ -1,9 +1,9 @@
-/** 토끼 울타리: 한 칸 뛰거나 울타리를 세워 길을 막는 경주 */
+/** 벽과 미로: 한 칸 움직이거나 벽을 세워 길을 막는 경주 */
 import type { GameEngine } from '../engine.ts';
 import { isInt } from '../engine.ts';
 
 export const N = 9;
-/** 울타리 i는 8×8 교차점 번호. h는 가로(위아래를 막음), v는 세로 */
+/** 벽 i는 8×8 교차점 번호. h는 가로(위아래를 막음), v는 세로 */
 export interface FenceState { side: number[]; pos: number[]; left: number[]; h: number[]; v: number[]; turn: number; log: string[]; tick: number; turns: number }
 export type FenceAction = { t: 'move'; to: number } | { t: 'wall'; o: 'h' | 'v'; i: number };
 /** 변(0 아래, 1 왼쪽, 2 위, 3 오른쪽)마다 출발칸. 도착은 맞은편 줄 */
@@ -42,11 +42,11 @@ export function dist(w: Walls, seat: number, from: number, next?: { step: number
   return Infinity;
 }
 export function wallError(s: FenceState, p: number, o: 'h' | 'v', i: number): string | null {
-  if (!s.left[p]) return '남은 울타리가 없어요.';
-  if ((o !== 'h' && o !== 'v') || !isInt(i, 0, 63)) return '울타리를 놓을 자리를 골라 주세요.';
+  if (!s.left[p]) return '남은 벽이 없어요.';
+  if ((o !== 'h' && o !== 'v') || !isInt(i, 0, 63)) return '벽을 놓을 자리를 골라 주세요.';
   const x = i % 8, y = Math.floor(i / 8), same = s[o];
-  if (s.h.includes(i) || s.v.includes(i)) return '다른 울타리와 겹쳐요.';
-  if (o === 'h' ? (x > 0 && same.includes(i - 1)) || (x < 7 && same.includes(i + 1)) : (y > 0 && same.includes(i - 8)) || (y < 7 && same.includes(i + 8))) return '다른 울타리와 겹쳐요.';
+  if (s.h.includes(i) || s.v.includes(i)) return '다른 벽과 겹쳐요.';
+  if (o === 'h' ? (x > 0 && same.includes(i - 1)) || (x < 7 && same.includes(i + 1)) : (y > 0 && same.includes(i - 8)) || (y < 7 && same.includes(i + 8))) return '다른 벽과 겹쳐요.';
   const w = { side: s.side, h: o === 'h' ? [...s.h, i] : s.h, v: o === 'v' ? [...s.v, i] : s.v };
   return s.pos.every((c, k) => dist(w, k, c) < Infinity) ? null : '길을 완전히 막을 수는 없어요.';
 }
@@ -55,7 +55,7 @@ export const fence: GameEngine<FenceState, FenceAction, FenceState> = {
   actors: (s) => (fence.result(s) ? [] : [s.turn]),
   act(s, p, a) {
     if (a.t === 'move') { if (!moves(s, p).includes(a.to)) return '갈 수 없는 칸이에요.'; s.pos[p] = a.to; }
-    else if (a.t === 'wall') { const e = wallError(s, p, a.o, a.i); if (e) return e; s[a.o].push(a.i); s.left[p]--; s.log = [...s.log.slice(-5), `{${p}} 울타리를 세웠어요. (${s.left[p]}개 남음)`]; }
+    else if (a.t === 'wall') { const e = wallError(s, p, a.o, a.i); if (e) return e; s[a.o].push(a.i); s.left[p]--; s.log = [...s.log.slice(-5), `{${p}} 벽을 세웠어요. (${s.left[p]}개 남음)`]; }
     else return '잘못된 요청이에요.';
     s.turn = (s.turn + 1) % s.pos.length; s.tick++; s.turns++;
     return null;
@@ -80,7 +80,7 @@ export const fence: GameEngine<FenceState, FenceAction, FenceState> = {
   },
   result(s) {
     const w = s.pos.findIndex((c, i) => goal(s.side[i], c));
-    if (w >= 0) return { winners: [w], notes: s.pos.map((c, i) => (i === w ? '당근밭 도착!' : `${dist(s, i, c)}칸 남음`)) };
+    if (w >= 0) return { winners: [w], notes: s.pos.map((c, i) => (i === w ? '맞은편 도착!' : `${dist(s, i, c)}칸 남음`)) };
     return s.turns > 400 ? { winners: [], notes: s.pos.map(() => '지쳐서 무승부') } : null;
   },
   botDelay: () => 1300,

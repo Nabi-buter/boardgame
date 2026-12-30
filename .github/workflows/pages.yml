@@ -1,0 +1,32 @@
+# 기본 브랜치에 올라올 때마다 시험하고 GitHub Pages에 배포한다
+name: 배포
+on:
+  push:
+    branches: [claude/tender-franklin-tzjmu6, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:pages
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist-pages }
+      - id: deploy
+        uses: actions/deploy-pages@v4

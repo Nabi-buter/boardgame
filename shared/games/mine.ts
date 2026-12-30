@@ -1,4 +1,4 @@
-/** 황금 광산: 주사위를 광산에 보내 금괴를 다투는 게임. 동점이면 서로 밀려난다 */
+/** 카지노 거리: 주사위를 카지노에 보내 지폐를 다투는 게임. 동점이면 서로 밀려난다 */
 import type { GameEngine, Rng } from '../engine.ts';
 import { die, isInt, shuffle } from '../engine.ts';
 
@@ -26,12 +26,12 @@ export const mine: GameEngine<MineState, MineAction, MineView> = {
     else {
       if (a.t !== 'pick' || !isInt(a.face, 1, 6) || !s.roll.includes(a.face)) return '굴린 눈 중에서 골라 주세요.';
       const n = s.roll.filter((x) => x === a.face).length;
-      s.placed[a.face - 1][p] += n; s.left[p] -= n; s.roll = []; s.phase = 'roll'; say(s, `{${p}} ${a.face}번 광산에 ${n}개`);
+      s.placed[a.face - 1][p] += n; s.left[p] -= n; s.roll = []; s.phase = 'roll'; say(s, `{${p}} ${a.face}번 카지노에 주사위 ${n}개`);
       if (s.left.some(Boolean)) do s.turn = (s.turn + 1) % s.left.length; while (!s.left[s.turn]);
       else {
         s.pay = s.gold.flatMap((g, m) => payout(g, s.placed[m]).map((x) => ({ mine: m, ...x })));
         for (const x of s.pay) { s.score[x.seat] += x.bar; s.bars[x.seat]++; }
-        s.phase = 'pay'; s.turn = s.starter; say(s, `${s.round}라운드 정산! 금괴를 나눴어요.`);
+        s.phase = 'pay'; s.turn = s.starter; say(s, `${s.round}라운드 정산! 지폐를 나눴어요.`);
         if (s.round >= ROUNDS) s.over = true;
       }
     }
@@ -51,6 +51,6 @@ export const mine: GameEngine<MineState, MineAction, MineView> = {
     }
     return { t: 'pick', face: best };
   },
-  result(s) { if (!s.over) return null; const k = s.score.map((x, i) => x * 100 + s.bars[i]), top = Math.max(...k); return { winners: k.flatMap((x, i) => (x === top ? [i] : [])), notes: s.score.map((x, i) => `금 ${x}kg · 금괴 ${s.bars[i]}개`) }; },
+  result(s) { if (!s.over) return null; const k = s.score.map((x, i) => x * 100 + s.bars[i]), top = Math.max(...k); return { winners: k.flatMap((x, i) => (x === top ? [i] : [])), notes: s.score.map((x, i) => `${x}만 달러 · 지폐 ${s.bars[i]}장`) }; },
   botDelay: (v) => (v.phase === 'pay' ? 6000 : v.phase === 'pick' ? 1900 : 1000),
 };

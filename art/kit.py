@@ -188,11 +188,11 @@ def chip(color, loc, rot=(0, 0, 0), r=.42):
     i = lathe([(r * .66, .05), (r * .66, .062), (r * .58, .062), (r * .58, .05)], w); i.parent = o; return o
 def model(name, loc=(0, 0, 0), rot=(0, 0, 0), size=1, pick=None):
     """받아 둔 모델을 바닥 가운데 기준으로 놓는다. size는 가장 긴 변"""
-    old = set(D.objects); bpy.ops.import_scene.gltf(filepath=f'{PH}/models/{name}/{name}.gltf'); new = [o for o in D.objects if o not in old]
+    old = {q_.name for q_ in D.objects}; bpy.ops.import_scene.gltf(filepath=f'{PH}/models/{name}/{name}.gltf'); new = [o for o in D.objects if o.name not in old]
     if pick:
         for o in new:
             if o.type == 'MESH' and not pick(o.name): D.objects.remove(o)
-        new = [o for o in D.objects if o not in old]
+        new = [o for o in D.objects if o.name not in old]
     bpy.context.view_layer.update(); ms = [o for o in new if o.type == 'MESH']; pts = [o.matrix_world @ Vector(c) for o in ms for c in o.bound_box]
     lo, hi = [Vector([f(p[i] for p in pts) for i in range(3)]) for f in (min, max)]; e = D.objects.new('e', None); bpy.context.collection.objects.link(e)
     k = size / max(hi - lo); c = (lo + hi) / 2

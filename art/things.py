@@ -5,9 +5,9 @@ from kit import *
 def M(c, rough=.35, coat=.4, **k): return mat(c, rough, coat=coat, **k)
 def put(name, loc=(0, 0, 0), rot=(0, 0, 0), s=1):
     """물건을 만들어 한 덩어리로 묶는다"""
-    old = set(D.objects); THINGS[name](); bpy.context.view_layer.update(); e = D.objects.new('g', None); bpy.context.collection.objects.link(e)
+    old = {o.name for o in D.objects}; import gear; gear.MARK = old; THINGS[name](); bpy.context.view_layer.update(); e = D.objects.new('g', None); bpy.context.collection.objects.link(e)
     for o in D.objects:
-        if o not in old and o is not e and o.parent is None and o.name in bpy.context.collection.objects: o.parent = e
+        if o.name not in old and o != e and o.parent is None and o.name in bpy.context.collection.objects: o.parent = e
     e.location = loc; e.rotation_euler = [math.radians(a) for a in rot]; e.scale = (s,) * 3; return e
 def prism(pts, d, m, loc=(0, 0, 0), rot=(0, 0, 0), r=.04):
     """xz 평면 도형을 y로 두껍게"""
@@ -328,6 +328,10 @@ PC = ['#e8463a', '#3a86f0', '#43b84a', '#f06aa8', '#ffc42e']
 THINGS = {k: v for k, v in dict(mushroom=mushroom, dew=drop, herb=herb, flower=flower, moondust=moondust, star=star, tteok=tteok, fry=fry, sundae=sundae, mandu=mandu, gimbap=gimbap, cheese=cheese, sikhye=sikhye, sword=sword, shield=shield, cannon=cannon, coconut=coconut, hook=hook, chest=chest, wave=wave, spyglass=spyglass, captain=captain, mate=mate, rebel=rebel, ghost=ghost, sheep=sheep, rabbit=rabbit, mole=mole, octopus=octopus, shell=shell, pearl=pearl, tree=tree, clay=clay, sprout=sprout, rock=rock, hut=hut, goldbar=goldbar, pickaxe=pickaxe, train=train, lock=lock, carrot=carrot, station=station, comet=comet, hole=hole, rocket=rocket, fest=fest, warp=warp, heart=heart, fence=fence, cat=cat, fox=fox, bear=bear, otter=otter, seal=seal, turtle=turtle, parrot=parrot, hedgehog=hedgehog, crow=crow, crab=crab, wolf=wolf, boss=boss, penguin=penguin, barrel=barrel, sail=sail, twin=twin, chain=chain, powder=powder, duel=duel, feast=feast, arrows=arrows, broom=broom, crown=crown, letter=letter, strawberry=strawberry, banana=banana, plum=plum, kiwi=kiwi, anchor=anchor, fishy=fishy, bell=bell,
     potion0=potion(PC[0]), potion1=potion(PC[1]), potion2=potion(PC[2]), potion3=potion(PC[3]), potion4=potion(PC[4]),
     planet0=planet('#ffb0c8', '#ffe0ea'), planet1=planet('#3f9a4a', '#a8d85a', 'sprout'), planet2=planet('#1f78d8', '#7ad0ff'), planet3=planet('#ff7ab8', '#ffe08a', 'ring'), planet4=planet('#d8963a', '#ffd88a', 'band'), planet5=planet('#3a1a1a', '#ff5a1c'), planet6=planet('#8ad8f0', '#ffffff', 'ring'), planet7=planet('#e8a01c', '#fff0a0', 'crown')).items()}
+from people import PEOPLE
+from gear import PROPS
+THINGS.update(PROPS)
+THINGS.update({'p_' + k: v for k, v in PEOPLE.items()})
 if __name__ == '__main__':
     out, px, spp, *ids = sys.argv[1:]; os.makedirs(out, exist_ok=True)
     for k in ids or THINGS:
@@ -335,5 +339,5 @@ if __name__ == '__main__':
         try: put(k)
         except Exception: import traceback; traceback.print_exc(); print('실패', k); continue
         light('AREA', (-3, -5, 5), 330, '#fff4e4', 2, (0, 0, 1)); light('AREA', (4, 2, 3), 160, '#cfe4ff', 2, (0, 0, 1))
-        c = cam((0, -9, 3.2), (0, 0, 1.0), 122); s.render.resolution_x = s.render.resolution_y = int(px); s.cycles.samples = int(spp)
+        c = cam((0, -9, 1.9), (0, 0, 1.16), 108) if k[:2] == 'p_' else cam((0, -9, 3.2), (0, 0, 1.0), 122); s.render.resolution_x = s.render.resolution_y = int(px); s.cycles.samples = int(spp)
         s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA'; s.render.filepath = f'{out}/{k}.png'; bpy.ops.render.render(write_still=True)

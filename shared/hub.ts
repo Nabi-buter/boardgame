@@ -34,9 +34,33 @@ export class Hub {
   private users = new Map<string, User>();
   readonly rooms = new Map<string, Room>();
   private seq = 1;
+  /** 방이 바뀔 때마다 불린다. 방장 브라우저가 상태를 적어 둘 때 쓴다 */
+  onChange?: () => void;
   constructor(private rng: Rng = Math.random, private speed = 1) {}
 
   connect(send: (m: ServerMsg) => void): Conn { return { send, user: null }; }
+
+  /** 새로고침해도 이어 갈 수 있게 방 하나를 통째로 적는다 */
+  save(code: string) {
+    const r = this.rooms.get(code);
+    if (!r) return null;
+    const { timer: _, game: g, ...room } = r;
+    return { seq: this.seq, room, game: g && { id: g.id, session: g.session, state: g.state, seats: g.seats }, users: [...this.users.values()].filter((u) => u.room === r).map(({ id, token, name }) => ({ id, token, name })) };
+  }
+  restore(s: NonNullable<ReturnType<Hub['save']>>, host: Conn) {
+    const room: Room = { ...s.room, game: s.game && { ...s.game, engine: ENGINES[s.game.id] } };
+    this.seq = s.seq;
+    this.rooms.set(room.code, room);
+    for (const u of s.users) {
+      const user: User = { ...u, conn: null, room };
+      this.users.set(u.token, user);
+      const m = this.member(user)!;
+      m.online = false;
+      user.drop = this.later(() => { this.leave(user); this.users.delete(u.token); }, GRACE);
+    }
+    this.hello(host, s.users.find((u) => u.id === room.hostId)!.token, '');
+  }
+  close() { for (const r of this.rooms.values()) clearTimeout(r.timer); for (const u of this.users.values()) clearTimeout(u.drop); this.rooms.clear(); this.users.clear(); this.onChange = undefined; }
 
   disconnect(conn: Conn) {
     const u = conn.user;
@@ -145,7 +169,7 @@ export class Hub {
   }
 
   // ── 방 ─────────────────────────────────────
-  private listing(): RoomListing[] {
+  listing(): RoomListing[] {
     return [...this.rooms.values()].filter((r) => r.isPublic).slice(-50).reverse().map((r) => ({
       code: r.code, title: r.title, phase: r.phase, players: this.players(r).length,
       host: r.members.find((m) => m.id === r.hostId)?.name ?? '', game: r.game ? gameInfo(r.game.id)!.name : null,
@@ -291,6 +315,7 @@ export class Hub {
   // ── 보내기 ───────────────────────────────────
   private sync(room: Room) {
     this.schedule(room);
+    this.onChange?.();
     const g = room.game;
     for (const u of this.users.values()) {
       if (u.room !== room || !u.conn) continue;

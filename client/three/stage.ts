@@ -9,7 +9,7 @@ import { gameBox, makePawn, nameTag } from './pieces.ts';
 import { SHELF_H, SHELF_W, Shelf } from './shelf.ts';
 import { PLAYER_COLORS, V, seatColor, ease, mesh, moveTo, stepTweens, surface, turned, turnedSmooth, tween } from './util.ts';
 import { FenceTable, IsleTable, RailTable, TourTable } from './views/boards.ts';
-import { HerdTable, MutinyTable, PotionTable, SnackTable } from './views/cards.ts';
+import { HerdTable, WestTable, GemsTable, SnackTable } from './views/cards.ts';
 import { LiarDiceView, YachtView } from './views/dice.ts';
 import { Connect4View, OmokView, ReversiView } from './views/grid.ts';
 import { OneCardTable } from './views/onecard.ts';
@@ -24,7 +24,7 @@ export type Preset = 'seat' | 'top' | 'side';
 export interface Insets { top: number; right: number; bottom: number; left: number }
 const VIEWS: Record<string, new (s: GameSnapshot, send: (a: unknown) => void) => GameView> = {
   yacht: YachtView, liar: LiarDiceView, onecard: OneCardTable, snakes: SnakesView, omok: OmokView, connect4: Connect4View, reversi: ReversiView,
-  tour: TourTable, runs: RunsTable, mutiny: MutinyTable, isle: IsleTable, potion: PotionTable, rail: RailTable, herd: HerdTable, vault: VaultTable, pearl: PearlTable, snack: SnackTable, mine: MineTable, fence: FenceTable,
+  tour: TourTable, runs: RunsTable, west: WestTable, isle: IsleTable, gems: GemsTable, rail: RailTable, herd: HerdTable, vault: VaultTable, pearl: PearlTable, snack: SnackTable, mine: MineTable, fence: FenceTable,
   bell: BellTable, letter: LetterTable, paper: PaperTable, mosaic: MosaicTable, shapes: ShapesTable, spot: SpotTable, ice: IceTable, quest: QuestTable,
 };
 const SHELF_Z = -22, FLOOR = -5.2, SHELF_Y = FLOOR + 0.35 + SHELF_H / 2, TABLE_R = 6.3, FOV = 40;

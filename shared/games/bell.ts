@@ -2,7 +2,7 @@
 import type { GameEngine, Rng } from '../engine.ts';
 import { shuffle } from '../engine.ts';
 
-export const FRUITS = ['딸기', '바나나', '자두', '키위'], TURNS = 25;
+export const FRUITS = ['딸기', '바나나', '자두', '라임'], TURNS = 25;
 const COUNT = [1, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5];
 /** 카드 0~55: 과일 = 몫, 개수 = COUNT */
 export const fruitOf = (c: number) => Math.floor(c / 14), countOf = (c: number) => COUNT[c % 14];

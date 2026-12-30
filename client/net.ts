@@ -3,6 +3,8 @@ import { chat, connected, myId, openBox, room, rooms, say } from './state.ts';
 
 /** 체험판 빌드: 서버 없이 브라우저 안에서 방을 돌린다(AI 전용) */
 export const DEMO = import.meta.env.MODE === 'demo';
+/** GitHub Pages 빌드: 방장 브라우저가 서버 노릇을 한다 */
+export const P2P = import.meta.env.MODE === 'pages';
 
 const store = (s: () => Storage, k: string, v?: string): string | null => {
   try { if (v === undefined) return s().getItem(k); s().setItem(k, v); return v; } catch { return null; }
@@ -33,6 +35,15 @@ function receive(m: ServerMsg) {
 }
 const hello = (): ClientMsg => ({ t: 'hello', token, name: savedName() });
 
+/** 방에 있는 동안에는 화면이 저절로 꺼지지 않게 한다 */
+let lock: WakeLockSentinel | null = null;
+async function awake() {
+  if (!room.value || lock || document.visibilityState !== 'visible') { if (!room.value && lock) { void lock.release(); lock = null; } return; }
+  try { lock = (await navigator.wakeLock?.request('screen')) ?? null; lock?.addEventListener('release', () => { lock = null; }); } catch { /* 지원하지 않는 기기 */ }
+}
+room.subscribe(() => void awake());
+document.addEventListener('visibilitychange', () => void awake());
+
 export async function start() {
   if (DEMO) {
     const { Hub } = await import('../shared/hub.ts');
@@ -40,6 +51,11 @@ export async function start() {
     const conn = hub.connect((m) => { const c = structuredClone(m); queueMicrotask(() => receive(c)); });
     post = (m) => hub.handle(conn, m);
     post(hello());
+    return;
+  }
+  if (P2P) {
+    const { p2p } = await import('./p2p.ts');
+    post = p2p(receive, savedName, (on) => { connected.value = on; });
     return;
   }
   let wait = 500;

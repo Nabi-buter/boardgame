@@ -1,4 +1,4 @@
-/** 색종이 영토: 내 색종이끼리 모서리만 닿게 이어 붙인다 */
+/** 블록 영토: 내 블록끼리 모서리만 닿게 이어 놓는다 */
 import type { GameEngine } from '../engine.ts';
 import { isInt } from '../engine.ts';
 
@@ -22,11 +22,11 @@ export function placeError(s: B, p: number, piece: number, o: number, x: number,
   for (const [a, b] of cells) {
     const X = x + a, Y = y + b, v = at(s, X, Y);
     if (v === -2) return '판 밖으로 나가요.';
-    if (v !== -1) return '다른 색종이와 겹쳐요.';
-    if (at(s, X + 1, Y) === p || at(s, X - 1, Y) === p || at(s, X, Y + 1) === p || at(s, X, Y - 1) === p) return '내 색종이와 변이 닿으면 안 돼요.';
+    if (v !== -1) return '다른 블록과 겹쳐요.';
+    if (at(s, X + 1, Y) === p || at(s, X - 1, Y) === p || at(s, X, Y + 1) === p || at(s, X, Y - 1) === p) return '내 블록과 변이 닿으면 안 돼요.';
     if (first ? Y * s.size + X === home : at(s, X + 1, Y + 1) === p || at(s, X - 1, Y - 1) === p || at(s, X + 1, Y - 1) === p || at(s, X - 1, Y + 1) === p) touch = true;
   }
-  return touch ? null : first ? '첫 장은 내 귀퉁이 칸을 덮어야 해요.' : '내 색종이와 모서리가 닿아야 해요.';
+  return touch ? null : first ? '첫 블록은 내 귀퉁이 칸을 덮어야 해요.' : '내 블록과 모서리가 닿아야 해요.';
 }
 /** 이어 붙일 수 있는 귀퉁이 칸 */
 export function anchors(s: B, p: number): Cell[] {
@@ -47,11 +47,11 @@ export const paper: GameEngine<PaperState, PaperAction, PaperState> = {
   create: (n) => ({ size: SIZES[n], board: Array(SIZES[n] ** 2).fill(-1), left: Array.from({ length: n }, () => PIECES.map((_, i) => i)), out: Array(n).fill(false), turn: 0, last: null, log: [], tick: 0, over: false }),
   actors: (s) => (s.over ? [] : [s.turn]),
   act(s, p, a) {
-    if (a.t !== 'place' || !s.left[p].includes(a.piece) || !isInt(a.o, 0, 7) || !isInt(a.x, 0, s.size) || !isInt(a.y, 0, s.size)) return '놓을 색종이를 골라 주세요.';
+    if (a.t !== 'place' || !s.left[p].includes(a.piece) || !isInt(a.o, 0, 7) || !isInt(a.x, 0, s.size) || !isInt(a.y, 0, s.size)) return '놓을 블록을 골라 주세요.';
     const e = placeError(s, p, a.piece, a.o, a.x, a.y); if (e) return e;
     const cells = SHAPES[a.piece][a.o].map(([x, y]) => (a.y + y) * s.size + a.x + x);
     for (const c of cells) s.board[c] = p;
-    s.left[p] = s.left[p].filter((x) => x !== a.piece); s.last = { seat: p, cells }; say(s, `{${p}} ${cells.length}칸 색종이를 붙였어요.`);
+    s.left[p] = s.left[p].filter((x) => x !== a.piece); s.last = { seat: p, cells }; say(s, `{${p}} ${cells.length}칸 블록을 놓았어요.`);
     const n = s.left.length; let q = p;
     for (let k = 0; k < n; k++) { q = (q + 1) % n; if (s.out[q]) continue; if (canMove(s, q)) { s.turn = q; s.tick++; return null; } s.out[q] = true; say(s, `{${q}} 더 놓을 자리가 없어 마쳤어요.`); }
     s.over = true; s.tick++;

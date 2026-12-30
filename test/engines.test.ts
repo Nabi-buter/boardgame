@@ -24,13 +24,16 @@ test('준비된 게임마다 엔진이 있다', () => {
 for (const g of CATALOG) {
   test(`${g.name}: AI끼리 모든 인원으로 끝까지 둔다`, () => {
     for (let n = g.min; n <= g.max; n++) for (let seed = 0; seed < (g.id === 'yacht' ? 1 : 6); seed++) {
-      const e = ENGINES[g.id], rng = seeded(seed * 100 + n), s = e.create(n, rng);
+      const e = ENGINES[g.id], rng = seeded(seed * 100 + n);
+      let s = e.create(n, rng);
       let steps = 0;
       while (!e.result(s)) {
         const as = e.actors(s), seat = (e.botSeat ? e.botSeat(s, as, rng) : as[0]) ?? as[0];
         assert.ok(seat !== undefined, '끝나지 않았는데 둘 사람이 없다');
         const v = structuredClone(e.view(s, seat));
         assert.equal(e.act(s, seat, e.bot(v, seat, rng), rng), null);
+        // 방장이 새로고침하면 상태를 글자로 적었다가 되살린다
+        if (seed % 2) s = JSON.parse(JSON.stringify(s));
         assert.ok(++steps < 5000, '게임이 끝나지 않는다');
       }
       assert.deepEqual(e.actors(s), []);

@@ -4,7 +4,7 @@ import { RULES } from '../../shared/rules.ts';
 import { CATALOG, LEVELS, fits, gameInfo, rangeText } from '../../shared/catalog.ts';
 import type { GameInfo } from '../../shared/catalog.ts';
 import type { Member, Phase } from '../../shared/protocol.ts';
-import { DEMO, savedName, saveName, send } from '../net.ts';
+import { DEMO, P2P, savedName, saveName, send } from '../net.ts';
 import { isMuted, setMuted } from '../sound.ts';
 import { chat, connected, game, isHost, me, myId, openBox, room, rooms, say, shelfCount, toast } from '../state.ts';
 import { PLAYER_COLORS, seatColor } from '../three/util.ts';
@@ -23,7 +23,7 @@ export function App() {
       {openBox.value && <BoxPanel key={openBox.value} g={gameInfo(openBox.value)!} />}
       {r && chatOpen.value && <Chat />}
       {toast.value && <div class="toast" role="status" key={toast.value.id}>{toast.value.text}</div>}
-      {!connected.value && <div class="toast" role="status">서버에 연결하고 있어요…</div>}
+      {!connected.value && <div class="toast" role="status">{P2P ? '방에 다시 연결하고 있어요…' : '서버에 연결하고 있어요…'}</div>}
     </>
   );
 }
@@ -56,7 +56,7 @@ function Home() {
       {tab === 'code' && <Join go={go} />}
       {tab === 'find' && <Find go={go} />}
       {tab !== '' && <button class="link" onClick={() => setTab('')}>뒤로</button>}
-      {DEMO && <p class="fine">혼자 해보는 체험판이에요. 친구와 함께하려면 서버에 올린 버전이 필요해요.</p>}
+      {DEMO && <p class="fine">혼자 해보는 체험판이에요. 친구와 함께하려면 인터넷에 올린 버전이 필요해요.</p>}
     </main>
   );
 }
@@ -166,6 +166,7 @@ function Lobby() {
   return (
     <aside class="panel" ref={ref}>
       <div class="invite"><span>방 코드</span><strong>{r.code}</strong><button class="btn white" onClick={copyInvite}>{DEMO ? '코드 복사' : '초대 링크 복사'}</button></div>
+      {P2P && isHost.value && <p class="fine">이 화면이 방을 열어 두고 있어요. 게임하는 동안 이 창을 닫거나 다른 앱으로 넘어가지 마세요.</p>}
       {isHost.value ? <Seg label="방 공개 여부" value={r.isPublic} onChange={(v) => send({ t: 'setPublic', isPublic: v })} options={[[false, '비공개'], [true, '공개']]} /> : <p class="fine">{r.isPublic ? '공개 방' : '비공개 방'}이에요.</p>}
       <h2>모인 사람 <span>{n}/8</span></h2>
       <ul class="members">{r.members.map((m) => <MemberRow key={m.id} m={m} />)}</ul>

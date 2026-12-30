@@ -99,3 +99,26 @@ test('AI를 채워 8명, 게임 중에 나간 사람 자리는 AI가 끝까지 �
   }
   assert.ok(b.room!.game!.result);
 });
+
+test('방장이 새로고침해도 방과 게임이 이어진다', () => {
+  const hub = new Hub(Math.random, 0.01), a = player(hub, '방장'), b = player(hub, '친구');
+  a.say({ t: 'create', title: '', isPublic: false });
+  const code = a.room!.code;
+  b.say({ t: 'join', code });
+  a.say({ t: 'phase', phase: 'select' });
+  a.say({ t: 'start', game: 'omok', players: [a.id, b.id] });
+  const saved = JSON.parse(JSON.stringify(hub.save(code)));
+  hub.close();
+  const next = new Hub(Math.random, 0.01), a2 = player(next, '빈손');
+  a2.conn = next.connect((m) => { if (m.t === 'room') a2.room = m.room; if (m.t === 'welcome') a2.id = m.id; });
+  next.restore(saved, a2.conn);
+  assert.equal(a2.id, a.id);
+  assert.equal(a2.room!.game!.id, 'omok');
+  assert.equal(a2.room!.members.find((m) => m.id === b.id)!.online, false);
+  const b2 = player(next, '친구');
+  assert.equal(b2.id, b.id);
+  const now = a2.room!.game!.actors[0] === a2.room!.game!.mySeat ? a2 : b2;
+  now.say({ t: 'act', action: { cell: 7 } });
+  assert.equal(b2.room!.game!.view.last, 7);
+  next.close();
+});

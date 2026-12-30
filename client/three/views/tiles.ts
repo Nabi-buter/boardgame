@@ -1,19 +1,18 @@
-/** 타일과 주사위 게임: 숫자 잇기, 비밀 금고, 진주와 문어, 황금 광산 */
+/** 타일과 주사위 게임: 숫자 잇기, 비밀 금고, 장미와 해골, 카지노 거리 */
 import * as THREE from 'three';
 import type { GameSnapshot } from '../../../shared/protocol.ts';
 import type { MineView } from '../../../shared/games/mine.ts';
 import { inHand } from '../../../shared/games/pearl.ts';
-import type { PearlView } from '../../../shared/games/pearl.ts';
+import type { SkullView } from '../../../shared/games/pearl.ts';
 import { JOKER, arrange, setValue, tileColor, tileNum } from '../../../shared/games/runs.ts';
 import type { RunsView } from '../../../shared/games/runs.ts';
 import type { Lock, VaultView } from '../../../shared/games/vault.ts';
 import { sfx } from '../../sound.ts';
 import { byNumber, sel } from '../../state.ts';
-import { goldBar } from '../models.ts';
 import { dieQuat, makeDie } from '../pieces.ts';
 import { GOLD, V, gloss, mesh, paint, rbox, surface } from '../util.ts';
 import { throwDie } from './dice.ts';
-import { BAD, GOOD, INK, LIE, LIT, TableView, cardTex, icon, label, plaque, sheet } from './table.ts';
+import { BAD, GOOD, INK, LIE, LIT, TableView, backTex, cardTex, flat, icon, label, plaque, sheet } from './table.ts';
 import type { Piece } from './table.ts';
 
 type Snap = GameSnapshot; type Send = (a: unknown) => void;
@@ -68,38 +67,52 @@ export class VaultTable extends TableView<VaultView> {
   }
 }
 
-// ── 진주와 문어 ─────────────────────────────────
-const shellGeo = new THREE.CylinderGeometry(0.56, 0.6, 0.12, 40), faceGeo = new THREE.CircleGeometry(0.53, 40).rotateX(-Math.PI / 2);
-const disc = (k: 'shell' | 'pearl' | 'octopus', color: string) => () => { const g = new THREE.Group(); g.add(mesh(shellGeo, gloss(k === 'octopus' ? '#7a2a9a' : color, 0.3), 0, 0.06, 0), mesh(faceGeo, new THREE.MeshStandardMaterial({ roughness: 0.35, map: cardTex(`disc${k}${color}`, 1, 1, (c, W, H) => { const g2 = c.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 105); g2.addColorStop(0, k === 'shell' ? '#ffffff' : k === 'pearl' ? '#e8f8ff' : '#5a2a8a'); g2.addColorStop(1, k === 'shell' ? color : k === 'pearl' ? '#5ab8e8' : '#1a0a3a'); c.fillStyle = g2; c.fillRect(0, 0, W, H); icon(c, k, W / 2, H / 2, 150); }) }), 0, 0.123, 0)); g.userData.size = [0.62, 0, 'ring']; return g; };
-export class PearlTable extends TableView<PearlView> {
-  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.3, tilt: 0.7, lookY: 0 }; this.mySpot = V(-4.5, 0, 3.4); this.group.add(...cloth(4.6, '#1a62b8')); }
-  layout(v: PearlView): Piece[] {
+// ── 장미와 해골 ─────────────────────────────────
+const discGeo = new THREE.CylinderGeometry(0.58, 0.6, 0.11, 48), faceGeo = new THREE.CircleGeometry(0.54, 48).rotateX(-Math.PI / 2);
+/** 컵받침처럼 두꺼운 원판. 뒷면은 모두 같은 무늬다 */
+const disc = (k: 'back' | 'rose' | 'skull', color: string) => () => { const g = new THREE.Group(); g.add(mesh(discGeo, paint('#3a2a24', 0.8), 0, 0.055, 0), mesh(faceGeo, new THREE.MeshStandardMaterial({ roughness: 0.55, map: cardTex(`disc${k}${color}`, 1, 1, (c, W, H) => {
+  const x = W / 2, y = H / 2; c.fillStyle = k === 'back' ? color : k === 'rose' ? '#f4e4d0' : '#241c28'; c.fillRect(0, 0, W, H); c.strokeStyle = k === 'back' ? '#fff4dc' : color; c.lineWidth = 9; c.beginPath(); c.arc(x, y, 104, 0, 7); c.stroke();
+  if (k !== 'back') return icon(c, k, x, y, k === 'rose' ? 168 : 160);
+  c.lineWidth = 5; for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; c.beginPath(); c.ellipse(x + Math.cos(a) * 48, y + Math.sin(a) * 48, 40, 13, a, 0, 7); c.stroke(); } c.fillStyle = '#fff4dc'; c.beginPath(); c.arc(x, y, 15, 0, 7); c.fill();
+}) }), 0, 0.112, 0)); g.userData.size = [0.62, 0, 'ring']; return g; };
+export class PearlTable extends TableView<SkullView> {
+  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.3, tilt: 0.7, lookY: 0 }; this.mySpot = V(-4.5, 0, 3.4); this.group.add(...cloth(4.6, '#4a2430')); }
+  layout(v: SkullView): Piece[] {
     const out: Piece[] = [], me = this.snap.mySeat, my = this.my;
     v.sizes.forEach((n, i) => {
       const r = i === me ? 2.35 : 3.35, col = this.color(i), can = my && v.phase === 'flip' && i !== me && v.flipped[i] < n;
-      for (let k = 0; k < n; k++) { const top = n - 1 - k, open = top < v.flipped[i], x = v.stacks[i][k]; out.push({ id: `${v.round}-${i}-${k}`, look: open ? `${x}` : 'back', make: disc(open ? (x ? 'octopus' : 'pearl') : 'shell', col), pos: open ? this.near(i, r, 1.05 + top * 0.5, 0.05 + top * 0.02) : this.near(i, r, 0, 0.05 + k * 0.13), from: this.near(i, 4.7, 0, 0.5), lit: can && !open && k === n - v.flipped[i] - 1 ? LIT : v.outcome?.octoOf === i && open && x ? BAD : false, tap: can ? () => this.act({ t: 'flip', seat: i }) : undefined }); }
-      for (let k = 0; k < v.wins[i]; k++) out.push({ id: `win${i}-${k}`, look: 'w', make: disc('pearl', col), pos: this.near(i, r + 0.1, -1.0 - k * 0.5, 0.05), scale: 0.55 });
+      for (let k = 0; k < n; k++) { const top = n - 1 - k, open = top < v.flipped[i], x = v.stacks[i][k]; out.push({ id: `${v.round}-${i}-${k}`, look: open ? `${x}` : 'back', make: disc(open ? (x ? 'skull' : 'rose') : 'back', col), pos: open ? this.near(i, r, 1.05 + top * 0.5, 0.05 + top * 0.02) : this.near(i, r, 0, 0.05 + k * 0.13), from: this.near(i, 4.7, 0, 0.5), lit: can && !open && k === n - v.flipped[i] - 1 ? LIT : v.outcome?.skullOf === i && open && x ? BAD : false, tap: can ? () => this.act({ t: 'flip', seat: i }) : undefined }); }
+      for (let k = 0; k < v.wins[i]; k++) out.push({ id: `win${i}-${k}`, look: 'w', make: disc('rose', col), pos: this.near(i, r + 0.1, -1.0 - k * 0.5, 0.05), scale: 0.55 });
     });
-    if (v.bid) out.push({ id: 'bid', look: `${v.bid}${v.bidder}`, still: true, pos: [0, 0.06, -0.2], rot: [LIE, 0, 0], make: plaque(`bid${v.bid}${this.color(v.bidder)}`, 2.0, 1.1, (c, W, H) => { sheet(c, W, H, '#fffaf0', this.color(v.bidder), '#fffaf0', 5); icon(c, 'pearl', 62, H / 2, 82); label(c, `× ${v.bid}`, 142, H / 2 + 2, 58, '#fff', { stroke: INK }); }) });
-    if (me !== null) { const h = inHand({ ...v }, me), can = my && (v.phase === 'first' || v.phase === 'turn'), items = [...Array(Math.max(0, h.pearls)).fill(false), ...(h.octo ? [true] : [])] as boolean[];
-      items.forEach((o, i) => out.push({ id: `h${o ? 'o' : i}`, look: 'h', make: disc(o ? 'octopus' : 'pearl', this.color(me)), pos: [(i - (items.length - 1) / 2) * 1.35, 0.42, 4.3], rot: [0.62, 0, 0], dim: !can, lit: can && '#ffe9a0', tap: can ? () => this.act({ t: 'place', octo: o }) : undefined })); }
+    if (v.bid) out.push({ id: 'bid', look: `${v.bid}${v.bidder}`, still: true, pos: [0, 0.06, -0.2], rot: [LIE, 0, 0], make: plaque(`bid${v.bid}${this.color(v.bidder)}`, 2.0, 1.1, (c, W, H) => { sheet(c, W, H, '#fffaf0', this.color(v.bidder), '#fffaf0', 5); icon(c, 'rose', 62, H / 2, 92); label(c, `× ${v.bid}`, 142, H / 2 + 2, 58, '#fff', { stroke: INK }); }) });
+    if (me !== null) { const h = inHand({ ...v }, me), can = my && (v.phase === 'first' || v.phase === 'turn'), items = [...Array(Math.max(0, h.roses)).fill(false), ...(h.skull ? [true] : [])] as boolean[];
+      items.forEach((o, i) => out.push({ id: `h${o ? 'o' : i}`, look: 'h', make: disc(o ? 'skull' : 'rose', this.color(me)), pos: [(i - (items.length - 1) / 2) * 1.35, 0.42, 4.3], rot: [0.62, 0, 0], dim: !can, lit: can && '#ffe9a0', tap: can ? () => this.act({ t: 'place', skull: o }) : undefined })); }
     return out;
   }
 }
 
-// ── 황금 광산 ──────────────────────────────────
-const mineFace = (m: number) => cardTex(`mine${m}`, 2.45, 2.1, (c, W, H) => { sheet(c, W, H, '#8a5a34', '#3a2414', '#d8a03a', 4); c.save(); c.globalAlpha = 0.18; icon(c, 'pickaxe', W - 38, H - 40, 90, false); c.restore(); c.fillStyle = '#fffaf0'; c.beginPath(); c.roundRect(9, 9, 27, 27, 6); c.fill(); c.fillStyle = INK; const P = [[], [[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]][m]; for (const [x, y] of P) { c.beginPath(); c.arc(22.5 + x * 7.5, 22.5 + y * 7.5, 3, 0, 7); c.fill(); } });
+// ── 카지노 거리 ─────────────────────────────────
+const NEON = ['#e8b02a', '#2a9ae0', '#e84a8a', '#3ab06a', '#9a5ae0', '#e8542a'], CASINO = ['골든 게이트', '블루 라군', '핑크 로즈', '에메랄드 시티', '로열 팰리스', '레드 드래곤'];
+const mineFace = (m: number) => cardTex(`mine${m}`, 2.45, 2.1, (c, W, H) => {
+  const col = NEON[m - 1], g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a1a4a'); g.addColorStop(1, '#120a24'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.save(); c.globalAlpha = 0.3; icon(c, ['roulette', 'redice', 'cash', 'chips', 'crown', 'roulette'][m - 1], W - 46, H - 44, 96, false); c.restore();
+  c.strokeStyle = col; c.lineWidth = 5; c.shadowColor = col; c.shadowBlur = 12; c.beginPath(); c.roundRect(6, 6, W - 12, H - 12, 12); c.stroke(); c.shadowBlur = 0; c.fillStyle = '#ffe9a0'; for (let k = 0; k < 26; k++) { c.beginPath(); c.arc(14 + (k * (W - 28)) / 25, 6, 2, 0, 7); c.fill(); }
+  c.fillStyle = '#fffaf0'; c.beginPath(); c.roundRect(12, 13, 27, 27, 6); c.fill(); c.fillStyle = INK; const P = [[], [[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]][m]; for (const [x, y] of P) { c.beginPath(); c.arc(25.5 + x * 7.5, 26.5 + y * 7.5, 3, 0, 7); c.fill(); }
+  label(c, CASINO[m - 1], 48 + (W - 60) / 2, 28, 21, '#fff', { stroke: col, max: W - 74 });
+});
+const BILL = ['', '#5a8a5a', '#5a7ab0', '#a87a3a', '#a85a7a', '#7a5aa8', '#3a8a94', '#b0603a', '#8a8a3a', '#c89a1c'];
+/** 지폐. 숫자는 만 달러 단위 */
+const bill = (v: number) => () => flat(cardTex(`bill${v}`, 0.92, 0.44, (c, W, H) => { const k = BILL[v] ?? BILL[1]; c.fillStyle = '#f2f4e4'; c.fillRect(0, 0, W, H); c.strokeStyle = k; c.lineWidth = 7; c.strokeRect(8, 8, W - 16, H - 16); c.lineWidth = 2; c.strokeRect(17, 17, W - 34, H - 34); c.fillStyle = k + '44'; c.beginPath(); c.ellipse(W / 2, H / 2, W * 0.3, H * 0.4, 0, 0, 7); c.fill(); label(c, `$${v}0,000`, W / 2, H / 2 + 2, H * 0.34, k, { stroke: '#fff', max: W - 50 }); }), backTex('bill', '#8ab08a', '#4a7a5a', 'cash', 0.92, 0.44), 0.92, 0.44);
 const pale = (h: string) => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 3 + ((n >> 8) & 255) * 6 + (n & 255)) / 10 > 150; };
 export class MineTable extends TableView<MineView> {
   private roll = -1; private fresh = false;
-  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 4.9, tilt: 0.52, lookY: 0 }; this.mySpot = V(-4.7, 0, 3.2); for (let m = 0; m < 6; m++) { const [x, z] = this.site(m), t = mesh(rbox(2.45, 0.12, 2.1, 0.05), paint('#5a3a20', 0.8), x, 0.06, z), f = mesh(new THREE.PlaneGeometry(2.4, 2.05).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: mineFace(m + 1), roughness: 0.6 }), x, 0.125, z); this.group.add(t, f); } }
+  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 4.9, tilt: 0.52, lookY: 0 }; this.mySpot = V(-4.7, 0, 3.2); for (let m = 0; m < 6; m++) { const [x, z] = this.site(m), t = mesh(rbox(2.45, 0.12, 2.1, 0.05), gloss('#1c1230', 0.4), x, 0.06, z), f = mesh(new THREE.PlaneGeometry(2.4, 2.05).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: mineFace(m + 1), roughness: 0.6 }), x, 0.125, z); this.group.add(t, f); } }
   private site(m: number) { return [((m % 3) - 1) * 2.62, m < 3 ? -2.3 : -0.05]; }
   protected override onState(v: MineView, first: boolean) { this.fresh = !first && v.rollId !== this.roll; this.roll = v.rollId; }
   layout(v: MineView): Piece[] {
     const out: Piece[] = [], n = v.score.length, pay = v.phase === 'pay' || v.over;
-    v.gold.forEach((g, m) => { const [x, z] = this.site(m); g.forEach((b, i) => { const w = pay ? v.pay.filter((p) => p.mine === m)[i] : undefined, to = w ? this.near(w.seat, w.seat === this.snap.mySeat ? 3.4 : 4.3, (i - 1) * 0.4 + (m % 3) * 0.5 - 0.5, 0.05) : undefined, base = `b${v.round}-${m}-${i}`, step = Math.min(0.62, 1.7 / g.length), px = x - 0.42 + i * step;
-      out.push({ id: base, look: 'b', make: goldBar, pos: to ?? [px, 0.13, z - 0.62], rot: [0, to ? 0.4 : 0, 0], delay: 500 + m * 200 }); if (!to) out.push({ id: base + 'n', look: `${b}`, still: true, pos: [px, 0.375, z - 0.6], rot: [-1.3, 0, 0], make: plaque(`kg${b}`, 0.34, 0.3, (c, W, H) => { c.fillStyle = '#ffe9a0'; c.fillRect(0, 0, W, H); label(c, `${b}`, W / 2, H / 2 + 6, 150); }) }); });
-      const h = Math.min(0.31, 1.35 / n); let row = 0; v.placed[m].forEach((k, seat) => { if (!k) return; const col = this.color(seat), clash = v.placed[m].some((q, j) => j !== seat && q === k), size = Math.min(0.27, h * 0.88); for (let j = 0; j < k; j++) out.push({ id: `d${v.round}-${m}-${seat}-${j}`, look: 'd', make: () => makeDie(size, col, pale(col) ? INK : '#ffffff'), pos: [x - 1.03 + j * (size + 0.02), 0.13 + size / 2, z - 0.22 + row * h], quat: dieQuat(m + 1), scale: size, from: [((j - k / 2) * 0.5), 0.6, 2.6], delay: j * 40 }); if (clash) out.push({ id: `x${v.round}-${m}-${seat}`, look: `${k}`, still: true, pos: [x + 1.02, 0.14, z - 0.22 + row * h], rot: [LIE, 0, 0], make: plaque('tie', 0.3, 0.2, (c, W, H) => { c.fillStyle = BAD; c.fillRect(0, 0, W, H); label(c, '비김', W / 2, H / 2 + 3, 86, '#fff'); }) }); row++; }); });
+    v.gold.forEach((g, m) => { const [x, z] = this.site(m); g.forEach((b, i) => { const w = pay ? v.pay.filter((p) => p.mine === m)[i] : undefined, to = w ? this.near(w.seat, w.seat === this.snap.mySeat ? 3.4 : 4.3, (i - 1) * 0.4 + (m % 3) * 0.5 - 0.5, 0.05) : undefined, base = `b${v.round}-${m}-${i}`, step = Math.min(0.6, 1.3 / Math.max(1, g.length - 1)), px = x - 0.62 + i * step;
+      out.push({ id: base, look: 'b', make: bill(b), pos: to ?? [px, 0.135 + i * 0.012, z - 0.36], rot: [LIE, 0, to ? 0.3 : 0], delay: 500 + m * 200 }); });
+      const h = Math.min(0.29, 1.15 / n); let row = 0; v.placed[m].forEach((k, seat) => { if (!k) return; const col = this.color(seat), clash = v.placed[m].some((q, j) => j !== seat && q === k), size = Math.min(0.27, h * 0.88); for (let j = 0; j < k; j++) out.push({ id: `d${v.round}-${m}-${seat}-${j}`, look: 'd', make: () => makeDie(size, col, pale(col) ? INK : '#ffffff'), pos: [x - 1.03 + j * (size + 0.02), 0.13 + size / 2, z + 0.02 + row * h], quat: dieQuat(m + 1), scale: size, from: [((j - k / 2) * 0.5), 0.6, 2.6], delay: j * 40 }); if (clash) out.push({ id: `x${v.round}-${m}-${seat}`, look: `${k}`, still: true, pos: [x + 1.02, 0.14, z + 0.02 + row * h], rot: [LIE, 0, 0], make: plaque('tie', 0.3, 0.2, (c, W, H) => { c.fillStyle = BAD; c.fillRect(0, 0, W, H); label(c, '비김', W / 2, H / 2 + 3, 86, '#fff'); }) }); row++; }); });
     const col = this.color(v.turn), N = v.roll.length, from = this.near(v.turn, 5, 0, 1.5), fresh = this.fresh; this.fresh = false; if (fresh && N) sfx.dice();
     v.roll.forEach((f, k) => { const x = ((k % 4) - (Math.min(4, N) - 1) / 2) * 0.8, z = 2.25 + Math.floor(k / 4) * 0.82, p = V(x, 0.31, z); out.push({ id: `r${v.rollId}-${k}`, look: 'r', still: true, scale: 0.6, quat: dieQuat(f, k), pos: [x, 0.31, z], make: () => { const d = makeDie(0.6, col, pale(col) ? INK : '#ffffff'); if (fresh) throwDie(d, f, p, V(from[0] + k * 0.2, 1.5, from[2]), k * 35); return d; }, tap: this.my ? () => this.act({ t: 'pick', face: f }) : undefined }); });
     return out;

@@ -4,14 +4,14 @@ import { isInt, shuffle } from '../engine.ts';
 
 export const COURT = [
   { name: '', icon: '', text: '' },
-  { name: '문지기 고양이', icon: 'cat', text: '한 명의 카드를 맞혀요. 맞으면 그 사람은 탈락해요. (문지기는 못 불러요)' },
-  { name: '점쟁이 앵무', icon: 'parrot', text: '한 명의 카드를 나만 몰래 봐요.' },
-  { name: '결투사 고슴도치', icon: 'hedgehog', text: '한 명과 카드를 비교해 작은 쪽이 탈락해요.' },
-  { name: '문단속 거북', icon: 'turtle', text: '다음 내 차례까지 아무도 나를 고를 수 없어요.' },
-  { name: '장난꾸러기 여우', icon: 'fox', text: '한 명(나도 돼요)이 카드를 버리고 새로 뽑아요. 공주를 버리면 탈락!' },
-  { name: '임금님 곰', icon: 'bear', text: '한 명과 카드를 서로 바꿔요.' },
-  { name: '비밀 많은 물범', icon: 'seal', text: '아무 일도 없어요. 단, 여우나 임금님과 함께 들면 꼭 이 카드를 내야 해요.' },
-  { name: '토끼 공주', icon: 'rabbit', text: '내거나 버리면 바로 탈락해요. 끝까지 지키세요!' },
+  { name: '경비병', icon: 'p_guard', text: '한 명의 카드를 맞혀요. 맞으면 그 사람은 탈락해요. (경비병은 못 불러요)' },
+  { name: '사제', icon: 'p_priest', text: '한 명의 카드를 나만 몰래 봐요.' },
+  { name: '남작', icon: 'p_baron', text: '한 명과 카드를 비교해 작은 쪽이 탈락해요.' },
+  { name: '시녀', icon: 'p_maid', text: '다음 내 차례까지 아무도 나를 고를 수 없어요.' },
+  { name: '왕자', icon: 'p_prince', text: '한 명(나도 돼요)이 카드를 버리고 새로 뽑아요. 공주를 버리면 탈락!' },
+  { name: '왕', icon: 'p_king', text: '한 명과 카드를 서로 바꿔요.' },
+  { name: '백작 부인', icon: 'p_countess', text: '아무 일도 없어요. 단, 왕이나 왕자와 함께 들면 꼭 이 카드를 내야 해요.' },
+  { name: '공주', icon: 'p_princess', text: '내거나 버리면 바로 탈락해요. 끝까지 지키세요!' },
 ];
 const deckFor = (n: number) => (n <= 4 ? [0, 5, 2, 2, 2, 2, 1, 1, 1] : [0, 7, 3, 3, 3, 2, 1, 1, 1]).flatMap((k, i) => Array(k).fill(i) as number[]);
 export const goalFor = (n: number) => (n <= 3 ? 3 : 2);
@@ -21,7 +21,7 @@ export interface LetterView extends Omit<LetterState, 'hands' | 'deck' | 'hidden
 export type LetterAction = { t: 'play'; card: number; target?: number; guess?: number } | { t: 'next' };
 export const aims = (k: number) => k === 1 || k === 2 || k === 3 || k === 5 || k === 6;
 export const targets = (v: { out: boolean[]; safe: boolean[] }, p: number, k: number) => v.out.flatMap((o, i) => (!o && !v.safe[i] && (i !== p || k === 5) ? [i] : []));
-export const mustSeal = (hand: number[]) => hand.includes(7) && (hand.includes(5) || hand.includes(6));
+export const mustCountess = (hand: number[]) => hand.includes(7) && (hand.includes(5) || hand.includes(6));
 const say = (s: LetterState, t: string) => { s.log = [...s.log.slice(-7), t]; };
 const forget = (s: LetterState, p: number) => { for (const k of s.know) k[p] = null; };
 function deal(s: LetterState, first: number, rng: Rng) {
@@ -42,7 +42,7 @@ export const letter: GameEngine<LetterState, LetterAction, LetterView> = {
     if (s.phase === 'end') { if (a.t !== 'next') return '다음 라운드를 시작해 주세요.'; s.round++; deal(s, s.best[0], rng); s.tick++; return null; }
     if (a.t !== 'play' || !s.hands[p].includes(a.card)) return '낼 카드를 골라 주세요.';
     const k = a.card, hand = s.hands[p];
-    if (mustSeal(hand) && k !== 7) return '여우나 임금님과 함께 들면 물범을 내야 해요.';
+    if (mustCountess(hand) && k !== 7) return '왕이나 왕자와 함께 들면 백작 부인을 내야 해요.';
     const can = aims(k) ? targets(s, p, k) : [], t = can.length ? a.target ?? -1 : null;
     if (t !== null && !can.includes(t)) return '고를 수 없는 상대예요.';
     if (k === 1 && t !== null && !isInt(a.guess, 2, 8)) return '맞힐 카드를 골라 주세요.';
@@ -66,7 +66,7 @@ export const letter: GameEngine<LetterState, LetterAction, LetterView> = {
   view: ({ hands, deck, hidden, know, ...s }, seat) => ({ ...s, hand: seat === null ? [] : hands[seat], counts: hands.map((h) => h.length), deck: deck.length, know: seat === null ? hands.map(() => null) : know[seat] }),
   bot(v, p, rng) {
     if (v.phase === 'end') return { t: 'next' };
-    if (mustSeal(v.hand)) return { t: 'play', card: 7 };
+    if (mustCountess(v.hand)) return { t: 'play', card: 7 };
     const left = counts(v.out.length); for (const x of [...v.played.flat(), ...v.hand]) left[x]--;
     const play = (k: number): { score: number; a: LetterAction } => {
       const keep = v.hand[v.hand.indexOf(k) ? 0 : 1], can = aims(k) ? targets(v, p, k) : [], base = 3 - k * 0.45 + rng() * 0.6;
