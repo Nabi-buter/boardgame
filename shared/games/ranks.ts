@@ -9,7 +9,7 @@ export const placeName = (k: number, n: number) => (k === 0 ? '왕' : k === n - 
 export interface RanksState { hands: number[][]; /** 신분이 높은 순서의 좌석 */ order: number[]; turn: number; pile: { rank: number; n: number; seat: number } | null; played: { seat: number; cards: number[] } | null; passes: number; passed: boolean[]; out: number[]; phase: 'revolt' | 'tax' | 'play' | 'end'; tax: { from: number; to: number; n: number }[]; deal: number; score: number[]; places: number[]; log: string[]; tick: number; over: boolean }
 export interface RanksView extends Omit<RanksState, 'hands'> { hand: number[]; counts: number[] }
 export type RanksAction = { t: 'play'; cards: number[] } | { t: 'pass' } | { t: 'give'; cards: number[] } | { t: 'revolt'; yes: boolean } | { t: 'next' };
-const say = (s: RanksState, t: string) => { s.log = [...s.log.slice(-7), t]; };
+const say = (s: RanksState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 /** 어릿광대는 함께 낸 카드와 같은 숫자가 된다 */
 export const rankOf = (c: number[]) => { const r = c.filter((x) => x !== JESTER); return r.length ? (r.every((x) => x === r[0]) ? r[0] : 0) : JESTER; };
 const remove = (h: number[], c: unknown): number[] | null => { if (!Array.isArray(c) || !c.length) return null; const r = [...h]; for (const x of c) { const i = r.indexOf(x as number); if (i < 0) return null; r.splice(i, 1); } return r; };

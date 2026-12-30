@@ -45,7 +45,7 @@ export function bestMove(board: Laid[], hand: number[], rng: () => number): { ti
   const go = (laid: Laid[], rest: number[]) => { for (const id of rest) for (const s of spotsFor(board, laid, id)) { if (budget-- < 0) return; const tiles = [...laid, { id, ...s }], points = scoreOf(board, tiles), v = points + rng() * 0.4; if (v > top) { top = v; best = { tiles, points }; } if (tiles.length < 6) go(tiles, rest.filter((x) => x !== id && !(toneOf(x) === toneOf(id) && shapeOf(x) === shapeOf(id)))); } };
   go([], hand); return best;
 }
-const say = (s: ShapesState, t: string) => { s.log = [...s.log.slice(-5), t]; };
+const say = (s: ShapesState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 export const shapes: GameEngine<ShapesState, ShapesAction, ShapesView> = {
   create(n, rng) { const bag = shuffle(Array.from({ length: 108 }, (_, i) => i), rng); return { hands: Array.from({ length: n }, () => bag.splice(0, HAND)), bag, board: [], score: Array(n).fill(0), turn: 0, idle: 0, last: null, log: [], tick: 0, over: false }; },
   actors: (s) => (s.over ? [] : [s.turn]),

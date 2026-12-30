@@ -48,7 +48,7 @@ export const snack: GameEngine<SnackState, SnackAction, SnackView> = {
       if (!s.hands[0].length) {
         const hot = rankScore(s.plates.map((x) => x.reduce((q, c) => q + rolls(c), 0)), [7, 3]), pts = s.plates.map((x, i) => plateScore(x) + hot[i]);
         s.lastRound = pts; s.score = s.score.map((x, i) => x + pts[i]); s.puddings = s.puddings.map((x, i) => x + s.plates[i].filter((c) => dishOf(c) === PUDDING).length);
-        s.log = [...s.log.slice(-4), `${s.round}라운드: ${pts.map((x, i) => `{${i}} +${x}`).join(', ')}`];
+        s.log = [...s.log.slice(-299), `${s.round}라운드: ${pts.map((x, i) => `{${i}} +${x}`).join(', ')}`];
         if (s.round >= ROUNDS) {
           const hi = rankScore(s.puddings, [7]), lo = Math.min(...s.puddings), few = s.puddings.filter((d) => d === lo).length;
           s.score = s.score.map((x, i) => x + hi[i] - (s.puddings[i] === lo && lo !== Math.max(...s.puddings) ? Math.floor(5 / few) : 0)); s.over = true;

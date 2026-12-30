@@ -9,7 +9,7 @@ export const cardName = (c: number) => (c === WILD ? '색 바꾸기' : c === FOU
 export interface ColorsState { hands: number[][]; deck: number[]; pile: number[]; hue: number; turn: number; dir: 1 | -1; drew: number | null; /** 한 장 남았는데 아직 외치지 않은 사람 */ risk: number | null; log: string[]; tick: number; winner: number | null; idle: number; /** 맨 위 카드를 낸 사람 */ by: number }
 export interface ColorsView extends Omit<ColorsState, 'hands' | 'deck' | 'pile'> { hand: number[]; counts: number[]; deck: number; piled: number; top: number; under: number[] }
 export type ColorsAction = { t: 'play'; card: number; hue?: number } | { t: 'draw' } | { t: 'pass' } | { t: 'call' } | { t: 'catch' };
-const say = (s: ColorsState, t: string) => { s.log = [...s.log.slice(-6), t]; };
+const say = (s: ColorsState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 export function canPlay(top: number, hue: number, hand: number[], c: number) { if (c === WILD) return true; if (c === FOUR) return !hand.some((x) => hueOf(x) === hue); return hueOf(c) === hue || (top < WILD && valOf(c) === valOf(top)); }
 function take(s: ColorsState, p: number, n: number, rng: Rng) { let k = 0; for (; k < n; k++) { if (!s.deck.length) { if (s.pile.length < 2) break; s.deck = shuffle(s.pile.splice(0, s.pile.length - 1), rng); } s.hands[p].push(s.deck.pop()!); } s.hands[p].sort((a, b) => a - b); return k; }
 const step = (s: ColorsState, k = 1) => { const n = s.hands.length; s.turn = (((s.turn + s.dir * k) % n) + n) % n; s.drew = null; };

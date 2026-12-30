@@ -24,7 +24,7 @@ import { BAD, GOOD, INK, LIE, LIT, TableView, backTex, cardTex, drawn, flat, ico
 import type { P3, Piece } from './table.ts';
 
 type Snap = GameSnapshot; type Send = (a: unknown) => void;
-const cloth = (r: number, color: string) => [mesh(new THREE.CylinderGeometry(r, r, 0.04, 90), surface('velvet', { color, repeat: 3, rough: 0.95 }), 0, 0.02, 0), mesh(new THREE.TorusGeometry(r, 0.035, 10, 100).rotateX(Math.PI / 2), GOLD(), 0, 0.04, 0)];
+const cloth = (r: number, color: string) => [mesh(new THREE.CylinderGeometry(r, r, 0.04, 90), surface('velvet', { color, repeat: 3, rough: 0.95 }), 0, 0.02, 0), mesh(new THREE.TorusGeometry(r, 0.035, 10, 100).rotateX(Math.PI / 2).scale(1, 0.12, 1), GOLD(), 0, 0.041, 0)];
 /** 그림을 붙인 두툼한 정사각 타일. 한 변이 1이고 앞은 +z */
 const slabGeo = rbox(1, 1, 0.12, 0.03, 2), topGeo = new THREE.PlaneGeometry(0.965, 0.965);
 function slab(map: THREE.Texture, edge = '#d8c09a', ghost = false) { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ map, roughness: 0.55, transparent: ghost, opacity: ghost ? 0.88 : 1 }), t = mesh(topGeo, m, 0, 0, 0.064); t.castShadow = false; g.add(mesh(slabGeo, paint(edge, 0.7)), t); g.userData = { size: [1, 1], face: m }; return g; }
@@ -51,7 +51,7 @@ export class CastleTable extends TableView<CastleView> {
       if (q.man) { const [a, b] = anchor(q.t, q.r, q.man.f), p = at(q.x + a, q.y + b, 0.1 + 0.07 * F); out.push({ id: `m${i}`, look: `${q.man.seat}`, make: () => meeple(this.color(q.man!.seat)), pos: p, scale: F * 0.92, from: this.near(q.man.seat, 4.8) }); }
       else if (i === last && this.my && v.phase === 'man') for (const f of openFeats(v.board, q)) { const [a, b] = anchor(q.t, q.r, f); out.push({ id: `a${f}`, look: 'a', still: true, make: () => spot(0.2), pos: at(q.x + a, q.y + b, 0.1 + 0.1 * F), scale: Math.max(0.75, F), tap: () => this.act({ t: 'man', f }) }); }
     });
-    v.men.forEach((n, i) => { for (let k = 0; k < n; k++) out.push({ id: `s${i}-${k}`, look: 's', make: () => meeple(this.color(i)), pos: this.near(i, i === this.snap.mySeat ? 5.35 : 4.95, (k - (MEN - 1) / 2) * 0.3, 0.04), scale: 0.56 }); });
+    v.men.forEach((n, i) => { for (let k = 0; k < n; k++) out.push({ id: `s${i}-${k}`, look: 's', make: () => meeple(this.color(i)), pos: this.near(i, i === this.snap.mySeat ? 5.35 : 5.2, i === this.snap.mySeat ? (k - (MEN - 1) / 2) * 0.3 : 0.6 + k * 0.26, 0.04), scale: 0.56 }); });
     if (v.tile >= 0) {
       if (!s) out.push({ id: 'hold', look: `${v.tile}`, make: () => slab(texture(`tiles/c${v.tile}`)), pos: hold, rot: rot(0), scale: 1.15, from: [0, 1.5, 0] });
       if (this.my) for (const o of open) if (!s || s.x !== o.x || s.y !== o.y) out.push({ id: `o${o.x},${o.y}`, look: 'o', still: true, make: slot, pos: at(o.x, o.y, 0.07), rot: [LIE, 0, 0], scale: F, tap: () => { sel.value = { x: o.x, y: o.y, r: s && o.rs.includes(s.r) ? s.r : o.rs[0] }; } });
@@ -70,7 +70,7 @@ export class RealmTable extends TableView<RealmView> {
     const dom = (id: string, d: number, x: number, z: number, u: number, extra: Partial<Piece> = {}) => [0, 1].forEach((h) => out.push({ id: `${id}${h}`, look: `${d}`, make: () => slab(landTex(DOMINO[d][h * 2], DOMINO[d][h * 2 + 1])), pos: [x + (h - 0.5) * u, 0.1, z], rot: [LIE, 0, 0], scale: u, ...extra }));
     v.realms.forEach((m, p) => {
       const mine = p === seat, cells = [CASTLE, ...m.flatMap((x, i) => (x ? [i] : [])), ...(mine ? goal : [])], xs = cells.map((i) => i % SPAN), ys = cells.map((i) => Math.floor(i / SPAN)), w = Math.max(4, Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1), F = (mine ? 3.7 : n === 2 ? 2.7 : 2.1) / w, cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-      const k = (p - seat + n) % n, [bx, bz] = mine ? [0, 3.0] : n === 2 || (n === 4 && k === 2) ? [0, n === 2 ? -3.55 : -3.75] : [(n === 3 ? k === 1 : k === 1) ? -4.05 : 4.05, n === 3 ? -2.0 : -0.6], at = (c: number, y: number): P3 => [bx + ((c % SPAN) - cx) * F, y, bz + (Math.floor(c / SPAN) - cy) * F];
+      const k = (p - seat + n) % n, [bx, bz] = mine ? [0, 3.0] : n === 2 || (n === 4 && k === 2) ? [0, n === 2 ? -3.55 : -3.75] : [(n === 3 ? k === 1 : k === 1) ? -3.85 : 3.85, n === 3 ? -2.0 : -0.6], at = (c: number, y: number): P3 => [bx + ((c % SPAN) - cx) * F, y, bz + (Math.floor(c / SPAN) - cy) * F];
       out.push({ id: `c${p}`, look: 'c', make: () => slab(texture('tiles/castle'), this.color(p)), pos: at(CASTLE, 0.1), rot: [LIE, 0, 0], scale: F }, { id: `k${p}`, look: 'k', make: () => meeple(this.color(p)), pos: at(CASTLE, 0.1 + 0.07 * F), scale: F * 1.0 });
       m.forEach((x, c) => { if (x) out.push({ id: `r${p}-${c}`, look: `${x.k}${x.c}`, make: () => slab(landTex(x.k, x.c)), pos: at(c, 0.1), rot: [LIE, 0, 0], scale: F, from: [0, 0.8, -0.8] }); });
       if (!mine || me === null) return;
@@ -80,7 +80,7 @@ export class RealmTable extends TableView<RealmView> {
     const row = (o: RealmView['next'], id: string, z: number, u: number, pick: boolean) => o.forEach((q, i) => { const x = (i - (o.length - 1) / 2) * u * 2.25; if (id === 'L' && (i < v.at || (i === v.at && v.hold === null))) return; if (id === 'L' && i === v.at && s) return;
       dom(`${id}${q.d}-`, q.d, x, z, u, { from: [0, 1.4, -1], lit: id === 'L' && i === v.at && LIT, tap: pick && q.by === null ? () => { sel.value = null; this.act({ t: 'pick', i }); } : undefined });
       if (q.by !== null) out.push({ id: `${id}k${q.d}`, look: `${q.by}`, make: () => meeple(this.color(q.by!)), pos: [x, 0.15, z], scale: 0.85, from: this.near(q.by, 4) }); });
-    row(v.next, 'N', 0.36, n === 4 ? 0.66 : 0.8, this.my && v.phase === 'pick'); row(v.line, 'L', -1.02, n === 4 ? 0.54 : 0.62, false);
+    row(v.next, 'N', 0.36, n === 4 ? 0.58 : 0.8, this.my && v.phase === 'pick'); row(v.line, 'L', -1.02, n === 4 ? 0.5 : 0.62, false);
     return out;
   }
 }
@@ -98,7 +98,7 @@ const climbMap = () => drawn('climb-map', 1456, 1296, (c, W, H) => {
 });
 export class ClimbTable extends TableView<ClimbState> {
   private roll = -1; private fresh = false;
-  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.0, tilt: 0.42, lookY: 0 }; this.mySpot = V(-4.9, 0, 3.95); this.group.add(mesh(rbox(BW + 0.24, TOP, BH + 0.24, 0.06), surface('walnut', { repeat: 1.4, rough: 0.35, color: '#7a5236' }), 0, TOP / 2, 0), mesh(new THREE.PlaneGeometry(BW, BH).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: climbMap(), roughness: 0.6 }), 0, TOP + 0.004, 0)); }
+  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.2, tilt: 0.42, lookY: 0 }; this.mySpot = V(-3.6, 0, 4.8); this.zone = [4.67, -4.17, 4.17]; this.group.add(mesh(rbox(BW + 0.24, TOP, BH + 0.24, 0.06), surface('walnut', { repeat: 1.4, rough: 0.35, color: '#7a5236' }), 0, TOP / 2, 0), mesh(new THREE.PlaneGeometry(BW, BH).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: climbMap(), roughness: 0.6 }), 0, TOP + 0.004, 0)); }
   protected override onState(v: ClimbState, first: boolean) { this.fresh = !first && v.rollId !== this.roll; this.roll = v.rollId; }
   layout(v: ClimbState): Piece[] {
     const out: Piece[] = [], n = v.camp.length, at = (c: number, k: number, dx = 0, y = TOP): P3 => [colX(c) + dx, y, rowZ(c, k)];
@@ -119,6 +119,8 @@ const ruinFace = (d: Card, left: number, taken: boolean) => cardTex(`ruin:${d.k}
   else { const r = RELICS[d.n]; sheet(c, W, H, '#fff2c0', '#c8901c', '#4a2a0c'); c.globalAlpha = taken ? 0.25 : 1; icon(c, r.icon, W / 2, 118, 162); c.globalAlpha = 1; label(c, taken ? '가져갔어요' : r.name, W / 2, H - 70, 28, INK, { max: W - 26 }); label(c, `${r.v}점`, W / 2, H - 34, 32, '#8a2a0c'); }
 });
 export class RuinsTable extends TableView<RuinsView> {
+  /** 앞쪽 옆자리 판은 말과 이름표에 가리지 않게 위로 올린다 */
+  private lift(p: P3, mine: boolean): P3 { return mine || p[2] < 1.9 ? p : [Math.sign(p[0]) * Math.max(3.1, Math.abs(p[0])), p[1], 1.9]; }
   constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.3, tilt: 0.52, lookY: 0.05 }; this.mySpot = V(-4.3, 0, 3.7); this.group.add(...cloth(5.75, '#4a5a3a')); }
   layout(v: RuinsView): Piece[] {
     const out: Piece[] = [], n = v.bank.length, back = backTex('ruins', '#8a6a2a', '#3a2a14', 'r_mask'), L = v.path.length, per = 5, rows = Math.max(1, Math.ceil(L / per)), S = rows > 2 ? 0.68 : rows > 1 ? 0.88 : 1.02, gap = 1.0 * S, rz = 1.36 * S;
@@ -126,10 +128,10 @@ export class RuinsTable extends TableView<RuinsView> {
     v.path.forEach((s: Step, i) => { const [x, z] = at(i), bad = v.bust !== null && s.card.k === 'trap' && s.card.n === v.bust; out.push({ id: `c${v.round}-${i}`, look: `${s.card.k}${s.card.n}:${s.left}:${s.taken !== undefined}`, make: () => flat(ruinFace(s.card, s.left, s.taken !== undefined), back), pos: [x, 0.07, z], rot: [LIE, 0, 0], scale: S, from: [0, 0.9, -3.4], lit: bad ? BAD : i === L - 1 && LIT }); });
     const [ex, ez] = at(L - 1), live = v.inside.flatMap((x, i) => (x ? [i] : []));
     v.bank.forEach((b, i) => {
-      const mine = i === this.snap.mySeat, a = this.near(i, mine ? 4.1 : 4.05, 0, 0.06), k = live.indexOf(i), home = this.near(i, mine ? 4.1 : 4.05, 0, 0.04), st = v.phase === 'end' ? '' : !v.inside[i] ? '돌아옴' : v.picked[i] ? '골랐어요' : '탐험 중';
-      out.push({ id: `t${i}`, look: 't', make: () => tent(this.color(i)), pos: [a[0] - 0.75, 0.04, a[2] - 0.85], scale: 1.6, rot: [0, 0.3, 0] });
+      const mine = i === this.snap.mySeat, R = mine || Math.cos(this.angle(i)) > 0.6 ? 4.1 : 3.75, a = this.lift(this.near(i, R, 0, 0.06), mine), k = live.indexOf(i), home = a, st = v.phase === 'end' ? '' : !v.inside[i] ? '돌아옴' : v.picked[i] ? '골랐어요' : '탐험 중';
+      out.push({ id: `t${i}`, look: 't', make: () => tent(this.color(i)), pos: [a[0] + (a[0] < -0.5 && a[2] < -1 ? 0.68 : -0.68), 0.04, a[2] - 0.72], scale: 1.15, rot: [0, 0.3, 0] });
       out.push({ id: `b${i}`, look: `${b}:${v.hand[i]}:${st}:${v.relics[i]}`, still: true, make: plaque('', 1.9, 0.88, (c, W, H) => { c.fillStyle = v.inside[i] ? '#fff2c8' : '#f0eadc'; c.fillRect(0, 0, W, H); c.fillStyle = this.color(i); c.fillRect(0, 0, 7, H); icon(c, 'gem2', 32, 26, 34, false); label(c, `${v.hand[i]}`, 68, 27, 30, '#1a7a4a'); icon(c, 'cask', 120, 26, 34, false); label(c, `${b}`, 158, 27, 30); v.relics[i].slice(0, 5).forEach((r, q) => icon(c, RELICS[r].icon, 26 + q * 24, 66, 28, false)); if (st) label(c, st, v.relics[i].length ? W - 32 : W / 2, 67, 21, '#7a5a2a', { max: v.relics[i].length ? 54 : W - 30 }); }), pos: a, rot: [LIE, 0, 0] });
-      const c = live.length; out.push({ id: `p${i}`, look: 'p', make: () => makePawn(this.color(i), 0.42), pos: k >= 0 ? [ex + (k - (c - 1) / 2) * Math.min(0.24, 1 / c) , 0.09, ez + 0.62 * S + (k % 2) * 0.16] : [home[0] + 0.55, 0.04, home[2] - 0.75], scale: 0.42 });
+      const c = live.length; out.push({ id: `p${i}`, look: 'p', make: () => makePawn(this.color(i), 0.42), pos: k >= 0 ? [ex + (k - (c - 1) / 2) * Math.min(0.24, 1 / c) , 0.09, ez + 0.86 * S + (k % 2) * 0.16] : [home[0] + 0.55, 0.04, home[2] - 0.75], scale: 0.42 });
     });
     out.push({ id: 'info', look: `${v.round}${v.gone}`, still: true, pos: [0, 0.065, 2.35], rot: [LIE, 0, 0], make: plaque('', 3.3, 0.49, (c, W, H) => { sheet(c, W, H, '#3a4a2c', '#26321c', '#c8a04a', 1.4); label(c, `탐험 ${v.round}/5`, 24, H / 2, 10, '#ffe08a'); TRAPS.forEach((t, i) => { const x = 58 + i * 28; icon(c, t.icon, x, H / 2, 19, false); label(c, `${3 - v.gone[i]}`, x + 13, H / 2 + 5, 8.5, '#fff'); }); }) });
     void n; return out;
@@ -178,7 +180,7 @@ export class KaijuTable extends TableView<KaijuView> {
   layout(v: KaijuView): Piece[] {
     const out: Piece[] = [], me = this.snap.mySeat, turnMine = this.my && v.phase === 'roll', keep = (sel.value?.keep as boolean[] | undefined) ?? v.kept, two = v.hp.length >= 5;
     v.who.forEach((w, i) => {
-      const mine = i === me, a = this.near(i, 3.75, 0, 0.06), c = v.city.indexOf(i), home: P3 = mine ? [3.15, 0.04, 3.55] : [a[0] - 0.35, 0.04, a[2] - 0.72], pos: P3 = c === 0 ? [two ? -0.75 : 0, 0.14, -0.62] : c === 1 ? [1.18, 0.14, -0.62] : home, b: P3 = mine ? [0, 0.06, 4.55] : a;
+      const mine = i === me, a = this.near(i, 3.5, 0, 0.06), c = v.city.indexOf(i), home: P3 = mine ? [3.15, 0.04, 3.55] : Math.abs(a[0]) < 0.5 ? [-1.55, 0.04, a[2] + 0.1] : [a[0] - 0.35, 0.04, a[2] - 0.72], pos: P3 = c === 0 ? [two ? -0.75 : 0, 0.14, -0.62] : c === 1 ? [1.18, 0.14, -0.62] : home, b: P3 = mine ? [0, 0.06, 4.55] : a;
       if (v.hp[i]) out.push({ id: `k${i}`, look: `${w}`, make: () => standee(w, this.color(i)), pos, scale: c >= 0 ? 1.05 : 0.82, rot: [0, 0, 0] });
       out.push({ id: `b${i}`, look: `${v.vp[i]},${v.hp[i]},${v.bolts[i]},${v.keep[i]}`, still: true, pos: b, rot: [LIE, 0, 0], make: plaque('', 1.9, 0.78, (x, W, H) => { x.fillStyle = v.hp[i] ? '#fffaf0' : '#a8a098'; x.fillRect(0, 0, W, H); x.fillStyle = this.color(i); x.fillRect(0, 0, 6, H); label(x, MONSTERS[w].name, 12, 14, 14, '#5a4a3a', { align: 'left' }); if (!v.hp[i]) { label(x, '쓰러짐', W / 2, 46, 26, '#5a2a1c'); return; } ([['star', `${v.vp[i]}`], ['heart', `${v.hp[i]}/${maxHp(v, i)}`], ['k_bolt', `${v.bolts[i]}`]] as const).forEach(([n, t], k) => { const q = [22, 68, 150][k]; icon(x, n, q, 40, 26, false); label(x, t, q + 14, 41, 20, INK, { align: 'left' }); }); v.keep[i].slice(0, 7).forEach((p, k) => { x.fillStyle = '#cfe4f8'; x.beginPath(); x.roundRect(10 + k * 27, 58, 25, 20, 4); x.fill(); label(x, POWERS[p].name.slice(0, 2), 22.5 + k * 27, 68.5, 11.5, '#1c4a8a'); }); }) });
     });

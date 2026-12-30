@@ -25,7 +25,7 @@ export interface CoupState {
 }
 export interface CoupView extends Omit<CoupState, 'hands' | 'deck'> { hand: number[]; counts: number[]; deck: number }
 export type CoupAction = { t: 'move'; m: Move; target?: number } | { t: 'pass' } | { t: 'doubt' } | { t: 'block'; role: number } | { t: 'lose'; i: number } | { t: 'keep'; is: number[] };
-const say = (s: CoupState, t: string) => { s.log = [...s.log.slice(-7), t]; };
+const say = (s: CoupState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 const live = (c: number[]) => c.flatMap((n, i) => (n ? [i] : []));
 const counts = (s: CoupState) => s.hands.map((h) => h.length);
 type Pub = Pick<CoupState, 'phase' | 'play' | 'block' | 'passed' | 'turn' | 'lose'>;

@@ -10,7 +10,7 @@ export const boom = (total: number, c: number) => { const t = after(total, c); r
 export interface LoboState { hands: number[][]; deck: number[]; pile: number[]; total: number; turn: number; dir: 1 | -1; need: number; lives: number[]; hit: { seat: number; total: number; big: boolean } | null; log: string[]; tick: number; round: number; phase: 'play' | 'end'; next: number; by: number; piled: number }
 export interface LoboView extends Omit<LoboState, 'hands' | 'deck' | 'pile'> { hand: number[]; counts: number[]; deck: number; pile: number[] }
 export type LoboAction = { t: 'play'; card: number } | { t: 'next' };
-const say = (s: LoboState, t: string) => { s.log = [...s.log.slice(-6), t]; }, alive = (s: { lives: number[] }) => s.lives.flatMap((l, i) => (l >= 0 ? [i] : []));
+const say = (s: LoboState, t: string) => { s.log = [...s.log.slice(-299), t]; }, alive = (s: { lives: number[] }) => s.lives.flatMap((l, i) => (l >= 0 ? [i] : []));
 function deal(s: LoboState, rng: Rng) { s.deck = shuffle([...DECK], rng); s.pile = []; s.total = 0; s.dir = 1; s.need = 1; s.hands = s.lives.map((l) => (l >= 0 ? s.deck.splice(0, 5) : [])); s.phase = 'play'; s.turn = s.next; }
 const step = (s: LoboState, from: number) => { const n = s.lives.length; let p = from; do p = (p + s.dir + n) % n; while (s.lives[p] < 0); return p; };
 export const lobo: GameEngine<LoboState, LoboAction, LoboView> = {

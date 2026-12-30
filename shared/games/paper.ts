@@ -42,7 +42,7 @@ export function eachMove(s: B, p: number, pieces: number[], f: (m: { piece: numb
 }
 export const canMove = (s: B, p: number) => { let ok = false; eachMove(s, p, s.left[p], () => (ok = true)); return ok; };
 export const covered = (left: number[]) => 89 - left.reduce((a, i) => a + PIECES[i].length, 0);
-const say = (s: PaperState, t: string) => { s.log = [...s.log.slice(-5), t]; };
+const say = (s: PaperState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 export const paper: GameEngine<PaperState, PaperAction, PaperState> = {
   create: (n) => ({ size: SIZES[n], board: Array(SIZES[n] ** 2).fill(-1), left: Array.from({ length: n }, () => PIECES.map((_, i) => i)), out: Array(n).fill(false), turn: 0, last: null, log: [], tick: 0, over: false }),
   actors: (s) => (s.over ? [] : [s.turn]),

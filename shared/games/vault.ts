@@ -10,7 +10,7 @@ export interface VaultView extends Omit<VaultState, 'pool'> { pool: number }
 export type VaultAction = { t: 'guess'; target: number; index: number; n: number } | { t: 'stop' };
 const order = (a: Lock, b: Lock) => a.n - b.n || a.c - b.c;
 const alive = (h: Lock[]) => h.some((x) => !x.open);
-const say = (s: VaultState, t: string) => { s.log = [...s.log.slice(-5), t]; };
+const say = (s: VaultState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 function pass(s: VaultState) {
   if (s.drawn) { s.hands[s.turn].push(s.drawn); s.hands[s.turn].sort(order); s.drawn = null; }
   s.again = false;

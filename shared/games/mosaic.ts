@@ -12,7 +12,7 @@ type W = Pick<MosaicState, 'rows' | 'wall'>;
 export const rowError = (v: W, p: number, row: number, color: number) => (row === 5 ? null : v.rows[p][row].n && v.rows[p][row].color !== color ? '그 줄에는 다른 색이 있어요.' : v.rows[p][row].n > row ? '그 줄은 가득 찼어요.' : v.wall[p][row][wallCol(row, color)] ? '그 줄 벽에 이미 있는 색이에요.' : null);
 export const placeScore = (w: boolean[][], r: number, c: number) => { const run = (dr: number, dc: number) => { let n = 0; for (let k = 1; w[r + dr * k]?.[c + dc * k]; k++) n++; return n; }; const h = run(0, 1) + run(0, -1) + 1, v = run(1, 0) + run(-1, 0) + 1; return (h > 1 ? h : 0) + (v > 1 ? v : 0) || 1; };
 const lost = (n: number) => FLOOR.slice(0, n).reduce((a, b) => a + b, 0);
-const say = (s: MosaicState, t: string) => { s.log = [...s.log.slice(-5), t]; };
+const say = (s: MosaicState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 function fill(s: MosaicState, rng: Rng) { s.plates = s.plates.map(() => { const p: number[] = []; for (let k = 0; k < 4; k++) { if (!s.bag.length) { s.bag = shuffle(s.box, rng); s.box = []; } if (s.bag.length) p.push(s.bag.pop()!); } return p.sort(); }); s.middle = []; s.first = true; }
 function settle(s: MosaicState, rng: Rng) {
   s.gain = s.score.map((_, p) => {

@@ -6,7 +6,7 @@ export const DICE = 8, ROUNDS = 3;
 export interface MineState { gold: number[][]; placed: number[][]; left: number[]; score: number[]; bars: number[]; deck: number[]; turn: number; starter: number; round: number; roll: number[]; phase: 'roll' | 'pick' | 'pay'; pay: { mine: number; seat: number; bar: number }[]; rollId: number; log: string[]; tick: number; over: boolean }
 export type MineAction = { t: 'roll' } | { t: 'pick'; face: number } | { t: 'next' };
 export type MineView = Omit<MineState, 'deck'>;
-const say = (s: MineState, t: string) => { s.log = [...s.log.slice(-5), t]; };
+const say = (s: MineState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 function open(s: MineState, rng: Rng) {
   if (s.deck.length < 30) s.deck = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((v) => Array(v < 5 ? 7 : 5).fill(v)), rng);
   s.gold = Array.from({ length: 6 }, () => { const g: number[] = []; while (g.reduce((a, b) => a + b, 0) < 5) g.push(s.deck.pop()!); return g.sort((a, b) => b - a); });

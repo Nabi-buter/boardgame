@@ -9,6 +9,7 @@ import { isMuted, setMuted } from '../sound.ts';
 import { chat, connected, finding, game, isHost, me, myId, openBox, room, rooms, say, SHELF, shelfCount, shelfPage, shelfSort, toast } from '../state.ts';
 import { PLAYER_COLORS, seatColor } from '../three/util.ts';
 import { Actions, SidePanel, seatNote } from './play.tsx';
+import { Dock } from './dock.tsx';
 import { isNarrow, theStage, useInset } from './stage-link.ts';
 
 export const resultReady = signal(false);
@@ -260,6 +261,7 @@ function Play() {
   return (
     <>
       <ul class="strip" ref={strip}>{g.seats.map((s, i) => <li key={i} class={g.actors.includes(i) ? 'now' : ''}><Dot c={seatColor(g, i)} /><b>{s.name}</b><small>{seatNote(g, i)}</small></li>)}</ul>
+      {!openBox.value && <Dock key={g.session} g={g} />}
       {g.id === 'yacht' && <SidePanel g={g} />}
       {!openBox.value && (resultReady.value && g.result ? <ResultCard /> : <Actions g={g} />)}
     </>

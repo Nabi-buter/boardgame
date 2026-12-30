@@ -17,7 +17,7 @@ export const POWERS: Power[] = [
 export interface KaijuState { who: number[]; vp: number[]; hp: number[]; bolts: number[]; keep: number[][]; city: (number | null)[]; turn: number; phase: 'roll' | 'yield' | 'buy'; dice: number[]; kept: boolean[]; rolls: number; rollId: number; ask: number[]; market: number[]; deck: number[]; used: number[]; winner: number[] | null; hurt: { seat: number; n: number }[]; log: string[]; tick: number }
 export interface KaijuView extends Omit<KaijuState, 'deck' | 'used'> { deck: number }
 export type KaijuAction = { t: 'roll'; keep: boolean[] } | { t: 'done' } | { t: 'stay' } | { t: 'flee' } | { t: 'buy'; id: number } | { t: 'sweep' } | { t: 'end' };
-const say = (s: KaijuState, t: string) => { s.log = [...s.log.slice(-7), t]; };
+const say = (s: KaijuState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 type Has = { keep: number[][] };
 export const has = (s: Has, p: number, name: string) => s.keep[p].some((c) => POWERS[c].name === name);
 export const maxHp = (s: Has, p: number) => (has(s, p, '더 크게!') ? 12 : LIFE);

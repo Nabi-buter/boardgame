@@ -16,7 +16,7 @@ import { BAD, GOOD, INK, LIE, LIT, TableView, backTex, cardTex, flat, icon, labe
 import type { Piece } from './table.ts';
 
 type Snap = GameSnapshot; type Send = (a: unknown) => void;
-const cloth = (r: number, color: string) => [mesh(new THREE.CylinderGeometry(r, r, 0.04, 90), surface('velvet', { color, repeat: 3, rough: 0.95 }), 0, 0.02, 0), mesh(new THREE.TorusGeometry(r, 0.035, 10, 100).rotateX(Math.PI / 2), GOLD(), 0, 0.04, 0)];
+const cloth = (r: number, color: string) => [mesh(new THREE.CylinderGeometry(r, r, 0.04, 90), surface('velvet', { color, repeat: 3, rough: 0.95 }), 0, 0.02, 0), mesh(new THREE.TorusGeometry(r, 0.035, 10, 100).rotateX(Math.PI / 2).scale(1, 0.12, 1), GOLD(), 0, 0.041, 0)];
 /** 앞면(+z)에 그림이 있는 두툼한 조각 */
 function block(w: number, h: number, d: number, body: THREE.Material, map: THREE.Texture | null) { const g = new THREE.Group(); g.add(mesh(rbox(w, h, d, Math.min(d / 3, 0.05), 2), body)); if (map) { const m = new THREE.MeshStandardMaterial({ map, roughness: 0.25, transparent: true }), f = mesh(new THREE.PlaneGeometry(w * 0.92, h * 0.94), m, 0, 0, d / 2 + 0.003); f.castShadow = false; g.add(f); g.userData.face = m; } g.userData.size = [w, h]; return g; }
 
@@ -55,7 +55,7 @@ export class RunsTable extends TableView<RunsView> {
 // ── 비밀 금고 ──────────────────────────────────
 const lockFace = (n: number, c0: number) => cardTex(`lock${c0}${n}`, 0.62, 0.86, (c, W, H) => { const ink = c0 ? '#16244e' : '#ffffff'; if (n < 0) { c.globalAlpha = 0.5; icon(c, 'lock', W / 2, H / 2, 120, false); return; } label(c, `${n}`, W / 2, H / 2, 150, ink, { max: 176 }); if (n === 6 || n === 9) { c.fillStyle = ink; c.fillRect(W / 2 - 34, H / 2 + 74, 68, 10); } });
 export class VaultTable extends TableView<VaultView> {
-  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 4.9, tilt: 0.72, lookY: 0.1 }; this.mySpot = V(-4.5, 0, 3.3); this.group.add(...cloth(4.5, '#24345e')); }
+  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.3, tilt: 0.72, lookY: 0.1 }; this.mySpot = V(-4.5, 0, 3.3); this.group.add(...cloth(4.5, '#24345e')); }
   layout(v: VaultView): Piece[] {
     const out: Piece[] = [], me = this.snap.mySeat, s = sel.value as { target: number; index: number } | null, seats = v.hands.length;
     v.hands.forEach((h, i) => {
@@ -105,13 +105,13 @@ const bill = (v: number) => () => flat(cardTex(`bill${v}`, 0.92, 0.44, (c, W, H)
 const pale = (h: string) => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 3 + ((n >> 8) & 255) * 6 + (n & 255)) / 10 > 150; };
 export class MineTable extends TableView<MineView> {
   private roll = -1; private fresh = false;
-  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 4.9, tilt: 0.52, lookY: 0 }; this.mySpot = V(-4.7, 0, 3.2); for (let m = 0; m < 6; m++) { const [x, z] = this.site(m), t = mesh(rbox(2.45, 0.12, 2.1, 0.05), gloss('#1c1230', 0.4), x, 0.06, z), f = mesh(new THREE.PlaneGeometry(2.4, 2.05).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: mineFace(m + 1), roughness: 0.6 }), x, 0.125, z); this.group.add(t, f); } }
+  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.2, tilt: 0.52, lookY: 0 }; this.mySpot = V(-4.7, 0, 3.2); for (let m = 0; m < 6; m++) { const [x, z] = this.site(m), t = mesh(rbox(2.45, 0.12, 2.1, 0.05), gloss('#1c1230', 0.4), x, 0.06, z), f = mesh(new THREE.PlaneGeometry(2.4, 2.05).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: mineFace(m + 1), roughness: 0.6 }), x, 0.125, z); this.group.add(t, f); } }
   private site(m: number) { return [((m % 3) - 1) * 2.62, m < 3 ? -2.3 : -0.05]; }
   protected override onState(v: MineView, first: boolean) { this.fresh = !first && v.rollId !== this.roll; this.roll = v.rollId; }
   layout(v: MineView): Piece[] {
     const out: Piece[] = [], n = v.score.length, pay = v.phase === 'pay' || v.over;
-    v.gold.forEach((g, m) => { const [x, z] = this.site(m); g.forEach((b, i) => { const w = pay ? v.pay.filter((p) => p.mine === m)[i] : undefined, to = w ? this.near(w.seat, w.seat === this.snap.mySeat ? 3.4 : 4.3, (i - 1) * 0.4 + (m % 3) * 0.5 - 0.5, 0.14 + (m * 5 + i) * 0.006) : undefined, base = `b${v.round}-${m}-${i}`, step = Math.min(0.6, 1.3 / Math.max(1, g.length - 1)), px = x - 0.62 + i * step;
-      out.push({ id: base, look: 'b', make: bill(b), pos: to ?? [px, 0.135 + i * 0.012, z - 0.36], rot: [LIE, 0, to ? 0.3 : 0], delay: 500 + m * 200 }); });
+    v.gold.forEach((g, m) => { const [x, z] = this.site(m); g.forEach((b, i) => { const w = pay ? v.pay.filter((p) => p.mine === m)[i] : undefined, to = w ? this.near(w.seat, w.seat === this.snap.mySeat ? 3.4 : 4.3, (i - 1) * 0.4 + (m % 3) * 0.5 - 0.5, 0.14 + (m * 5 + i) * 0.006) : undefined, base = `b${v.round}-${m}-${i}`, step = Math.min(0.94, 1.46 / Math.max(1, g.length - 1)), px = x - 0.72 + i * step;
+      out.push({ id: base, look: 'b', make: bill(b), pos: to ?? [px, 0.135 + i * 0.012, z - 0.33], rot: [LIE, 0, to ? 0.3 : 0], scale: to || g.length < 3 ? 1 : 0.8, delay: 500 + m * 200 }); });
       const h = Math.min(0.29, 1.15 / n); let row = 0; v.placed[m].forEach((k, seat) => { if (!k) return; const col = this.color(seat), clash = v.placed[m].some((q, j) => j !== seat && q === k), size = Math.min(0.27, h * 0.88); for (let j = 0; j < k; j++) out.push({ id: `d${v.round}-${m}-${seat}-${j}`, look: 'd', make: () => makeDie(size, col, pale(col) ? INK : '#ffffff'), pos: [x - 1.03 + j * (size + 0.02), 0.13 + size / 2, z + 0.02 + row * h], quat: dieQuat(m + 1), scale: size, from: [((j - k / 2) * 0.5), 0.6, 2.6], delay: j * 40 }); if (clash) out.push({ id: `x${v.round}-${m}-${seat}`, look: `${k}`, still: true, pos: [x + 1.02, 0.14, z + 0.02 + row * h], rot: [LIE, 0, 0], make: plaque('tie', 0.3, 0.2, (c, W, H) => { c.fillStyle = BAD; c.fillRect(0, 0, W, H); label(c, '비김', W / 2, H / 2 + 3, 86, '#fff'); }) }); row++; }); });
     const col = this.color(v.turn), N = v.roll.length, from = this.near(v.turn, 5, 0, 1.5), fresh = this.fresh; this.fresh = false; if (fresh && N) sfx.dice();
     v.roll.forEach((f, k) => { const x = ((k % 4) - (Math.min(4, N) - 1) / 2) * 0.8, z = 2.25 + Math.floor(k / 4) * 0.82, p = V(x, 0.31, z); out.push({ id: `r${v.rollId}-${k}`, look: 'r', still: true, scale: 0.6, quat: dieQuat(f, k), pos: [x, 0.31, z], make: () => { const d = makeDie(0.6, col, pale(col) ? INK : '#ffffff'); if (fresh) throwDie(d, f, p, V(from[0] + k * 0.2, 1.5, from[2]), k * 35); return d; }, tap: this.my ? () => this.act({ t: 'pick', face: f }) : undefined }); });

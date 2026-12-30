@@ -22,7 +22,7 @@ export type LetterAction = { t: 'play'; card: number; target?: number; guess?: n
 export const aims = (k: number) => k === 1 || k === 2 || k === 3 || k === 5 || k === 6;
 export const targets = (v: { out: boolean[]; safe: boolean[] }, p: number, k: number) => v.out.flatMap((o, i) => (!o && !v.safe[i] && (i !== p || k === 5) ? [i] : []));
 export const mustCountess = (hand: number[]) => hand.includes(7) && (hand.includes(5) || hand.includes(6));
-const say = (s: LetterState, t: string) => { s.log = [...s.log.slice(-7), t]; };
+const say = (s: LetterState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 const forget = (s: LetterState, p: number) => { for (const k of s.know) k[p] = null; };
 function deal(s: LetterState, first: number, rng: Rng) {
   const n = s.wins.length; s.deck = shuffle(deckFor(n), rng); s.hidden = s.deck.pop()!; s.hands = s.wins.map(() => [s.deck.pop()!]); s.played = s.wins.map(() => []);

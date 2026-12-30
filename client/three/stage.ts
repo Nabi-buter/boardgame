@@ -224,8 +224,10 @@ export class Stage {
 
   private spot(i: number, a: number, r: number) {
     // 사람이 많으면 왼쪽 사람과 말이 겹치지 않게 앞으로 당긴다
-    if (this.snap && i === this.snap.mySeat && this.view?.mySpot) { const n = this.snap.seats.length; return n >= 8 ? V(-3.6, 0, 4.85) : n === 7 ? V(-3.5, 0, 4.75) : n === 6 ? V(-3.9, 0, 4.4) : this.view.mySpot.clone(); }
-    return V(-Math.sin(a) * r, 0, Math.cos(a) * r);
+    if (this.snap && i === this.snap.mySeat && this.view?.mySpot) { const n = this.snap.seats.length; return n >= 8 ? V(-3.95, 0, 4.6) : n === 7 ? V(-3.8, 0, 4.6) : n === 6 ? V(-3.9, 0, 4.4) : this.view.mySpot.clone(); }
+    const p = V(-Math.sin(a) * r, 0, Math.cos(a) * r), d = this.snap && this.view?.zone;
+    if (d) { const x = d[0] + 0.4, z = d[1] - 0.4; if (Math.abs(p.x) < x && p.z > z && p.z < d[2] + 0.4) { if (x - Math.abs(p.x) < p.z - z) { p.x = Math.sign(p.x) * x; p.z = Math.max(-2, Math.min(2, p.z)); } else p.z = z; } }
+    return p;
   }
   setMembers(members: Member[]) {
     const seats = this.snap ? this.snap.seats : members.filter((m) => !m.spectator);
@@ -243,7 +245,7 @@ export class Stage {
         const tag = nameTag(m.name, col);
         tag.position.y = this.snap ? 1.62 : 1.5;
         tag.scale.multiplyScalar(this.snap ? 0.95 : 0.85);
-        g.add(tag);
+        g.add(tag); g.userData.tag = tag;
         g.position.copy(to).y = 3;
         e = { g, key };
         this.pawns.set(slot, e);
@@ -360,13 +362,23 @@ export class Stage {
     if (pr > 1) { r.setPixelRatio(Math.max(1, pr - 0.5)); r.setSize(this.free.w, this.free.h, false); }
     else if (this.sun.castShadow) this.sun.castShadow = false;
   }
+  /** 이름표가 화면 끝에서 잘리지 않게 안쪽으로 밀어 준다 */
+  private holdTags() {
+    const cam = this.camera, up = Math.tan((cam.fov * Math.PI) / 360), p = new THREE.Vector3();
+    for (const { g } of this.pawns.values()) {
+      const tag = g.userData.tag as THREE.Sprite, d = -tag.getWorldPosition(p).applyMatrix4(cam.matrixWorldInverse).z; if (d <= 0) continue;
+      const half = d * up * cam.aspect, w = tag.scale.x * g.scale.x, r = (w / 2) * (tag.userData.fill ?? 1), x = p.x;
+      const room = Math.max(0, half - r - 0.06), to = Math.max(-room, Math.min(room, x)), off = Math.abs(x) > half + r ? 0 : to - x;
+      tag.center.x = 0.5 - off / w;
+    }
+  }
   private lastT = 0;
   private slow = 0;
   private frame(t: number) {
     this.adapt(t);
     stepTweens(performance.now());
     if (this.controls.enabled && !this.flying) this.controls.update();
-    this.view?.tick(t);
+    this.view?.tick(t); this.holdTags();
     if (this.marker.visible) { const s = 1 + Math.sin(t / 260) * 0.09; this.marker.scale.set(s, 1, s); }
     const r = this.renderer, { w, h } = this.free;
     r.setViewport(0, 0, w, h); r.setScissorTest(false);

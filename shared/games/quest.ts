@@ -14,7 +14,7 @@ export const needFail = (n: number, q: number) => (n >= 7 && q === 3 ? 2 : 1);
 export interface QuestState { roles: Side[]; leader: number; quest: number; tries: number; phase: 'team' | 'vote' | 'go' | 'hunt' | 'done'; team: number[]; votes: (boolean | null)[]; cards: (boolean | null)[]; lastVotes: boolean[] | null; history: { team: number[]; fails: number; ok: boolean; by: number }[]; log: string[]; tick: number; winner: 'good' | 'bad' | null; hunted: number | null }
 export interface QuestView extends Omit<QuestState, 'roles' | 'votes' | 'cards'> { roles: (Side | null)[]; voted: boolean[]; played: boolean[]; mine: boolean }
 export type QuestAction = { t: 'team'; seats: number[] } | { t: 'vote'; yes: boolean } | { t: 'go'; ok: boolean } | { t: 'hunt'; seat: number };
-const say = (s: QuestState, t: string) => { s.log = [...s.log.slice(-7), t]; };
+const say = (s: QuestState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 /** 누가 수상한지. 실패한 원정에 간 사람일수록 높다 */
 function doubt(v: QuestView, p: number) {
   const n = v.roles.length, d = Array(n).fill(0) as number[];

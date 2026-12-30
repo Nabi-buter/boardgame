@@ -14,7 +14,7 @@ export interface SkullView extends Omit<SkullState, 'stacks'> { sizes: number[];
 export type SkullAction = { t: 'place'; skull: boolean } | { t: 'bid'; n: number } | { t: 'pass' } | { t: 'flip'; seat: number } | { t: 'next' };
 const held = (s: { roses: number[]; skull: boolean[] }, i: number) => s.roses[i] + (s.skull[i] ? 1 : 0);
 const inIt = (s: { roses: number[]; skull: boolean[] }) => s.roses.flatMap((_, i) => (held(s, i) ? [i] : []));
-const say = (s: SkullState, t: string) => { s.log = [...s.log.slice(-5), t]; };
+const say = (s: SkullState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 const total = (x: { stacks: unknown[][] }) => x.stacks.reduce((a, b) => a + b.length, 0);
 /** 손에 남은 원판 */
 export const inHand = (s: { roses: number[]; skull: boolean[]; stacks: (boolean | null)[][] }, i: number) => ({ skull: s.skull[i] && !s.stacks[i].includes(true), roses: s.roses[i] - s.stacks[i].filter((x) => x === false).length });

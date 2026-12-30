@@ -7,7 +7,7 @@ export const itIs = (k: number) => BUGS[k].name + (k === 4 ? '이야' : '야');
 export interface BugsState { hands: number[][]; open: number[][]; turn: number; phase: 'give' | 'face' | 'pass'; card: number | null; from: number; to: number; claim: number; seen: number[]; reveal: { card: number; claim: number; from: number; to: number; said: boolean; right: boolean } | null; loser: number | null; why: string; log: string[]; tick: number }
 export interface BugsView extends Omit<BugsState, 'hands' | 'card'> { hand: number[]; counts: number[]; card: number | null }
 export type BugsAction = { t: 'give'; card: number; to: number; claim: number } | { t: 'say'; yes: boolean } | { t: 'peek' } | { t: 'pass'; to: number; claim: number };
-const say = (s: BugsState, t: string) => { s.log = [...s.log.slice(-6), t]; };
+const say = (s: BugsState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 /** 아직 이 카드를 보지 않아 건네받을 수 있는 사람 */
 export const targets = (v: { open: number[][]; seen: number[]; phase: string }, p: number) => v.open.map((_, i) => i).filter((i) => i !== p && (v.phase === 'give' || !v.seen.includes(i)));
 export const bugs: GameEngine<BugsState, BugsAction, BugsView> = {

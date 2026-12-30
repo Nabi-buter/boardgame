@@ -15,7 +15,7 @@ export interface Offer { d: number; by: number | null }
 export interface RealmState { realms: Realm[]; line: Offer[]; next: Offer[]; deck: number[]; phase: 'pick' | 'lay'; order: number[]; at: number; hold: number | null; lost: number[]; log: string[]; tick: number; over: boolean }
 export interface RealmView extends Omit<RealmState, 'deck'> { deck: number }
 export type RealmAction = { t: 'pick'; i: number } | { t: 'lay'; c: number; r: number } | { t: 'drop' };
-const say = (s: RealmState, t: string) => { s.log = [...s.log.slice(-7), t]; };
+const say = (s: RealmState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 export const CASTLE = MID * SPAN + MID;
 /** r: 0 오른쪽, 1 아래, 2 왼쪽, 3 위로 두 번째 칸이 놓인다 */
 export const second = (c: number, r: number) => { const x = (c % SPAN) + [1, 0, -1, 0][r], y = Math.floor(c / SPAN) + [0, 1, 0, -1][r]; return x < 0 || y < 0 || x >= SPAN || y >= SPAN ? -1 : y * SPAN + x; };

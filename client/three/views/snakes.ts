@@ -15,6 +15,16 @@ const spot = (n: number, y = TOP) => {
   return V((r % 2 ? 9 - k : k) * C - 4.5 * C, y, 4.5 * C - r * C);
 };
 
+/** 뱀과 사다리가 지나는 자리. 칸 번호를 가장 빈 구석에 쓰려고 미리 구해 둔다 */
+const wiggle = (a: number, b: number): THREE.Vector3[] => { const p = spot(a), d = spot(b).sub(p), side = V(-d.z, 0, d.x).normalize(); return Array.from({ length: 41 }, (_, i) => { const t = i / 40; return p.clone().addScaledVector(d, t).addScaledVector(side, Math.sin(t * Math.PI * 3) * 0.24 * Math.sin(t * Math.PI + 0.15)); }); };
+let busy: [number, number, number][] | undefined;
+function clear(n: number): [number, number] {
+  busy ??= [...Object.entries(LADDERS).flatMap(([a, b]) => { const p = spot(+a), q = spot(b); return Array.from({ length: 41 }, (_, i): [number, number, number] => { const v = p.clone().lerp(q, i / 40); return [v.x, v.z, 0.17]; }); }), ...Object.entries(SNAKES).flatMap(([a, b]) => wiggle(+a, b).map((v, i): [number, number, number] => [v.x, v.z, i < 2 ? 0.2 : 0.11]))];
+  const o = spot(n); let best: [number, number] = [0.27, 0.22], far = -1;
+  for (const p of [[0.27, 0.22], [0.73, 0.22], [0.27, 0.78], [0.73, 0.78], [0.5, 0.2], [0.5, 0.8], [0.27, 0.5], [0.73, 0.5]] as [number, number][]) { const x = o.x + (p[0] - 0.5) * C, z = o.z + (p[1] - 0.5) * C, d = Math.min(...busy.map(([a, b, r]) => Math.hypot((a - x) * 0.8, b - 0.06 - z) - r)); if (d > Math.min(far + 0.02, 0.2)) { far = Math.min(d, 0.2); best = p; } }
+  return best;
+}
+
 export class SnakesView extends GameView {
   private pawns: THREE.Group[] = [];
   private die = makeDie(0.7);
@@ -30,8 +40,8 @@ export class SnakesView extends GameView {
         c.fillStyle = n === 100 ? '#e4483b' : cols[(n * 3 + r) % 5]; c.fillRect(x, y, g, g);
         const s = c.createLinearGradient(x, y, x + g, y + g); s.addColorStop(0, 'rgba(255,255,255,.32)'); s.addColorStop(0.5, 'rgba(255,255,255,0)'); s.addColorStop(1, 'rgba(20,20,50,.2)'); c.fillStyle = s; c.fillRect(x, y, g, g);
         c.strokeStyle = 'rgba(255,253,246,.85)'; c.lineWidth = 5; c.strokeRect(x, y, g, g);
-        c.fillStyle = n === 100 ? '#fffdf6' : INK; c.font = `${n === 100 ? 44 : 31}px ${DISPLAY}`; c.textAlign = 'left'; c.textBaseline = 'top';
-        c.fillText(String(n), x + 8, y + 9);
+        c.fillStyle = n === 100 ? '#fffdf6' : INK; c.font = `${n === 100 ? 44 : 31}px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        const [tx, ty] = n === 100 ? [0.5, 0.5] : clear(n); c.fillText(String(n), x + tx * g, y + ty * g);
       }
     });
     const edge = surface('walnut', { repeat: 1.5, rough: 0.35 });

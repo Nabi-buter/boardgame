@@ -22,7 +22,7 @@ export interface CastleState { board: Laid[]; deck: number[]; tile: number; phas
 export interface CastleView extends Omit<CastleState, 'deck'> { deck: number }
 export type CastleAction = { t: 'lay'; x: number; y: number; r: number } | { t: 'man'; f: number } | { t: 'skip' };
 type Board = Laid[];
-const say = (s: CastleState, t: string) => { s.log = [...s.log.slice(-7), t]; };
+const say = (s: CastleState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 const find = (b: Board, x: number, y: number) => b.find((q) => q.x === x && q.y === y);
 /** 타일 t를 r번 돌렸을 때 그 변의 종류 */
 export const edgeOf = (t: number, r: number, e: number): FeatKind | 'F' => TILES[t].f.find((q) => q.e.includes((e - r + 4) % 4))?.k ?? 'F';

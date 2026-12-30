@@ -11,7 +11,7 @@ import type { YachtState } from '../../shared/games/yacht.ts';
 import { send } from '../net.ts';
 import { busy, myTurn, omokGhost, sevenCard, yachtKeep } from '../state.ts';
 import { PIPS } from '../three/covers.ts';
-import { PROMPTS, named, note } from './prompts.tsx';
+import { PROMPTS, note } from './prompts.tsx';
 import { useInset } from './stage-link.ts';
 
 const act = (action: unknown) => send({ t: 'act', action });
@@ -36,7 +36,7 @@ export function Actions({ g }: G) {
   const ref = useInset<HTMLDivElement>('bottom');
   const now = g.actors[0], waiting = now === undefined ? '' : `${g.seats[now].name}님 차례`;
   const mine = myTurn.value, New = PROMPTS[g.id];
-  if (New) { const log = (g.view.log as string[]).slice(-2); return <div class="actions" ref={ref}>{log.length > 0 && <p class="log" aria-live="polite">{log.map((l, i) => <span key={i}>{named(g, l)}</span>)}</p>}<New g={g} v={g.view} mine={mine} /></div>; }
+  if (New) return <div class="actions" ref={ref}><New g={g} v={g.view} mine={mine} /></div>;
   return (
     <div class="actions" ref={ref}>
       {!mine || g.id === 'liar' ? null : <Mine g={g} />}

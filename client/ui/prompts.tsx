@@ -76,7 +76,7 @@ import { runsDraft, runsMove } from '../three/views/tiles.ts';
 
 const act = (action: unknown) => { sel.value = null; send({ t: 'act', action }); };
 type P<V> = { g: GameSnapshot; v: V; mine: boolean };
-const Ic = ({ n, s = 30 }: { n: string; s?: number }) => <img class="ic" src={iconUrl(n)} width={s} height={s} alt="" />;
+export const Ic = ({ n, s = 30 }: { n: string; s?: number }) => <img class="ic" src={iconUrl(n)} width={s} height={s} alt="" />;
 const T = ({ children }: { children: ComponentChildren }) => <p class="turn">{children}</p>;
 const Row = ({ children }: { children: ComponentChildren }) => <div class="btns">{children}</div>;
 const B = ({ on, k = 'white', off, big, children }: { on: () => void; k?: string; off?: boolean; big?: boolean; children: ComponentChildren }) => <button class={`btn ${k} ${big ? 'big' : ''}`} disabled={off} onClick={on}>{children}</button>;
@@ -108,21 +108,18 @@ function Hint({ v, seat }: { v: RunsView; seat: number }) {
   return <B off={none} on={() => { const s = suggest({ hand: v.hand, table: v.table, opened: v.opened[seat] }); if (s) sel.value = { sets: s, up: [] }; else set(true); }}>{none ? '낼 것이 없어요' : '힌트'}</B>;
 }
 function West({ v, mine, g }: P<WestView>) {
-  const seat = g.mySeat, r = seat === null ? null : v.roles[seat], h = seat === null ? null : HEROES[v.heroes[seat]];
-  const id = <Crew v={v} g={g} h={h} r={r} />;
-  if (!mine) return <>{id}<T>{wait(g)}</T></>;
+  const seat = g.mySeat;
+  if (!mine) return <><T>{wait(g)}</T></>;
   const c = sel.value?.card as number | undefined, k = c === undefined ? -1 : cardKind(c), hero = v.heroes[seat!];
-  if (v.phase === 'react' && v.pending!.kind === STORE) return <>{id}<T>잡화점이에요. 가져갈 카드를 하나 골라요</T><Row>{v.shop.map((x) => <B on={() => act({ t: 'pick', card: x })}><Ic n={CARDS[cardKind(x)].icon} /> {CARDS[cardKind(x)].name}</B>)}</Row></>;
+  if (v.phase === 'react' && v.pending!.kind === STORE) return <><T>잡화점이에요. 가져갈 카드를 하나 골라요</T><Row>{v.shop.map((x) => <B on={() => act({ t: 'pick', card: x })}><Ic n={CARDS[cardKind(x)].icon} /> {CARDS[cardKind(x)].name}</B>)}</Row></>;
   if (v.phase === 'react') {
     const need = answer(v), n = v.hand.filter((x) => actsAs(hero, cardKind(x), need.kind)).length, ok = n >= need.n, what = CARDS[need.kind].name;
-    return <>{id}<T>{g.seats[v.pending!.from].name}님의 {CARDS[v.pending!.kind].name} <small>{what} 카드가 {need.n}장 필요해요{hero === 11 ? ' (탕!과 빗나감!을 바꿔 쓸 수 있어요)' : ''}</small></T><Row><B k="blue" big off={!ok} on={() => act({ t: 'shield' })}>{ok ? (need.kind ? `빗나감!${need.n > 1 ? ' 두 장' : ''} 내고 피하기` : '탕! 내기') : `${what} 카드가 ${n ? '모자라요' : '없어요'}`}</B><B k={ok ? 'white' : 'red'} big on={() => act({ t: 'take' })}>맞기 (생명 -1)</B></Row></>;
+    return <><T>{g.seats[v.pending!.from].name}님의 {CARDS[v.pending!.kind].name} <small>{what} 카드가 {need.n}장 필요해요{hero === 11 ? ' (탕!과 빗나감!을 바꿔 쓸 수 있어요)' : ''}</small></T><Row><B k="blue" big off={!ok} on={() => act({ t: 'shield' })}>{ok ? (need.kind ? `빗나감!${need.n > 1 ? ' 두 장' : ''} 내고 피하기` : '탕! 내기') : `${what} 카드가 ${n ? '모자라요' : '없어요'}`}</B><B k={ok ? 'white' : 'red'} big on={() => act({ t: 'take' })}>맞기 (생명 -1)</B></Row></>;
   }
-  if (v.phase === 'discard') return <>{id}<T>생명 수만큼만 들고 있을 수 있어요. 버릴 카드를 눌러 주세요 <small>{v.hand.length - v.hp[seat!]}장 더</small></T></>;
+  if (v.phase === 'discard') return <><T>생명 수만큼만 들고 있을 수 있어요. 버릴 카드를 눌러 주세요 <small>{v.hand.length - v.hp[seat!]}장 더</small></T></>;
   const aim = needsTarget(k) || actsAs(hero, k, 0);
-  return <>{id}<T>{k < 0 ? <>낼 카드를 누르거나 차례를 마쳐요 <small>내 총의 사거리 {gunRange(v, seat!)}</small></> : <><Ic n={CARDS[k].icon} /> <b>{CARDS[k].name}</b> {aim ? (v.hp.some((_, t) => canTarget(v, seat!, k === 1 ? 0 : k, t)) ? '· 노랗게 빛나는 상대를 눌러 주세요' : '· 지금은 닿는 상대가 없어요') : ''}</>}{k >= 0 && <><br /><small>{k === 1 ? '곡예사 카르멘은 빗나감!을 탕!처럼 쓸 수 있어요.' : CARDS[k].text}</small></>}</T><Row>{k >= 0 && !aim && <B k="red" on={() => act({ t: 'play', card: c })}>{CARDS[k].name} 쓰기</B>}<B on={() => act({ t: 'end' })}>차례 마치기</B></Row></>;
+  return <><T>{k < 0 ? <>낼 카드를 누르거나 차례를 마쳐요 <small>내 총의 사거리 {gunRange(v, seat!)}</small></> : <><Ic n={CARDS[k].icon} /> <b>{CARDS[k].name}</b> {aim ? (v.hp.some((_, t) => canTarget(v, seat!, k === 1 ? 0 : k, t)) ? '· 노랗게 빛나는 상대를 눌러 주세요' : '· 지금은 닿는 상대가 없어요') : ''}</>}{k >= 0 && <><br /><small>{k === 1 ? '곡예사 카르멘은 빗나감!을 탕!처럼 쓸 수 있어요.' : CARDS[k].text}</small></>}</T><Row>{k >= 0 && !aim && <B k="red" on={() => act({ t: 'play', card: c })}>{CARDS[k].name} 쓰기</B>}<B on={() => act({ t: 'end' })}>차례 마치기</B></Row></>;
 }
-/** 모두의 캐릭터와 장비 */
-const Crew = ({ v, g, h, r }: { v: WestView; g: GameSnapshot; h: (typeof HEROES)[number] | null; r: WestView['roles'][number] }) => <details class="crew"><summary>{h ? <span class="role">{r && <><Ic n={ROLE_ICON(r)} s={30} /><b>{ROLE_NAME[r]}</b></>}<Ic n={h.icon} s={30} /><b>{h.name}</b> <u>목표·능력 보기</u></span> : '모두의 캐릭터 보기'}</summary><ul>{r && <li><Ic n={ROLE_ICON(r)} s={30} /><span><b>내 목표 · {ROLE_NAME[r]}</b><br />{ROLE_GOAL[r]}</span></li>}{h && <li><Ic n={h.icon} s={30} /><span><b>내 능력 · {h.name}</b><br />{h.text}</span></li>}{g.seats.map((s, i) => i === g.mySeat && !v.gear[i].length ? null : <li class={v.hp[i] ? '' : 'dead'}><Ic n={HEROES[v.heroes[i]].icon} s={30} /><span><b>{s.name}</b> · {i === g.mySeat ? '내 장비' : <>{HEROES[v.heroes[i]].name}<br />{HEROES[v.heroes[i]].text}</>}{v.gear[i].map((c) => <i> [{CARDS[cardKind(c)].name}] {CARDS[cardKind(c)].text.replace(/^(장비|총)\. /, '')}</i>)}</span></li>)}</ul></details>;
 const Cost = ({ c }: { c: number[] }) => <span class="cost">{c.flatMap((n, i) => Array.from({ length: n }, () => <Ic n={RES_ICON[i]} s={20} />))}</span>;
 function Isle({ v, mine, g }: P<IsleView>) {
   const seat = g.mySeat!, hand = g.mySeat !== null && <div class="res">{RES.map((n, i) => <span title={n} class={v.mine[i] ? '' : 'zero'}><Ic n={RES_ICON[i]} s={30} />{v.mine[i]}</span>)}</div>;
@@ -151,8 +148,7 @@ function Gems({ v, mine, g }: P<GemsView>) {
   return <><T>보석 칩을 고르거나(다른 것 3개 / 같은 것 2개), 카드를 눌러 사거나 맡아 둬요</T>{!v.bank.slice(0, 5).some(Boolean) && <B on={() => act({ t: 'pass' })}>넘기기</B>}</>;
 }
 function Rail({ v, mine, g }: P<RailView>) {
-  const seat = g.mySeat, r = sel.value?.route as number | undefined, hand = seat !== null && <><div class="res">{v.hand.map((n, i) => <span class={n ? '' : 'zero'} title={COLORS[i] ?? '기관차'}><i class={`swatch ${i === 6 ? 'rainbow' : ''}`} style={i < 6 ? { background: RAIL_HEX[i] } : undefined} />{n}</span>)}<span title="남은 기차"><Ic n="train" s={28} />{v.trains[seat]}</span></div>
-    <ul class="tickets">{v.mine.map((t) => { const k = TICKETS[t], ok = linked(v.owner, seat, k); return <li class={ok ? 'ok' : ''}>{TOWNS[k.a][0]} → {TOWNS[k.b][0]} <b>{ok ? '완성' : `${k.points}점`}</b></li>; })}</ul></>;
+  const seat = g.mySeat, r = sel.value?.route as number | undefined, hand = seat !== null && <><div class="res">{v.hand.map((n, i) => <span class={n ? '' : 'zero'} title={COLORS[i] ?? '기관차'}><i class={`swatch ${i === 6 ? 'rainbow' : ''}`} style={i < 6 ? { background: RAIL_HEX[i] } : undefined} />{n}</span>)}<span title="남은 기차"><Ic n="train" s={28} />{v.trains[seat]}</span></div></>;
   if (!mine) return <>{hand}<T>{wait(g)}{v.lastTurns > 0 && ' · 마지막 차례예요'}</T></>;
   if (r !== undefined) { const [a, b, n] = ROUTES[r], can = [0, 1, 2, 3, 4, 5, 6].filter((c) => (c < 6 ? v.hand[c] > 0 : true) && canClaim(v, seat!, v.hand, r, c)); return <>{hand}<T>{TOWNS[a][0]} – {TOWNS[b][0]} · {n}칸 · {ROUTE_POINTS[n]}점 {!can.length && <small>카드나 기차가 모자라요</small>}</T><Row>{can.map((c) => { const own = Math.min(n, v.hand[c]); return <B k="blue" on={() => act({ t: 'claim', route: r, color: c })}>{COLORS[c] ?? '기관차'} {own}장{own < n && ` + 기관차 ${n - own}장`}</B>; })}<B on={() => (sel.value = null)}>취소</B></Row></>; }
   return <>{hand}<T>{v.drawn ? '카드를 한 장 더 가져가요' : '카드를 가져가거나, 지도에서 놓을 철길을 눌러요'}{v.lastTurns > 0 && ' · 마지막 차례예요'}</T>{!v.drawn && <Row>{v.tdeck > 0 && v.mine.length < 6 && <B on={() => act({ t: 'ticket' })}>노선표 더 받기</B>}{!v.deck && !v.market.length && <B on={() => act({ t: 'pass' })}>넘기기</B>}</Row>}{v.drawn > 0 && !v.deck && !v.market.some((c) => c !== 6) && <B on={() => act({ t: 'pass' })}>마치기</B>}</>;
@@ -208,12 +204,11 @@ function Bell({ v, mine, g }: P<BellView>) {
   return <><T>{seat === null ? wait(g) : !mine ? '카드가 다 떨어졌어요. 응원해 주세요!' : turn ? '내 차례예요. 카드를 뒤집어요' : `${g.seats[v.turn].name}님이 뒤집는 중`} <small>같은 과일이 딱 5개면 땡! · 남은 뒤집기 {Math.max(0, v.limit - v.flips)}</small></T>{mine && <Row><B k="red" big on={ring}>땡!</B><B k="blue" big off={!turn || !v.down[seat!]} on={() => act({ t: 'flip' })}>카드 뒤집기</B></Row>}</>;
 }
 function Letter({ v, mine, g }: P<LetterView>) {
-  const [left, open] = useState(false), n = g.seats.length, seen = Array(9).fill(0) as number[]; for (const p of v.played) for (const c of p) seen[c]++;
-  const list = <details class="crew" open={left} onToggle={(e) => open((e.target as HTMLDetailsElement).open)}><summary>카드 설명과 나온 장수</summary><ul>{COURT.map((c, k) => k > 0 && <li><Ic n={c.icon} s={30} /><span><b>{k} {c.name}</b> · {seen[k]}/{counts(n)[k]}장 나옴<br />{c.text}</span></li>)}</ul></details>;
+  const n = g.seats.length, seen = Array(9).fill(0) as number[]; for (const p of v.played) for (const c of p) seen[c]++;
   if (v.phase === 'end') return <><T><Ic n="letter" /> {v.best.map((i) => g.seats[i].name).join(', ')}님이 편지를 전했어요!</T>{mine ? <B k="red" big on={() => act({ t: 'next' })}>다음 라운드</B> : <T><small>곧 다음 라운드를 시작해요</small></T>}</>;
-  if (!mine) return <>{list}<T>{g.mySeat !== null && v.out[g.mySeat] ? '이번 라운드는 탈락했어요. ' : ''}{wait(g)}</T></>;
+  if (!mine) return <><T>{g.mySeat !== null && v.out[g.mySeat] ? '이번 라운드는 탈락했어요. ' : ''}{wait(g)}</T></>;
   const seat = g.mySeat!, k = sel.value?.card as number | undefined, can = k && aims(k) ? targets(v, seat, k) : [], t = (sel.value?.target as number | undefined) ?? (can.length === 1 ? can[0] : undefined), go = (guess?: number) => act({ t: 'play', card: k, target: t, guess });
-  if (!k) return <>{list}<T>두 장 중 낼 카드를 눌러 주세요{mustCountess(v.hand) && <small> 왕이나 왕자와 함께 들면 백작 부인을 내야 해요</small>}</T></>;
+  if (!k) return <><T>두 장 중 낼 카드를 눌러 주세요{mustCountess(v.hand) && <small> 왕이나 왕자와 함께 들면 백작 부인을 내야 해요</small>}</T></>;
   const head = <T><Ic n={COURT[k].icon} s={36} /> <b>{COURT[k].name}</b><br /><small>{COURT[k].text}</small></T>;
   if (can.length && t === undefined) return <>{head}<T>상대를 골라 주세요</T><Row>{can.map((i) => <B on={() => (sel.value = { card: k, target: i })}>{i === seat ? '나' : g.seats[i].name}</B>)}</Row></>;
   if (k === 1 && can.length) return <>{head}<T>{g.seats[t!].name}님의 카드는?</T><Row>{[2, 3, 4, 5, 6, 7, 8].map((x) => <B off={seen[x] + v.hand.filter((c) => c === x).length >= counts(n)[x]} on={() => go(x)}><Ic n={COURT[x].icon} s={26} />{x}</B>)}</Row></>;
@@ -259,13 +254,12 @@ function Ice({ v, mine, g }: P<IceState>) {
 }
 function Quest({ v, mine, g }: P<QuestView>) {
   const seat = g.mySeat, me = seat === null ? null : v.roles[seat], n = g.seats.length, size = TEAM[n][Math.min(4, v.quest)], name = (l: number[]) => l.map((i) => g.seats[i].name).join(', ');
-  const id = <>{me && <p class="role"><Ic n={SIDE_ICON[me]} s={34} /><b>{SIDE_NAME[me]}</b> {SIDE_GOAL[me]}</p>}{v.history.length > 0 && <details class="crew"><summary>지난 원정 보기</summary><ul>{v.history.map((h, i) => <li><span><b>{i + 1}번째 {h.ok ? '성공' : `실패 (방해 ${h.fails})`}</b> · 대장 {g.seats[h.by].name}<br />{name(h.team)}</span></li>)}</ul></details>}</>;
-  if (v.phase === 'team') { const s = (sel.value?.seats as number[] | undefined) ?? []; return <>{id}{mine ? <><T>내가 대장이에요. 원정 갈 {size}명을 골라요 <small>{s.length}/{size}</small></T><Row>{g.seats.map((x, i) => <B k={s.includes(i) ? 'blue' : 'white'} off={!s.includes(i) && s.length >= size} on={() => (sel.value = { seats: s.includes(i) ? s.filter((q) => q !== i) : [...s, i] })}>{i === seat ? '나' : x.name}</B>)}</Row><B k="red" big off={s.length !== size} on={() => act({ t: 'team', seats: s })}>이 원정대로 정하기</B></> : <T>{g.seats[v.leader].name}님이 원정 갈 {size}명을 고르는 중{seat === null ? ' · 관전 중' : ''}</T>}</>; }
+  if (v.phase === 'team') { const s = (sel.value?.seats as number[] | undefined) ?? []; return <>{mine ? <><T>내가 대장이에요. 원정 갈 {size}명을 골라요 <small>{s.length}/{size}</small></T><Row>{g.seats.map((x, i) => <B k={s.includes(i) ? 'blue' : 'white'} off={!s.includes(i) && s.length >= size} on={() => (sel.value = { seats: s.includes(i) ? s.filter((q) => q !== i) : [...s, i] })}>{i === seat ? '나' : x.name}</B>)}</Row><B k="red" big off={s.length !== size} on={() => act({ t: 'team', seats: s })}>이 원정대로 정하기</B></> : <T>{g.seats[v.leader].name}님이 원정 갈 {size}명을 고르는 중{seat === null ? ' · 관전 중' : ''}</T>}</>; }
   const team = <T><b>{name(v.team)}</b> <small>대장 {g.seats[v.leader].name} · {v.quest + 1}번째 원정{needFail(n, v.quest) > 1 ? ' · 방해가 두 장이어야 실패' : ''}</small></T>;
-  if (v.phase === 'vote') return <>{id}{team}{mine ? <Row><B k="blue" big on={() => act({ t: 'vote', yes: true })}>찬성</B><B k="red" big on={() => act({ t: 'vote', yes: false })}>반대</B></Row> : <T><small>투표를 기다리는 중 {v.voted.filter(Boolean).length}/{n}</small></T>}</>;
-  if (v.phase === 'go') return <>{id}{team}{mine ? <Row><B k="blue" big on={() => act({ t: 'go', ok: true })}>성공 내기</B>{bad(me) ? <B k="red" big on={() => act({ t: 'go', ok: false })}>방해 내기</B> : <small>선의 편은 성공만 낼 수 있어요</small>}</Row> : <T><small>원정대가 몰래 카드를 내는 중 {v.played.filter(Boolean).length}/{v.team.length}</small></T>}</>;
+  if (v.phase === 'vote') return <>{team}{mine ? <Row><B k="blue" big on={() => act({ t: 'vote', yes: true })}>찬성</B><B k="red" big on={() => act({ t: 'vote', yes: false })}>반대</B></Row> : <T><small>투표를 기다리는 중 {v.voted.filter(Boolean).length}/{n}</small></T>}</>;
+  if (v.phase === 'go') return <>{team}{mine ? <Row><B k="blue" big on={() => act({ t: 'go', ok: true })}>성공 내기</B>{bad(me) ? <B k="red" big on={() => act({ t: 'go', ok: false })}>방해 내기</B> : <small>선의 편은 성공만 낼 수 있어요</small>}</Row> : <T><small>원정대가 몰래 카드를 내는 중 {v.played.filter(Boolean).length}/{v.team.length}</small></T>}</>;
   const t = sel.value?.seat as number | undefined, can = v.roles.flatMap((r, i) => (bad(r) ? [] : [i]));
-  return <>{id}<T>{mine ? '멀린은 누구일까요? 맞히면 역전승이에요!' : '암살자가 멀린을 찾는 중이에요…'}</T>{mine && <Row>{can.map((i) => <B k={t === i ? 'red' : 'white'} on={() => (t === i ? act({ t: 'hunt', seat: i }) : (sel.value = { seat: i }))}>{g.seats[i].name}{t === i ? ' 지목!' : ''}</B>)}</Row>}</>;
+  return <><T>{mine ? '멀린은 누구일까요? 맞히면 역전승이에요!' : '암살자가 멀린을 찾는 중이에요…'}</T>{mine && <Row>{can.map((i) => <B k={t === i ? 'red' : 'white'} on={() => (t === i ? act({ t: 'hunt', seat: i }) : (sel.value = { seat: i }))}>{g.seats[i].name}{t === i ? ' 지목!' : ''}</B>)}</Row>}</>;
 }
 // ── 성벽과 길, 괴수 대격돌, 가면 궁정, 황금 유적, 작은 왕국, 정상을 향해 ──
 function Castle({ v, mine, g }: P<CastleView>) {
@@ -276,29 +270,27 @@ function Castle({ v, mine, g }: P<CastleView>) {
   return <><T>여기에 놓을까요? {left}</T><Row>{rs.length > 1 && <B on={() => (sel.value = { ...s, r: rs[(rs.indexOf(s.r) + 1) % rs.length] })}>돌리기</B>}<B k="red" big on={() => act({ t: 'lay', ...s })}>놓기</B></Row></>;
 }
 function Kaiju({ v, mine, g }: P<KaijuView>) {
-  const me = g.mySeat, id = sel.value?.id as number | undefined, p = id === undefined || !v.market.includes(id) ? null : POWERS[id], own = me === null ? [] : v.keep[me];
-  const list = v.keep.some((k) => k.length) && <details class="crew"><summary>{own.length ? `내 능력: ${own.map((c) => POWERS[c].name).join(', ')}` : '모두의 능력 보기'}</summary><ul>{g.seats.map((s, i) => v.keep[i].length > 0 && <li><Ic n={MONSTERS[v.who[i]].icon} s={30} /><span><b>{s.name}</b>{v.keep[i].map((c) => <><br />{POWERS[c].name}: {POWERS[c].text}</>)}</span></li>)}</ul></details>;
+  const me = g.mySeat, id = sel.value?.id as number | undefined, p = id === undefined || !v.market.includes(id) ? null : POWERS[id];
   const card = p && <T><b>{p.name}</b> <small>번개 {me === null ? p.cost : costOf(v, me, id!)}개 · {p.keep ? '계속 가져요' : '바로 써요'}</small><br /><small>{p.text}</small></T>;
-  if (!mine) return <>{list}{card || <T>{wait(g)}</T>}</>;
+  if (!mine) return <>{card || <T>{wait(g)}</T>}</>;
   if (v.phase === 'yield') return <><T>공격받았어요! 남은 생명 {v.hp[me!]} <small>나가면 {g.seats[v.turn].name}님이 대신 들어가요</small></T><Row><B k="blue" big on={() => act({ t: 'flee' })}>도심에서 나가기</B><B k="red" big on={() => act({ t: 'stay' })}>버티기</B></Row></>;
-  if (v.phase === 'buy') return <>{list}{card || <T>카드를 눌러 살 수 있어요 <small>내 번개 {v.bolts[me!]}개</small></T>}<Row>{p && <B k="blue" off={v.bolts[me!] < costOf(v, me!, id!)} on={() => act({ t: 'buy', id })}>{v.bolts[me!] < costOf(v, me!, id!) ? '번개가 모자라요' : '사기'}</B>}<B off={v.bolts[me!] < REFRESH} on={() => act({ t: 'sweep' })}>새로 깔기 <small>번개 {REFRESH}</small></B><B k="red" on={() => act({ t: 'end' })}>차례 마치기</B></Row></>;
-  if (!v.rolls) return <>{list}{card || <T>내 차례 · {MONSTERS[v.who[me!]].name}{inCity(v, me!) ? ' · 도심에 있어서 회복할 수 없어요' : ''}</T>}<B k="red" big on={() => act({ t: 'roll', keep: [] })}>주사위 굴리기</B></>;
+  if (v.phase === 'buy') return <>{card || <T>카드를 눌러 살 수 있어요 <small>내 번개 {v.bolts[me!]}개</small></T>}<Row>{p && <B k="blue" off={v.bolts[me!] < costOf(v, me!, id!)} on={() => act({ t: 'buy', id })}>{v.bolts[me!] < costOf(v, me!, id!) ? '번개가 모자라요' : '사기'}</B>}<B off={v.bolts[me!] < REFRESH} on={() => act({ t: 'sweep' })}>새로 깔기 <small>번개 {REFRESH}</small></B><B k="red" on={() => act({ t: 'end' })}>차례 마치기</B></Row></>;
+  if (!v.rolls) return <>{card || <T>내 차례 · {MONSTERS[v.who[me!]].name}{inCity(v, me!) ? ' · 도심에 있어서 회복할 수 없어요' : ''}</T>}<B k="red" big on={() => act({ t: 'roll', keep: [] })}>주사위 굴리기</B></>;
   const keep = (sel.value?.keep as boolean[] | undefined) ?? v.kept, left = maxRolls(v, me!) - v.rolls, all = keep.every(Boolean);
-  return <>{list}{card || <T>{left ? '남길 주사위를 누르세요' : '이대로 결과를 확인해요'}{inCity(v, me!) && <small> 도심에서는 하트가 소용없어요</small>}</T>}<Row>{left > 0 && <B k="red" big off={busy.value || all} on={() => act({ t: 'roll', keep })}>나머지 굴리기 ({left}번)</B>}<B k="blue" big off={busy.value} on={() => act({ t: 'done' })}>이대로 정하기</B></Row></>;
+  return <>{card || <T>{left ? '남길 주사위를 누르세요' : '이대로 결과를 확인해요'}{inCity(v, me!) && <small> 도심에서는 하트가 소용없어요</small>}</T>}<Row>{left > 0 && <B k="red" big off={busy.value || all} on={() => act({ t: 'roll', keep })}>나머지 굴리기 ({left}번)</B>}<B k="blue" big off={busy.value} on={() => act({ t: 'done' })}>이대로 정하기</B></Row></>;
 }
 const Face5 = ({ r }: { r: number }) => <><Ic n={ROLES[r].icon} s={30} />{ROLES[r].name}</>;
 function Coup({ v, mine, g }: P<CoupView>) {
   const me = g.mySeat, q = v.play, s = sel.value as { m?: Move; target?: number; i?: number; is?: number[] } | null, nm = (i: number) => (i === me ? '나' : g.seats[i].name), has = (r: number) => v.hand.includes(r);
-  const help = <details class="crew"><summary>신분 다섯 가지 보기</summary><ul>{ROLES.map((r) => <li><Ic n={r.icon} s={34} /><span><b>{r.name}</b><br />{r.text}</span></li>)}</ul></details>;
   const story = q && v.phase !== 'act' && <T><b>{nm(q.by)}</b>{q.target !== null && <> → <b>{nm(q.target)}</b></>} · {MOVES[q.m].name}{MOVES[q.m].role !== undefined && <small> ({ROLES[MOVES[q.m].role!].name}이라고 했어요)</small>}{v.block && <><br /><b>{nm(v.block.by)}</b> · {ROLES[v.block.role].name}이라며 막았어요</>}</T>;
-  if (!mine) return <>{help}{story}<T>{me !== null && !v.hand.length ? '탈락했어요. ' : ''}{wait(g)}</T></>;
+  if (!mine) return <>{story}<T>{me !== null && !v.hand.length ? '탈락했어요. ' : ''}{wait(g)}</T></>;
   if (v.phase === 'lose') return <>{story}<T>잃을 카드를 골라 주세요</T><Row>{v.hand.map((r, i) => <B k={s?.i === i ? 'red' : 'white'} on={() => (s?.i === i ? act({ t: 'lose', i }) : (sel.value = { i }))}><Face5 r={r} />{s?.i === i ? ' 버리기' : ''}</B>)}</Row></>;
   if (v.phase === 'swap') { const k = v.hand.length - 2, is = s?.is ?? []; return <><T>남길 카드를 {k}장 눌러 주세요</T><B k="red" big off={is.length !== k} on={() => act({ t: 'keep', is })}>이 카드로 바꾸기</B></>; }
-  if (v.phase === 'answer') { const can = canBlock(v, me!); return <>{help}{story}<Row>{q!.doubt && <B k="red" on={() => act({ t: 'doubt' })}>거짓말!</B>}{can.map((r) => <B k="blue" on={() => act({ t: 'block', role: r })}><Face5 r={r} />로 막기 {!has(r) && <small>거짓말</small>}</B>)}<B on={() => act({ t: 'pass' })}>{q!.target === me ? '받아들이기' : '넘어가기'}</B></Row></>; }
-  if (v.phase === 'blocked') return <>{help}{story}<Row><B k="red" on={() => act({ t: 'doubt' })}>거짓말!</B><B on={() => act({ t: 'pass' })}>{q!.by === me ? '포기하기' : '넘어가기'}</B></Row></>;
+  if (v.phase === 'answer') { const can = canBlock(v, me!); return <>{story}<Row>{q!.doubt && <B k="red" on={() => act({ t: 'doubt' })}>거짓말!</B>}{can.map((r) => <B k="blue" on={() => act({ t: 'block', role: r })}><Face5 r={r} />로 막기 {!has(r) && <small>거짓말</small>}</B>)}<B on={() => act({ t: 'pass' })}>{q!.target === me ? '받아들이기' : '넘어가기'}</B></Row></>; }
+  if (v.phase === 'blocked') return <>{story}<Row><B k="red" on={() => act({ t: 'doubt' })}>거짓말!</B><B on={() => act({ t: 'pass' })}>{q!.by === me ? '포기하기' : '넘어가기'}</B></Row></>;
   const c = v.coins[me!], foes = g.seats.flatMap((_, i) => (i !== me && v.counts[i] ? [i] : []));
   if (s?.m) { const mv = MOVES[s.m], t = s.target ?? (foes.length === 1 ? foes[0] : undefined); return <><T><b>{mv.name}</b> · 상대를 골라 주세요</T><Row>{foes.map((i) => <B k={t === i ? 'red' : 'white'} on={() => (t === i ? act({ t: 'move', m: s.m, target: i }) : (sel.value = { ...s, target: i }))}>{g.seats[i].name} <small>금화 {v.coins[i]}</small>{t === i ? ` ${mv.name}!` : ''}</B>)}<B on={() => (sel.value = null)}>취소</B></Row></>; }
-  return <>{help}<T>{c >= 10 ? '금화가 10개라 쿠데타를 해야 해요' : '무엇을 할까요?'} <small>금화 {c}개</small></T><Row>{(Object.keys(MOVES) as Move[]).map((m) => { const mv = MOVES[m]; return <B k={mv.role === undefined ? 'white' : has(mv.role) ? 'blue' : 'white'} off={c < mv.cost || (c >= 10 && m !== 'coup')} on={() => (mv.aim ? (sel.value = { m }) : act({ t: 'move', m }))}>{mv.role !== undefined && <Ic n={ROLES[mv.role].icon} s={28} />}{mv.name} <small>{m === 'income' ? '+1' : m === 'aid' ? '+2' : m === 'tax' ? '+3' : m === 'steal' ? '2개 뺏기' : m === 'swap' ? '카드 바꾸기' : `금화 ${mv.cost}`}{mv.role !== undefined && !has(mv.role) ? ' · 거짓말' : ''}</small></B>; })}</Row></>;
+  return <><T>{c >= 10 ? '금화가 10개라 쿠데타를 해야 해요' : '무엇을 할까요?'} <small>금화 {c}개</small></T><Row>{(Object.keys(MOVES) as Move[]).map((m) => { const mv = MOVES[m]; return <B k={mv.role === undefined ? 'white' : has(mv.role) ? 'blue' : 'white'} off={c < mv.cost || (c >= 10 && m !== 'coup')} on={() => (mv.aim ? (sel.value = { m }) : act({ t: 'move', m }))}>{mv.role !== undefined && <Ic n={ROLES[mv.role].icon} s={28} />}{mv.name} <small>{m === 'income' ? '+1' : m === 'aid' ? '+2' : m === 'tax' ? '+3' : m === 'steal' ? '2개 뺏기' : m === 'swap' ? '카드 바꾸기' : `금화 ${mv.cost}`}{mv.role !== undefined && !has(mv.role) ? ' · 거짓말' : ''}</small></B>; })}</Row></>;
 }
 function Ruins({ v, mine, g }: P<RuinsView>) {
   const me = g.mySeat; if (v.phase === 'end') return <><T>{v.bust !== null ? `${TRAPS[v.bust].name} 때문에 탐험이 끝났어요!` : '모두 무사히 돌아왔어요'}</T>{mine ? <B k="red" big on={() => act({ t: 'next' })}>다음 탐험 떠나기</B> : <T><small>곧 다음 탐험을 떠나요</small></T>}</>;
@@ -352,45 +344,37 @@ function Bugs({ v, mine, g }: P<BugsView>) {
   const ts = bugTargets(v, me!), to = ts.length === 1 ? ts[0] : s?.to, claim = s?.claim, set = (x: object) => { sel.value = { ...s, ...x }; };
   return <><T><Ic n={BUGS[card].icon} s={38} /> {BUGS[card].name} 카드를 {pass ? '봤어요. ' : ''}누구에게 뭐라고 하며 건넬까요?</T><Row>{ts.map((i) => <B k={to === i ? 'blue' : 'white'} on={() => set({ to: i })}>{g.seats[i].name}</B>)}</Row><Row>{BUGS.map((b, i) => <B k={claim === i ? 'blue' : 'white'} on={() => set({ claim: i })}><Ic n={b.icon} s={28} />{b.name}{i === card ? <small> 진짜</small> : ''}</B>)}</Row><B k="red" big off={to === undefined || claim === undefined} on={() => act(pass ? { t: 'pass', to, claim } : { t: 'give', card, to, claim })}>{claim === undefined ? '말할 이름을 골라 주세요' : `"이건 ${itIs(claim)}" 하며 건네기`}</B></>;
 }
-/** 내가 아는 카드와 지금까지의 질문 */
-function Notebook({ v, g }: { v: ClueView; g: GameSnapshot }) {
-  const me = g.mySeat, nm = (i: number) => (i === me ? '나' : g.seats[i].name), from = (c: number) => (v.hand.includes(c) ? '내 카드' : (() => { const x = v.seen.find((s) => s.card === c && s.to === me); return x ? nm(x.by) : ''; })());
-  return <details class="crew"><summary>추리 수첩 보기</summary><ul>
-    {[['사람', 0, 6], ['흉기', 6, 12], ['장소', 12, 21]].map(([t, a, b]) => <li><span><b>{t}</b><br />{Array.from({ length: (b as number) - (a as number) }, (_, k) => (a as number) + k).map((c) => { const f = me === null ? '' : from(c); return <span style={{ display: 'inline-block', marginRight: '10px', opacity: f ? 0.55 : 1 }}>{f ? <><s>{cardOf(c).name}</s> <small>({f})</small></> : cardOf(c).name}</span>; })}</span></li>)}
-    {[...v.history].reverse().map((h) => <li><span>{nm(h.by)}: {h.cards.map((c) => cardOf(c).name).join(', ')}<br /><small>{h.passed.length ? `${h.passed.map(nm).join(', ')} 없음 · ` : ''}{h.shown === null ? '아무도 못 보여 줌!' : `${nm(h.shown)} 한 장 보여 줌`}</small></span></li>)}
-  </ul></details>;
-}
 function Clue({ v, mine, g }: P<ClueView>) {
-  const me = g.mySeat, s = (sel.value ?? {}) as { who?: number; with?: number; room?: number; final?: boolean }, nm = (i: number) => (i === me ? '나' : g.seats[i].name), set = (x: object) => { sel.value = { ...s, ...x }; }, book = <Notebook v={v} g={g} />;
+  const me = g.mySeat, s = (sel.value ?? {}) as { who?: number; with?: number; room?: number; final?: boolean }, nm = (i: number) => (i === me ? '나' : g.seats[i].name), set = (x: object) => { sel.value = { ...s, ...x }; };
   const asked = v.ask && (v.phase === 'show' || v.phase === 'end') && <T><b>{nm(v.ask.by)}</b>: "{v.ask.cards.map((c) => cardOf(c).name).join(', ')}?"</T>;
-  if (!mine) return <>{book}{asked}<T>{me !== null && v.out[me] ? '지목이 빗나갔어요. ' : ''}{wait(g)}</T></>;
+  if (!mine) return <>{asked}<T>{me !== null && v.out[me] ? '지목이 빗나갔어요. ' : ''}{wait(g)}</T></>;
   if (v.phase === 'show') { const c = v.hand.filter((x) => v.ask!.cards.includes(x)); return <>{asked}<T>{nm(v.ask!.by)}님에게만 보여 줄 카드를 골라 주세요</T><Row>{c.map((x) => <B k="blue" on={() => act({ t: 'show', card: x })}>{x < 12 && <Ic n={cardOf(x).icon} />}{cardOf(x).name}</B>)}</Row></>; }
   const people = <Row>{SUSPECTS.map((x, i) => <B k={s.who === i ? 'blue' : 'white'} on={() => set({ who: i })}><Ic n={x.icon} s={32} />{x.name}</B>)}</Row>, arms = <Row>{WEAPONS.map((x, i) => <B k={s.with === i + 6 ? 'blue' : 'white'} on={() => set({ with: i + 6 })}><Ic n={x.icon} s={28} />{x.name}</B>)}</Row>;
-  if (s.final) return <>{book}<T>범인을 지목해요. <small>틀리면 더는 추리할 수 없어요</small></T>{people}{arms}<Row>{ROOMS.map((r, i) => <B k={s.room === i + 12 ? 'blue' : 'white'} on={() => set({ room: i + 12 })}>{r}</B>)}</Row><Row><B k="red" big off={s.who === undefined || s.with === undefined || s.room === undefined} on={() => act({ t: 'accuse', who: s.who, with: s.with, room: s.room })}>이 세 장이 정답!</B><B on={() => (sel.value = null)}>다시 생각하기</B></Row></>;
+  if (s.final) return <><T>범인을 지목해요. <small>틀리면 더는 추리할 수 없어요</small></T>{people}{arms}<Row>{ROOMS.map((r, i) => <B k={s.room === i + 12 ? 'blue' : 'white'} on={() => set({ room: i + 12 })}>{r}</B>)}</Row><Row><B k="red" big off={s.who === undefined || s.with === undefined || s.room === undefined} on={() => act({ t: 'accuse', who: s.who, with: s.with, room: s.room })}>이 세 장이 정답!</B><B on={() => (sel.value = null)}>다시 생각하기</B></Row></>;
   const final = <B on={() => (sel.value = { final: true })}>범인 지목하기</B>;
-  if (v.phase === 'roll') return <>{book}<T>내 차례 · 지금 {ROOMS[v.at[me!]]}</T><Row><B k="red" big off={busy.value} on={() => act({ t: 'roll' })}>주사위 굴리기</B>{final}</Row></>;
-  if (v.phase === 'move') return <>{book}<T>들어갈 방을 판에서 눌러 주세요 <small>머물러도 돼요</small></T>{final}</>;
-  if (v.phase === 'ask') return <>{book}<T>{ROOMS[v.at[me!]]}에서 누가 무엇으로?</T>{people}{arms}<Row><B k="red" big off={s.who === undefined || s.with === undefined} on={() => act({ t: 'ask', who: s.who, with: s.with })}>물어보기</B>{final}</Row></>;
+  if (v.phase === 'roll') return <><T>내 차례 · 지금 {ROOMS[v.at[me!]]}</T><Row><B k="red" big off={busy.value} on={() => act({ t: 'roll' })}>주사위 굴리기</B>{final}</Row></>;
+  if (v.phase === 'move') return <><T>들어갈 방을 판에서 눌러 주세요 <small>머물러도 돼요</small></T>{final}</>;
+  if (v.phase === 'ask') return <><T>{ROOMS[v.at[me!]]}에서 누가 무엇으로?</T>{people}{arms}<Row><B k="red" big off={s.who === undefined || s.with === undefined} on={() => act({ t: 'ask', who: s.who, with: s.with })}>물어보기</B>{final}</Row></>;
   const got = v.ask!.shown === null ? null : v.seen.filter((x) => x.to === me && x.by === v.ask!.shown && v.ask!.cards.includes(x.card)).pop();
-  return <>{book}{asked}<T>{got ? <><b>{nm(got.by)}</b>님이 {got.card < 12 && <Ic n={cardOf(got.card).icon} s={36} />} <b>{cardOf(got.card).name}</b> 카드를 보여 줬어요</> : '아무도 보여 주지 못했어요! 큰 단서예요'}</T><Row><B k="red" big on={() => act({ t: 'end' })}>차례 마치기</B>{final}</Row></>;
+  return <>{asked}<T>{got ? <><b>{nm(got.by)}</b>님이 {got.card < 12 && <Ic n={cardOf(got.card).icon} s={36} />} <b>{cardOf(got.card).name}</b> 카드를 보여 줬어요</> : '아무도 보여 주지 못했어요! 큰 단서예요'}</T><Row><B k="red" big on={() => act({ t: 'end' })}>차례 마치기</B>{final}</Row></>;
 }
 function Dig({ v, mine, g }: P<DigView>) {
-  const me = g.mySeat, s = sel.value as DigSel, nm = (i: number) => (i === me ? '나' : g.seats[i].name), role = v.me !== null && <p class="role"><Ic n={v.me ? 'p_hitman' : 'd_miner'} s={38} /><b>{v.me ? '배신자' : '광부'}</b> {v.me ? '금에 닿지 못하게 몰래 막으세요' : `굴을 이어 금을 찾으세요${v.spies ? ` · 배신자는 최대 ${v.spies}명` : ''}`}</p>;
+  const me = g.mySeat, s = sel.value as DigSel, nm = (i: number) => (i === me ? '나' : g.seats[i].name);
   if (v.phase === 'end') return <><T>{v.won === 'crew' ? '금을 찾았어요! 광부들의 승리' : '금에 닿지 못했어요. 배신자의 승리'} <small>{v.spy!.some(Boolean) ? `배신자: ${v.spy!.flatMap((x, i) => (x ? [nm(i)] : [])).join(', ')}` : '이번 판에는 배신자가 없었어요!'}</small></T>{mine && <B k="red" big on={() => act({ t: 'next' })}>다음 판 시작하기</B>}</>;
-  if (!mine) return <>{role}<T>{wait(g)} <small>남은 카드 {v.deck} · {v.round}/{DIGS}판</small></T></>;
+  if (!mine) return <><T>{wait(g)} <small>남은 카드 {v.deck} · {v.round}/{DIGS}판</small></T></>;
   const mess = v.broken[me!].flatMap((b, i) => (b ? [TOOLS[i]] : [])), c = s ? v.hand[s.i] : undefined;
-  if (!s || c === undefined) return <>{role}<T>{mess.length ? `${mess.join(', ')} 고장! 고칠 때까지 길을 놓을 수 없어요` : '쓸 카드를 골라 주세요'} <small>남은 카드 {v.deck} · {v.round}/{DIGS}판</small></T></>;
+  if (!s || c === undefined) return <><T>{mess.length ? `${mess.join(', ')} 고장! 고칠 때까지 길을 놓을 수 없어요` : '쓸 카드를 골라 주세요'} <small>남은 카드 {v.deck} · {v.round}/{DIGS}판</small></T></>;
   const drop = <B on={() => act({ t: 'drop', i: s.i })}>버리기</B>, no = <B on={() => (sel.value = null)}>취소</B>;
   if (isPath(c)) {
-    if (mess.length) return <>{role}<T>{mess.join(', ')} 고장이라 길을 놓을 수 없어요</T><Row>{drop}{no}</Row></>;
-    const l = digSpots(v, c); if (s.x === undefined) return <>{role}<T>{l.length ? '길을 놓을 자리를 눌러 주세요' : '이 길은 놓을 자리가 없어요'}</T><Row>{drop}{no}</Row></>;
-    const o = l.find((q) => q.x === s.x && q.y === s.y); return <>{role}<T>여기에 놓을까요?</T><Row><B k="red" big on={() => act({ t: 'path', i: s.i, x: s.x, y: s.y, flip: !!s.flip })}>놓기</B>{o && o.flips.length > 1 && <B on={() => (sel.value = { ...s, flip: !s.flip })}>돌리기</B>}{no}</Row></>;
+    if (mess.length) return <><T>{mess.join(', ')} 고장이라 길을 놓을 수 없어요</T><Row>{drop}{no}</Row></>;
+    const l = digSpots(v, c); if (s.x === undefined) return <><T>{l.length ? '길을 놓을 자리를 눌러 주세요' : '이 길은 놓을 자리가 없어요'}</T><Row>{drop}{no}</Row></>;
+    const o = l.find((q) => q.x === s.x && q.y === s.y); return <><T>여기에 놓을까요?</T><Row><B k="red" big on={() => act({ t: 'path', i: s.i, x: s.x, y: s.y, flip: !!s.flip })}>놓기</B>{o && o.flips.length > 1 && <B on={() => (sel.value = { ...s, flip: !s.flip })}>돌리기</B>}{no}</Row></>;
   }
   const use = (x: object) => act({ t: 'use', i: s.i, ...x });
-  if (c >= BREAK && c < FIX) { const l = v.broken.flatMap((b, i) => (i !== me && !b[c - BREAK] ? [i] : [])); return <>{role}<T><Ic n={TOOL_ICON[c - BREAK]} /> 누구의 {TOOLS[c - BREAK]}{josa(TOOLS[c - BREAK])} 망가뜨릴까요?</T><Row>{l.map((i) => <B k="red" on={() => use({ to: i })}>{nm(i)}</B>)}{drop}{no}</Row></>; }
-  if (fixes(c).length) { const l = v.broken.flatMap((b, i) => fixes(c).filter((t) => b[t]).map((t) => ({ i, t }))); return <>{role}<T>{l.length ? '무엇을 고칠까요?' : '이 카드로 고칠 도구가 없어요'}</T><Row>{l.map((x) => <B k="blue" on={() => use({ to: x.i, tool: x.t })}><Ic n={TOOL_ICON[x.t]} s={26} />{nm(x.i)} · {TOOLS[x.t]}</B>)}{drop}{no}</Row></>; }
+  if (c >= BREAK && c < FIX) { const l = v.broken.flatMap((b, i) => (i !== me && !b[c - BREAK] ? [i] : [])); return <><T><Ic n={TOOL_ICON[c - BREAK]} /> 누구의 {TOOLS[c - BREAK]}{josa(TOOLS[c - BREAK])} 망가뜨릴까요?</T><Row>{l.map((i) => <B k="red" on={() => use({ to: i })}>{nm(i)}</B>)}{drop}{no}</Row></>; }
+  if (fixes(c).length) { const l = v.broken.flatMap((b, i) => fixes(c).filter((t) => b[t]).map((t) => ({ i, t }))); return <><T>{l.length ? '무엇을 고칠까요?' : '이 카드로 고칠 도구가 없어요'}</T><Row>{l.map((x) => <B k="blue" on={() => use({ to: x.i, tool: x.t })}><Ic n={TOOL_ICON[x.t]} s={26} />{nm(x.i)} · {TOOLS[x.t]}</B>)}{drop}{no}</Row></>; }
   const ready = c === MAP ? s.to !== undefined : s.x !== undefined;
-  return <>{role}<T>{digName(c)} · {c === ROCK ? '무너뜨릴 길을 판에서 눌러 주세요' : '몰래 볼 도착 카드를 판에서 눌러 주세요'}</T><Row>{ready && <B k="red" big on={() => (c === MAP ? use({ to: s.to }) : use({ x: s.x, y: s.y }))}>{c === MAP ? '몰래 보기' : '무너뜨리기'}</B>}{drop}{no}</Row></>;
+  return <><T>{digName(c)} · {c === ROCK ? '무너뜨릴 길을 판에서 눌러 주세요' : '몰래 볼 도착 카드를 판에서 눌러 주세요'}</T><Row>{ready && <B k="red" big on={() => (c === MAP ? use({ to: s.to }) : use({ x: s.x, y: s.y }))}>{c === MAP ? '몰래 보기' : '무너뜨리기'}</B>}{drop}{no}</Row></>;
 }
 export const PROMPTS: Record<string, (p: P<any>) => ComponentChildren> = { tour: Tour, runs: Runs, west: West, isle: Isle, gems: Gems, rail: Rail, herd: Herd, snack: Snack, vault: Vault, pearl: Pearl, mine: Mine, fence: Fence, bell: Bell, letter: Letter, paper: Paper, mosaic: Mosaic, shapes: Shapes, spot: Spot, ice: Ice, quest: Quest, castle: Castle, kaiju: Kaiju, coup: Coup, ruins: Ruins, realm: Realm, climb: Climb, ranks: Ranks, colors: Colors, lobo: Lobo, bugs: Bugs, clue: Clue, dig: Dig };
 export function note(g: GameSnapshot, i: number): string | null {

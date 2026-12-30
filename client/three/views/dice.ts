@@ -99,7 +99,7 @@ export class LiarDiceView extends GameView {
     this.frame = { half: 5.5, tilt: 0.7, lookY: 0 };
     s.seats.forEach((seat, i) => {
       const spot = new THREE.Group();
-      spot.position.copy(this.at(i, 3.5)); spot.rotation.y = -this.angle(i);
+      spot.position.copy(this.at(i, 3.25)); spot.rotation.y = -this.angle(i);
       const cup = new THREE.Group(), col = this.color(i);
       const leather = surface('leather', { color: col, repeat: 5, repeatY: 2, rough: 0.45, bump: 1.6, double: true });
       cup.add(mesh(turnedSmooth([[0.84, 0], [0.9, 0.05], [0.87, 0.12], [0.8, 0.5], [0.68, 1.1], [0.66, 1.2], [0.58, 1.27], [0.3, 1.24], [0, 1.23]], 56, 60), leather));

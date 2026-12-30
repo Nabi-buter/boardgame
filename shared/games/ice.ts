@@ -12,7 +12,7 @@ export type IceAction = { t: 'put'; at: number } | { t: 'move'; i: number; to: n
 type S = Pick<IceState, 'fish' | 'birds'>;
 /** 펭귄이 미끄러져 갈 수 있는 얼음. 빈 곳과 다른 펭귄은 넘지 못한다 */
 export function slides(s: S, from: number): number[] { const busy = new Set(s.birds.flat()), out: number[] = []; for (let d = 0; d < 6; d++) for (let q = step(from, d); q >= 0 && s.fish[q] && !busy.has(q); q = step(q, d)) out.push(q); return out; }
-const say = (s: IceState, t: string) => { s.log = [...s.log.slice(-5), t]; };
+const say = (s: IceState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 export const ice: GameEngine<IceState, IceAction, IceState> = {
   create: (n, rng) => ({ fish: shuffle(CELLS.map((_, i) => (i < 30 ? 1 : i < 50 ? 2 : 3)), rng), birds: Array.from({ length: n }, () => []), score: Array(n).fill(0), tiles: Array(n).fill(0), turn: 0, phase: 'put', last: null, log: [], tick: 0, over: false }),
   actors: (s) => (s.over ? [] : [s.turn]),

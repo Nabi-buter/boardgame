@@ -38,21 +38,21 @@ const tourMap = () => drawn('tour-map', 1600, 1600, (c, W) => {
     const [gx, gz] = cellOf(i), a = gx * 200, b = gz * 200, corner = x.price === 0 && x.kind !== 'event'; c.save(); c.translate(a, b);
     c.fillStyle = corner ? '#fff0c8' : x.kind === 'event' ? '#fff3d0' : '#fffaf0'; c.beginPath(); c.roundRect(4, 4, 192, 192, 14); c.fill();
     if (x.group >= 0) { c.fillStyle = BAND[x.group]; c.beginPath(); c.roundRect(4, 4, 192, 42, [14, 14, 0, 0]); c.fill(); }
-    icon(c, x.icon, 100, corner ? 86 : x.group >= 0 ? 92 : 82, corner ? 136 : 96); label(c, x.name, 100, corner ? 170 : 148, corner ? 33 : 32, x.kind === 'event' ? '#b0701a' : INK, { max: 184 });
+    icon(c, x.icon, 100, corner ? 86 : x.group >= 0 ? 85 : 72, corner ? 136 : 84); label(c, x.name, 100, corner ? 170 : 137, corner ? 33 : 32, x.kind === 'event' ? '#b0701a' : INK, { max: 184 });
     if (x.price) label(c, `${x.price}`, 100, 178, 24, '#8a4a10'); c.restore();
   });
 });
 export class TourTable extends TableView<TourState> {
   private prev: number[] = []; private roll = -1; private fresh = false;
-  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 4.75, tilt: 0.5, lookY: 0.05 }; this.group.add(board(8 * C, 8 * C, tourMap(), '#3a6a9a', TB)); }
+  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 4.75, tilt: 0.5, lookY: 0.05 }; this.zone = [4.32, -4.32, 4.32]; this.group.add(board(8 * C, 8 * C, tourMap(), '#3a6a9a', TB)); }
   private at2(i: number, dx = 0, dz = 0, y = TB): P3 { const [x, z] = cellOf(i); return [(x - 3.5) * C + dx, y, (z - 3.5) * C + dz]; }
   protected override onState(v: TourState, first: boolean) { this.fresh = !first && v.rollId !== this.roll; this.roll = v.rollId; if (first) this.prev = [...v.pos]; }
   layout(v: TourState): Piece[] {
     const out: Piece[] = [], sl = sel.value?.to as number | undefined, n = v.pos.length;
     v.owner.forEach((o, i) => { if (o < 0) return; const t = toll(v, i), col = this.color(o);
-      out.push({ id: `own${i}`, look: `${o}:${t}`, still: true, pos: this.at2(i, 0, 0.4, TB + 0.03), rot: [LIE, 0, 0], make: plaque(`own${col}${t}`, 0.96, 0.24, (c, W, H) => { c.fillStyle = col; c.fillRect(0, 0, W, H); label(c, `통행 ${t}`, W / 2, H / 2 + 1, 33, '#fff', { stroke: 'rgba(10,16,40,.75)' }); }) });
-      if (v.level[i]) out.push({ id: `estate${i}`, look: `${o}${v.level[i]}`, make: () => estate(v.level[i], col), pos: this.at2(i, 0.24, -0.3, TB), rot: [0, -0.25, 0] }); });
-    v.pos.forEach((p, i) => { if (!v.alive[i]) return; const spots = n > 4 ? 3 : 2, dx = ((i % spots) - (spots - 1) / 2) * 0.32, dz = (Math.floor(i / spots) - 0.5) * 0.34 + 0.02, from = this.prev[i] ?? p, path: P3[] = []; const step = (p - from + SIZE) % SIZE;
+      out.push({ id: `own${i}`, look: `${o}:${t}`, still: true, pos: this.at2(i, 0, 0.415, TB + 0.012), rot: [LIE, 0, 0], make: plaque(`own${col}${t}`, 0.96, 0.2, (c, W, H) => { c.fillStyle = col; c.fillRect(0, 0, W, H); label(c, `통행 ${t}`, W / 2, H / 2 + 1, 28, '#fff', { stroke: 'rgba(10,16,40,.75)' }); }) });
+      if (v.level[i]) out.push({ id: `estate${i}`, look: `${o}${v.level[i]}`, make: () => estate(v.level[i], col), pos: this.at2(i, 0.28, -0.2, TB), rot: [0, -0.25, 0] }); });
+    v.pos.forEach((p, i) => { if (!v.alive[i]) return; const spots = n > 4 ? 3 : 2, dx = ((i % spots) - (spots - 1) / 2) * 0.32, dz = (Math.floor(i / spots) - 0.5) * 0.3 - 0.13, from = this.prev[i] ?? p, path: P3[] = []; const step = (p - from + SIZE) % SIZE;
       if (step && step <= 12) for (let k = 1; k <= step; k++) path.push(this.at2((from + k) % SIZE, dx, dz, TB)); this.prev[i] = p;
       out.push({ id: `pawn${i}`, look: 'p', make: () => makePawn(this.color(i), 0.5), pos: this.at2(p, dx, dz, TB), scale: 0.5, path, delay: this.fresh ? 950 : 0 }); });
     out.push({ id: 'pot', look: `${v.pot}`, still: true, pos: [0, TB + 0.03, 1.75], rot: [LIE, 0, 0], make: plaque(`pot${v.pot}`, 2.5, 0.42, (c, W, H) => { c.fillStyle = '#ffd86a'; c.fillRect(0, 0, W, H); label(c, `복지 기금 ${v.pot}`, W / 2, H / 2 + 1, 21); }) });
@@ -74,7 +74,7 @@ const F = 0.92, fenceMap = () => drawn('fence-map', 1008, 1008, (c, W) => { cons
 export class FenceTable extends TableView<FenceState> {
   private turnBy: number;
   constructor(s: Snap, send: Send) {
-    super(s, send); this.frame = { half: 4.7, tilt: 0.6, lookY: 0.05 }; const v = s.view as FenceState; this.turnBy = (v.side[this.base] * Math.PI) / 2; this.group.rotation.y = this.turnBy; this.group.add(board(N * F, N * F, fenceMap(), '#7a4426'));
+    super(s, send); this.frame = { half: 5.1, tilt: 0.6, lookY: 0.05 }; const v = s.view as FenceState; this.turnBy = (v.side[this.base] * Math.PI) / 2; this.group.rotation.y = this.turnBy; this.group.add(board(N * F, N * F, fenceMap(), '#7a4426'));
     // 도착할 줄을 그 사람 색으로
     v.side.forEach((side, i) => { const g = new THREE.Group(); g.rotation.y = -(side * Math.PI) / 2; const strip = mesh(rbox(N * F, 0.06, 0.1, 0.02), gloss(this.color(i)), 0, 0.22, -(N * F) / 2 - 0.05); g.add(strip); this.group.add(g); });
   }
@@ -147,11 +147,14 @@ const railMap = () => drawn('rail-map', 1800, Math.round((1800 * RH) / RW), (c, 
   c.fillStyle = '#9ad4e8'; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(W * 0.12, H * 0.02, W * 0.04, H * 0.3, 0, H * 0.34); c.fill(); c.beginPath(); c.moveTo(W, H * 0.45); c.bezierCurveTo(W * 0.95, H * 0.7, W * 0.9, H * 0.98, W * 0.8, H); c.lineTo(W, H); c.fill();
   c.globalAlpha = 0.8; for (let i = 0; i < 44; i++) { const x = (i * 337.7 + 90) % W, y = (i * 523.1 + 60) % H; if (TOWNS.some((t) => Math.hypot(X(t[1] * S) - x, Z(t[2] * S) - y) < 90)) continue; const s = 46 + (i % 3) * 10; c.drawImage(image(`icons/${i % 6 === 0 ? 'rock' : 'tree'}`), x - s / 2, y - s / 2, s, s); } c.globalAlpha = 1;
   ROUTES.forEach(([, , n, col], r) => { for (let k = 0; k < n; k++) { const p = slotAt(r, k); c.save(); c.translate(X(p.x), Z(p.z)); c.rotate(p.a); const w = p.len * u, h = 0.24 * u; c.fillStyle = '#fffdf6'; c.beginPath(); c.roundRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, 9); c.fill(); c.fillStyle = col < 0 ? '#a8a294' : RAIL_HEX[col]; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 7); c.fill(); c.strokeStyle = 'rgba(20,32,60,.55)'; c.lineWidth = 3; c.stroke(); c.restore(); } });
-  TOWNS.forEach((t) => { const x = X(t[1] * S), y = Z(t[2] * S); c.fillStyle = '#14203c'; c.beginPath(); c.arc(x, y, 26, 0, 7); c.fill(); c.fillStyle = '#ffcf2e'; c.beginPath(); c.arc(x, y, 18, 0, 7); c.fill(); label(c, t[0], x, y + 48, 38, INK, { stroke: '#fffdf6' }); });
+  TOWNS.forEach((t) => { const x = X(t[1] * S), y = Z(t[2] * S); c.fillStyle = '#14203c'; c.beginPath(); c.arc(x, y, 26, 0, 7); c.fill(); c.fillStyle = '#ffcf2e'; c.beginPath(); c.arc(x, y, 18, 0, 7); c.fill(); });
 });
+const railNames = () => drawn('rail-names', 1800, Math.round((1800 * RH) / RW), (c, W) => { const u = W / RW; TOWNS.forEach((t) => label(c, t[0], ((t[1] as number) * S + RW / 2) * u, ((t[2] as number) * S + RH / 2) * u + 50, 38, INK, { stroke: '#fffdf6' })); });
 const railCard = (k: number) => cardTex(`rail:${k}`, 1.2, 0.8, (c, W, H) => { if (k === WILD) { sheet(c, W, H, '#fff', '#c8b0f0'); RAIL_HEX.slice(0, 6).forEach((h, i) => { c.fillStyle = h; c.fillRect(9 + (i * (W - 18)) / 6, H - 30, (W - 18) / 6 + 1, 21); }); } else sheet(c, W, H, '#fffaf0', RAIL_HEX[k]); if (k === WILD) icon(c, 'train', W / 2, H / 2 - 6, 104); else icon(c, `car${k}`, W / 2, H / 2, 132); });
 export class RailTable extends TableView<RailView> {
-  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.35, tilt: 0.42, lookY: 0 }; this.mySpot = V(-4.7, 0, 4.1); const b = board(RW, RH, railMap(), '#a8683a', 0.14); b.position.z = RZ; this.group.add(b); }
+  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.35, tilt: 0.42, lookY: 0 }; this.mySpot = V(-4.7, 0, 4.1); this.zone = [5.32, -4.52, 3.02]; const b = board(RW, RH, railMap(), '#a8683a', 0.14); b.position.z = RZ; this.group.add(b);
+    // 도시 이름은 기차보다 위에 띄워 가려지지 않게 한다
+    const names = new THREE.Mesh(new THREE.PlaneGeometry(RW, RH).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: railNames(), transparent: true, depthWrite: false, depthTest: false })); names.renderOrder = 3; names.position.set(0, 0.2, RZ); names.raycast = () => {}; this.group.add(names); }
   layout(v: RailView): Piece[] {
     const out: Piece[] = [], y = 0.15, s = sel.value as { route?: number } | null, back = backTex('rail', '#3aa08a', '#14544a', 'train', 1.2, 0.8), my = this.my;
     v.owner.forEach((o, r) => { const n = ROUTES[r][2], mk = (col: string) => () => { const g = new THREE.Group(); for (let k = 0; k < n; k++) { const p = slotAt(r, k), t = sculpt('wagon', col, p.len * 0.94); t.position.set(p.x, 0.005, p.z + RZ); t.rotation.y = -p.a; g.add(t); } return g; };

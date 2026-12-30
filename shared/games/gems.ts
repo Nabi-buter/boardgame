@@ -28,7 +28,7 @@ export function takeError(bank: number[], c: number[]): string | null {
   if (c.length < Math.min(3, bank.slice(0, 5).filter(Boolean).length)) return '다른 보석을 더 골라 3개를 채워 주세요.';
   return null;
 }
-const say = (s: GemsState, t: string) => { s.log = [...s.log.slice(-5), t]; };
+const say = (s: GemsState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 export const gems: GameEngine<GemsState, GemsAction, GemsView> = {
   create(n, rng) {
     const decks = [0, 1, 2].map((t) => shuffle(JEWELS.filter((p) => p.tier === t).map((p) => p.id), rng)), k = [0, 0, 4, 5, 7][n];

@@ -54,8 +54,8 @@ export const fence: GameEngine<FenceState, FenceAction, FenceState> = {
   create: (n) => ({ side: SIDES[n], pos: SIDES[n].map((k) => START[k][1] * N + START[k][0]), left: Array(n).fill([0, 0, 10, 7, 5][n]), h: [], v: [], turn: 0, log: [], tick: 0, turns: 0 }),
   actors: (s) => (fence.result(s) ? [] : [s.turn]),
   act(s, p, a) {
-    if (a.t === 'move') { if (!moves(s, p).includes(a.to)) return '갈 수 없는 칸이에요.'; s.pos[p] = a.to; }
-    else if (a.t === 'wall') { const e = wallError(s, p, a.o, a.i); if (e) return e; s[a.o].push(a.i); s.left[p]--; s.log = [...s.log.slice(-5), `{${p}} 벽을 세웠어요. (${s.left[p]}개 남음)`]; }
+    if (a.t === 'move') { if (!moves(s, p).includes(a.to)) return '갈 수 없는 칸이에요.'; s.pos[p] = a.to; s.log = [...s.log.slice(-299), `{${p}} 한 칸 움직였어요.`]; }
+    else if (a.t === 'wall') { const e = wallError(s, p, a.o, a.i); if (e) return e; s[a.o].push(a.i); s.left[p]--; s.log = [...s.log.slice(-299), `{${p}} 벽을 세웠어요. (${s.left[p]}개 남음)`]; }
     else return '잘못된 요청이에요.';
     s.turn = (s.turn + 1) % s.pos.length; s.tick++; s.turns++;
     return null;

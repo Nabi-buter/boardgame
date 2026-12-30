@@ -18,7 +18,7 @@ export interface DigState { cells: Cell[]; goals: Goal[]; hands: number[][]; dec
 export interface DigView extends Omit<DigState, 'hands' | 'deck' | 'spy' | 'known'> { hand: number[]; counts: number[]; deck: number; me: boolean | null; spies: number; spy: boolean[] | null; known: number[] }
 export type DigAction = { t: 'path'; i: number; x: number; y: number; flip: boolean } | { t: 'use'; i: number; to?: number; tool?: number; x?: number; y?: number } | { t: 'drop'; i: number } | { t: 'next' };
 type Board = Pick<DigState, 'cells' | 'goals'>;
-const say = (s: DigState, t: string) => { s.log = [...s.log.slice(-7), t]; };
+const say = (s: DigState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 export const cellAt = (s: Board, x: number, y: number) => s.cells.find((c) => c.x === x && c.y === y);
 /** 출발점에서 굴을 따라 닿는, 비어 있는 칸들 */
 export function frontier(s: Board): Map<string, { x: number; y: number; need: number }> {

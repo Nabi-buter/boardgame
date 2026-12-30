@@ -11,7 +11,7 @@ export interface RuinsState { round: number; phase: 'choose' | 'end'; deck: Card
 export interface RuinsView extends Omit<RuinsState, 'deck' | 'picks'> { deck: number; picked: boolean[]; mine: boolean | null }
 export type RuinsAction = { t: 'stay' } | { t: 'home' } | { t: 'next' };
 const GEMS = [1, 2, 3, 4, 5, 5, 7, 7, 9, 11, 11, 13, 14, 15, 17];
-const say = (s: RuinsState, t: string) => { s.log = [...s.log.slice(-7), t]; };
+const say = (s: RuinsState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 /** 지금 남은 카드 중 이미 나온 함정과 같은 카드가 나올 확률 */
 export function danger(v: { path: Step[]; gone: number[]; deck: number }) {
   if (!v.deck) return 0;

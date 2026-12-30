@@ -9,7 +9,7 @@ export const rowHeads = (r: number[]) => r.reduce((a, n) => a + heads(n), 0);
 export interface HerdState { hands: number[][]; rows: number[][]; score: number[]; picks: (number | null)[]; queue: { seat: number; card: number }[]; choosing: number | null; deal: number; last: { seat: number; card: number; row: number; took: number }[]; log: string[]; tick: number; over: boolean }
 export interface HerdView extends Omit<HerdState, 'hands' | 'picks'> { hand: number[]; counts: number[]; picked: boolean[]; mine: number | null; shown: (number | null)[] }
 export type HerdAction = { t: 'pick'; card: number } | { t: 'row'; row: number };
-const say = (s: HerdState, t: string) => { s.log = [...s.log.slice(-7), t]; };
+const say = (s: HerdState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 export const rowFor = (rows: number[][], card: number) => { let b = -1; rows.forEach((r, i) => { const e = r[r.length - 1]; if (e < card && (b < 0 || e > rows[b][rows[b].length - 1])) b = i; }); return b; };
 function deal(s: HerdState, rng: Rng) {
   const d = shuffle(Array.from({ length: MAX_CARD }, (_, i) => i + 1), rng);

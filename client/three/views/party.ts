@@ -26,7 +26,7 @@ import { BAD, GOOD, INK, LIE, LIT, TableView, backTex, cardTex, flat, icon, labe
 import type { P3, Piece } from './table.ts';
 
 type Snap = GameSnapshot; type Send = (a: unknown) => void;
-const cloth = (r: number, color: string) => [mesh(new THREE.CylinderGeometry(r, r, 0.04, 90), surface('velvet', { color, repeat: 3, rough: 0.95 }), 0, 0.02, 0), mesh(new THREE.TorusGeometry(r, 0.035, 10, 100).rotateX(Math.PI / 2), GOLD(), 0, 0.04, 0)];
+const cloth = (r: number, color: string) => [mesh(new THREE.CylinderGeometry(r, r, 0.04, 90), surface('velvet', { color, repeat: 3, rough: 0.95 }), 0, 0.02, 0), mesh(new THREE.TorusGeometry(r, 0.035, 10, 100).rotateX(Math.PI / 2).scale(1, 0.12, 1), GOLD(), 0, 0.041, 0)];
 
 // ── 땡! 과일종 ──────────────────────────────────
 export const FRUIT_ICON = ['strawberry', 'banana', 'plum', 'lime'];
@@ -44,7 +44,7 @@ export class BellTable extends TableView<BellView> {
       const r = i === me ? 3.05 : 3.0, k = i === me ? 1.25 : 1, turn = this.my && v.turn === i && i === me;
       if (n) out.push({ id: `d${i}`, look: `${Math.ceil(n / 4)}`, still: true, make: () => { const g = flat(null, back); for (let q = 1; q < Math.ceil(n / 4); q++) { const c = flat(null, back); c.position.z = -q * 0.035; g.add(c); } return g; }, pos: this.near(i, r, -0.62 * k, 0.06 + Math.ceil(n / 4) * 0.035 * k), rot: [LIE, this.face(i), 0], scale: k, lit: turn && LIT, tap: turn ? () => this.act({ t: 'flip' }) : undefined });
       if (v.top[i] !== null) out.push({ id: `u${i}-${v.up[i]}-${v.top[i]}`, look: 'f', make: () => flat(fruitFace(v.top[i]!), back), pos: this.near(i, r, 0.62 * k, 0.05 + v.up[i] * 0.004), rot: [LIE, this.face(i), 0], scale: k, from: this.near(i, r, -0.62 * k, 0.9) });
-      out.push({ id: `n${i}`, look: `${n}`, still: true, make: plaque('', 0.62, 0.3, (c, W, H) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, W, H); label(c, `${n}장`, W / 2, H / 2 + 4, 66); }), pos: this.near(i, r + 0.86 * k, -0.62 * k, 0.05), rot: [LIE, 0, 0] });
+      out.push({ id: `n${i}`, look: `${n}`, still: true, make: plaque('', 0.62, 0.3, (c, W, H) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, W, H); label(c, `${n}장`, W / 2, H / 2 + 4, 66); }), pos: this.near(i, r + (i === me ? 0.86 * k : 1.04), -0.62 * k, 0.05), rot: [LIE, 0, 0] });
     });
     return out;
   }
@@ -63,7 +63,7 @@ export class LetterTable extends TableView<LetterView> {
       const mine = i === me, r = mine ? 2.25 : 3.35, p0 = this.near(i, r), side = p0[0] > 0.5 ? -1 : 1, by = (x: number, y: number): P3 => [p0[0] + side * x, y, p0[2]], can = pick.includes(i), seen = v.shown[i] ?? (mine ? null : v.know[i]);
       if (!mine || v.phase === 'end') { if (!v.out[i]) out.push({ id: `s${i}`, look: `${seen}`, make: () => flat(seen ? courtFace(seen) : null, back), pos: mine ? [1.2, 0.047, 2.25] : by(-0.55, 0.047), rot: [LIE, 0, 0], lit: s?.target === i || can ? LIT : v.safe[i] ? GOOD : v.best.includes(i) ? LIT : false, tap: can ? () => { sel.value = { ...s, target: i }; } : undefined }); }
       if (v.out[i]) out.push({ id: `x${i}`, look: 'x', make: plaque('', 0.9, 0.4, (c, W, H) => { c.fillStyle = '#5a5f70'; c.fillRect(0, 0, W, H); label(c, '탈락', W / 2, H / 2 + 3, 50, '#fff'); }), pos: mine ? [1.2, 0.047, 2.25] : by(-0.55, 0.047), rot: [LIE, 0, 0] });
-      v.played[i].forEach((c, k, all) => out.push({ id: `${v.round}-${i}-${k}`, look: `${c}`, make: () => flat(courtFace(c), back), pos: mine ? [-1.6 + k * 0.42, 0.05 + k * 0.012, 2.15] : by(0.45 + k * Math.min(0.32, 1.2 / all.length), 0.05 + k * 0.012 + i * 0.002), rot: [LIE, 0, 0], scale: mine ? 0.78 : 0.66, from: this.near(i, 4.4, 0, 0.8) }));
+      v.played[i].forEach((c, k, all) => out.push({ id: `${v.round}-${i}-${k}`, look: `${c}`, make: () => flat(courtFace(c), back), pos: mine ? [-1.6 + k * 0.42, 0.05 + k * 0.012, 2.15] : by(0.45 + k * Math.min(0.44, 1.35 / all.length), 0.05 + k * 0.012 + i * 0.002), rot: [LIE, 0, 0], scale: mine ? 0.78 : 0.66, from: this.near(i, 4.4, 0, 0.8) }));
       if (mine && can) out.push({ id: 'self', look: 's', make: plaque('', 1.3, 0.5, (c, W, H) => { c.fillStyle = '#ffcf2e'; c.fillRect(0, 0, W, H); label(c, '나에게 쓰기', W / 2, H / 2 + 2, 32); }), pos: [1.5, 0.06, 2.25], rot: [LIE, 0, 0], lit: s?.target === i && LIT, tap: () => { sel.value = { ...s, target: i }; } });
     });
     if (v.phase === 'play') v.hand.forEach((c, i, all) => { const ok = this.my && c !== 8 && !(mustCountess(v.hand) && c !== 7), on = s?.card === c; out.push({ id: `h${c}-${v.hand.slice(0, i).filter((x) => x === c).length}`, look: 'h', make: () => flat(courtFace(c), back), ...this.fan(i, all.length, on, 6, 1.35), scale: 1.25, from: [0, 0.6, 0], dim: this.my && !ok, lit: on && LIT, tap: ok ? () => { sel.value = on ? null : { card: c }; } : undefined }); });
@@ -83,7 +83,7 @@ export const paperTurn = (v: PaperState, seat: number | null) => (seat === null 
 export class PaperTable extends TableView<PaperState> {
   private turnBy: number; private F: number;
   constructor(s: Snap, send: Send) {
-    super(s, send); const v = s.view as PaperState, n = v.size; this.frame = { half: 4.6, tilt: 0.42, lookY: 0 }; this.mySpot = V(-5.1, 0, 3.9); this.F = PW / n; this.turnBy = (paperTurn(v, s.mySeat) * Math.PI) / 2; this.group.rotation.y = this.turnBy;
+    super(s, send); const v = s.view as PaperState, n = v.size; this.frame = { half: 5.0, tilt: 0.42, lookY: 0 }; this.mySpot = V(-3.7, 0, 4.8); this.F = PW / n; this.turnBy = (paperTurn(v, s.mySeat) * Math.PI) / 2; this.group.rotation.y = this.turnBy;
     const map = cardTex(`paper${n}:${v.left.length}:${s.seats.map((_, i) => this.color(i))}`, 4, 4, (c, W) => { c.fillStyle = '#f4ecd8'; c.fillRect(0, 0, W, W); const u = W / n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { c.fillStyle = (x + y) % 2 ? '#fffaf0' : '#efe5cc'; c.beginPath(); c.roundRect(x * u + 0.4, y * u + 0.4, u - 0.8, u - 0.8, 1.2); c.fill(); } v.left.forEach((_, p) => { const k = corner(v.left.length, n, p), x = (k % n) * u + u / 2, y = Math.floor(k / n) * u + u / 2; c.fillStyle = this.color(p); c.beginPath(); c.arc(x, y, u * 0.36, 0, 7); c.fill(); }); });
     this.group.add(mesh(rbox(PW + 0.3, 0.16, PW + 0.3, 0.06), paint('#b5743c', 0.6), 0, 0.08, 0), mesh(new THREE.PlaneGeometry(PW, PW).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map, roughness: 0.8 }), 0, 0.163, 0));
   }
@@ -120,7 +120,7 @@ export class MosaicTable extends TableView<MosaicView> {
     if (v.first && v.middle.length) out.push({ id: 'first', look: 'f', make: plaque('', 0.55, 0.3, (q, W, H) => { q.fillStyle = '#ffcf2e'; q.fillRect(0, 0, W, H); label(q, '선 −1', W / 2, H / 2 + 5, 62); }), pos: [0.95, 0.06, -0.62], rot: [LIE, 0, 0] });
     this.snap.seats.forEach((_, i) => {
       const mine = i === me || (me === null && i === 0), a = this.angle(i), rows = mine && my && s ? [0, 1, 2, 3, 4].map((r) => !rowError(v, i, r, s.color)) : [], key = JSON.stringify([v.rows[i], v.wall[i], v.floor[i], v.score[i], rows]);
-      out.push({ id: `b${i}`, look: key, still: true, scale: mine ? 1 : 0.4, pos: mine ? [0, 0.05, 2.95] : [-Math.sin(a) * 4.0, 0.06, Math.abs(Math.cos(a)) < 0.3 ? -0.6 : Math.cos(a) * 3.75], rot: [LIE, 0, 0], make: plaque('', BW, BH, (c, W, H) => {
+      out.push({ id: `b${i}`, look: key, still: true, scale: mine ? 1 : 0.4, pos: mine ? [0, 0.05, 2.95] : Math.abs(Math.sin(a)) > 0.5 ? [-Math.sign(Math.sin(a)) * 3.9, 0.06, Math.abs(Math.cos(a)) < 0.3 ? -0.6 : -0.95] : [0, 0.06, -3.75], rot: [LIE, 0, 0], make: plaque('', BW, BH, (c, W, H) => {
         c.fillStyle = '#fff7e6'; c.fillRect(0, 0, W, H); c.fillStyle = this.color(i); c.fillRect(0, 0, 4, H); const u = 15.4;
         for (let r = 0; r < 5; r++) { const y = 12 + r * 16.6; if (rows[r]) { c.fillStyle = '#ffe27a'; c.fillRect(6, y - 8.2, 92, 16.4); } for (let k = 0; k <= r; k++) { const x = 88 - k * 16.6, q = v.rows[i][r]; c.fillStyle = '#e4d8bc'; c.beginPath(); c.roundRect(x - u / 2, y - u / 2, u, u, 2); c.fill(); if (k < q.n) pane(c, q.color, x, y, u - 1, true); } label(c, '▶', 103, y, 7, '#a89a78'); for (let k = 0; k < 5; k++) pane(c, wallColor(r, k), 119 + k * 16.6, y, u, v.wall[i][r][k]); }
         FLOOR.forEach((f, k) => { const x = 14 + k * 13; c.fillStyle = k < v.floor[i] ? '#e4483b' : '#e4d8bc'; c.beginPath(); c.roundRect(x - 6, 89, 12, 11, 2); c.fill(); label(c, `${f}`, x, 95, 7.5, k < v.floor[i] ? '#fff' : '#8a7c5a'); }); label(c, `${v.score[i]}점`, 160, 95, 13);
@@ -168,7 +168,7 @@ const place = (card: number, k: number): [number, number, number, number] => { c
 const plate = (color: string) => () => { const g = new THREE.Group(); g.add(mesh(discGeo, gloss('#fffdf6', 0.5)), mesh(new THREE.TorusGeometry(1.75, 0.05, 10, 72).rotateX(Math.PI / 2), gloss(color), 0, 0.02, 0)); return g; };
 const pic = (i: number) => () => { const g = new THREE.Group(), m = mesh(picGeo, new THREE.MeshStandardMaterial({ map: cardTex(`pic${i}`, 0.9, 0.9, (c, W) => icon(c, PICTURES[i], W / 2, W / 2, W * 0.96, false)), transparent: true, roughness: 0.6 })); m.castShadow = false; g.add(m); return g; };
 export class SpotTable extends TableView<SpotView> {
-  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 4.7, tilt: 0.3, lookY: 0 }; this.mySpot = V(-3.6, 0, 4.0); this.group.add(...cloth(5.0, '#e8901c')); }
+  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.1, tilt: 0.3, lookY: 0 }; this.mySpot = V(-3.6, 0, 4.0); this.group.add(...cloth(5.0, '#e8901c')); }
   layout(v: SpotView): Piece[] {
     const out: Piece[] = [], me = this.snap.mySeat, big = (card: number, x: number, z: number, color: string, from?: P3) => {
       out.push({ id: `d${card}`, look: color, make: plate(color), pos: [x, 0.09, z], from });
@@ -188,7 +188,7 @@ export class SpotTable extends TableView<SpotView> {
 const IF = 1.04, hexGeo = new THREE.CylinderGeometry(0.565, 0.53, 0.26, 6), hexTop = new THREE.CircleGeometry(0.54, 6).rotateX(-Math.PI / 2).rotateY(Math.PI / 6);
 const floe = (f: number) => () => { const g = new THREE.Group(), t = mesh(hexTop, new THREE.MeshStandardMaterial({ roughness: 0.3, map: cardTex(`ice${f}`, 0.9, 0.9, (c, W) => { const q = c.createRadialGradient(W / 2, W / 2, 20, W / 2, W / 2, 105); q.addColorStop(0, '#ffffff'); q.addColorStop(1, '#bfe6fa'); c.fillStyle = q; c.fillRect(0, 0, W, W); for (let k = 0; k < f; k++) icon(c, 'fishy', W / 2 + (f === 3 && k < 2 ? (k ? 30 : -30) : 0), W / 2 + (f === 1 ? 0 : f === 2 ? (k ? 34 : -34) : k < 2 ? 26 : -36), f === 1 ? 96 : 74, false); }) }), 0, 0.132, 0); t.castShadow = false; g.add(mesh(hexGeo, gloss('#a8d8f0', 0.25)), t); return g; };
 export class IceTable extends TableView<IceState> {
-  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 4.7, tilt: 0.6, lookY: 0 }; this.mySpot = V(-4.6, 0, 3.7); this.group.add(...cloth(5.0, '#1f7ac0')); }
+  constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.1, tilt: 0.6, lookY: 0 }; this.mySpot = V(-4.6, 0, 3.7); this.group.add(...cloth(5.0, '#1f7ac0')); }
   private floe(i: number, y: number): P3 { return [CELLS[i].x * IF, y, CELLS[i].z * IF - 0.25]; }
   layout(v: IceState): Piece[] {
     const out: Piece[] = [], me = this.snap.mySeat, s = sel.value as { i: number } | null, busy = new Set(v.birds.flat()), pick = s && this.my && v.phase === 'move' ? v.birds[me!][s.i] : undefined;

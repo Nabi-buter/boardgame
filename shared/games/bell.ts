@@ -12,7 +12,7 @@ export type BellAction = { t: 'flip' } | { t: 'bell'; tick: number };
 export const sums = (top: (number | null)[]) => { const n = [0, 0, 0, 0]; for (const c of top) if (c !== null) n[fruitOf(c)] += countOf(c); return n; };
 export const five = (top: (number | null)[]) => sums(top).includes(5);
 const tops = (s: BellState) => s.up.map((u) => u.at(-1) ?? null);
-const say = (s: BellState, t: string) => { s.log = [...s.log.slice(-5), t]; };
+const say = (s: BellState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 /** 아직 뒤집을 카드가 있거나 앞에 쌓인 카드가 있으면 살아 있다 */
 const alive = (s: BellState) => s.down.flatMap((d, i) => (d.length || s.up[i].length ? [i] : []));
 function step(s: BellState, from: number) {

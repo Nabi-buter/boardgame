@@ -76,7 +76,7 @@ export function suggest(v: { hand: number[]; table: number[][]; opened: boolean 
   }
   return null;
 }
-const say = (s: RunsState, t: string) => { s.log = [...s.log.slice(-5), t]; };
+const say = (s: RunsState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 export const runs: GameEngine<RunsState, RunsAction, RunsView> = {
   create(n, rng) {
     const pool = shuffle(Array.from({ length: TILES }, (_, i) => i), rng);

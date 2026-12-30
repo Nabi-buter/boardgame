@@ -114,7 +114,8 @@ export abstract class TableView<S = any> extends GameView {
   dispose() { this.stop(); for (const l of this.live.values()) l.o.userData.free?.(); }
   /** 손에 든 카드 i번째 자리 */
   protected fan(i: number, n: number, up = false, wide = 6.6, w = 0.98): { pos: P3; rot: P3 } {
-    const gap = Math.min(w, wide / Math.max(n, 1)), x = (i - (n - 1) / 2) * gap;
+    // 카드가 많으면 양옆 말과 이름표를 비켜 펼친다
+    const m = this.snap.seats.length, gap = Math.min(w, Math.min(wide, m > 6 ? 6 : m === 6 ? 6.6 : 6.8) / Math.max(n, 1)), x = (i - (n - 1) / 2) * gap + (m === 6 && gap < w ? 0.6 : 0);
     return { pos: fanned(x, i, 0.72 + (up ? 0.3 : 0), 4.25), rot: [-FAN, 0, -x * 0.03] };
   }
   /** seat 자리 앞의 점. (x, z)는 그 사람이 보는 방향 기준 */

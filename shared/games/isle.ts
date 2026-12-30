@@ -39,7 +39,7 @@ export function longestPath(s: Pub, p: number): number {
   return best;
 }
 export const points = (s: Pick<IsleState, 'huts' | 'bonus' | 'longest'>, p: number) => s.huts.reduce((a, h) => a + (h.lv && h.seat === p ? h.lv : 0), 0) + s.bonus[p] + (s.longest === p ? 2 : 0);
-const say = (s: IsleState, t: string) => { s.log = [...s.log.slice(-5), t]; };
+const say = (s: IsleState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const pips = (n: number) => (n ? 6 - Math.abs(7 - n) : 0);
 export const vertValue = (v: { land: number[]; nums: number[] }, i: number) => V_HEX[i].reduce((a, h) => a + pips(v.nums[h]), 0) + new Set(V_HEX[i].map((h) => v.land[h]).filter((x) => x < 5)).size * 0.8;

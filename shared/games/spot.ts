@@ -16,8 +16,8 @@ export const spot: GameEngine<SpotState, SpotAction, SpotView> = {
   act(s, p, a) {
     if (a.t !== 'pick' || !isInt(a.pic, 0, 30)) return '그림을 골라 주세요.';
     if (a.tick !== s.tick) return '조금 늦었어요!';
-    if (common(s.cards[p], s.middle) !== a.pic) { s.miss[p] = true; s.log = [...s.log.slice(-5), `{${p}} 아쉬워요! 이번 카드는 쉬어요.`]; if (s.miss.every(Boolean)) s.miss.fill(false); return null; }
-    s.score[p]++; s.cards[p] = s.middle; s.last = { seat: p, pic: a.pic }; s.miss.fill(false); s.log = [...s.log.slice(-5), `{${p}} 찾았다! (${s.score[p]}장)`];
+    if (common(s.cards[p], s.middle) !== a.pic) { s.miss[p] = true; s.log = [...s.log.slice(-299), `{${p}} 아쉬워요! 이번 카드는 쉬어요.`]; if (s.miss.every(Boolean)) s.miss.fill(false); return null; }
+    s.score[p]++; s.cards[p] = s.middle; s.last = { seat: p, pic: a.pic }; s.miss.fill(false); s.log = [...s.log.slice(-299), `{${p}} 찾았다! (${s.score[p]}장)`];
     const next = s.deck.pop(); if (next === undefined) s.over = true; else s.middle = next;
     s.tick++;
     return null;

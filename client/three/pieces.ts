@@ -86,16 +86,17 @@ export function makePawn(color: string, scale = 1): THREE.Group {
 }
 /** 머리 위 이름표 */
 export function nameTag(text: string, color: string): THREE.Sprite {
+  let fill = 1;
   const map = canvasTexture(384, 96, (c, w, h) => {
     c.font = `700 44px ${BODY}`;
     const tw = Math.min(w - 12, c.measureText(text).width + 78);
-    c.fillStyle = '#fffdf6'; c.beginPath(); c.roundRect((w - tw) / 2, 12, tw, h - 24, 36); c.fill();
+    fill = tw / w; c.fillStyle = '#fffdf6'; c.beginPath(); c.roundRect((w - tw) / 2, 12, tw, h - 24, 36); c.fill();
     c.fillStyle = color; c.beginPath(); c.arc((w - tw) / 2 + 36, h / 2, 14, 0, 7); c.fill();
     c.strokeStyle = 'rgba(20,32,60,.35)'; c.lineWidth = 3; c.stroke();
     c.fillStyle = INK; c.textBaseline = 'middle'; c.fillText(text, (w - tw) / 2 + 60, h / 2 + 2, tw - 78);
   });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true }));
-  s.renderOrder = 5;
+  s.renderOrder = 5; s.userData.fill = fill;
   s.scale.set(2.2, 0.55, 1);
   return s;
 }

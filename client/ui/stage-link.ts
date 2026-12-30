@@ -12,12 +12,13 @@ const push = () => {
   stage.setInsets(sum);
 };
 /** 이 요소가 가리는 만큼 3D 장면을 비켜 준다. 넓은 화면과 좁은 화면에서 붙는 쪽이 다를 수 있다 */
-export function useInset<T extends HTMLElement>(wide: keyof Insets, narrow: keyof Insets = wide) {
+export function useInset<T extends HTMLElement>(wide: keyof Insets, narrow: keyof Insets | null = wide) {
   const ref = useRef<T>(null);
   useLayoutEffect(() => {
     const el = ref.current!, key = {};
     const measure = () => {
-      const side = isStacked() ? narrow : wide, r = el.getBoundingClientRect();
+      const side = isStacked() ? narrow : wide; if (!side) { parts.delete(key); return push(); }
+      const r = el.getBoundingClientRect();
       const v = side === 'top' ? r.bottom : side === 'left' ? r.right : side === 'bottom' ? innerHeight - r.top : innerWidth - r.left;
       parts.set(key, { [side]: Math.max(0, v) }); push();
     };

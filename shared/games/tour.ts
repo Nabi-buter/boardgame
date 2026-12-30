@@ -44,7 +44,7 @@ export function toll(s: TourState, i: number): number {
 }
 export const buildCost = (i: number) => Math.round(SPACES[i].price * 0.05) * 10;
 export const worth = (s: TourState, p: number) => s.cash[p] + s.owner.reduce((a, o, i) => a + (o === p ? SPACES[i].price + s.level[i] * buildCost(i) : 0), 0);
-const say = (s: TourState, t: string) => { s.log = [...s.log.slice(-5), t]; };
+const say = (s: TourState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 
 /** 모자라면 건물과 땅을 싼 것부터 반값에 판다. 그래도 모자라면 파산 */
 function pay(s: TourState, p: number, amount: number, to: number) {

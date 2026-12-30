@@ -77,7 +77,7 @@ export const actsAs = (hero: number, k: number, want: number) => k === want || (
 /** 지금 공격에 맞서 내야 하는 카드 종류와 장수 */
 export const answer = (v: { pending: WestState['pending']; heroes: number[] }) => { const p = v.pending!; return { kind: p.kind === DUEL || p.kind === RAID ? BANG : MISS, n: p.kind === BANG && v.heroes[p.from] === SNIPER ? 2 : 1 }; };
 export const manyShots = (s: Pub, p: number) => s.heroes[p] === QUICK || holds(s, p, VOLCANIC);
-const say = (s: WestState, t: string) => { s.log = [...s.log.slice(-5), t]; };
+const say = (s: WestState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 function draw(s: WestState, p: number, n: number, rng: Rng) { while (n-- > 0) { if (!s.deck.length) { s.deck = shuffle(s.pile, rng); s.pile = []; } if (!s.deck.length) return; s.hands[p].push(s.deck.pop()!); } }
 const drop = (s: WestState, p: number, card: number) => { s.hands[p].splice(s.hands[p].indexOf(card), 1); s.pile.push(card); };
 const shed = (s: WestState, p: number, k: number) => { const i = s.gear[p].findIndex((c) => cardKind(c) === k); return i < 0 ? undefined : s.gear[p].splice(i, 1)[0]; };

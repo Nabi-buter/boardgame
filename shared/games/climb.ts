@@ -5,7 +5,7 @@ import { die, isInt } from '../engine.ts';
 export const COLS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], LEN = [3, 5, 7, 9, 11, 13, 11, 9, 7, 5, 3], RUNNERS = 3, NEED = 3;
 export interface ClimbState { camp: number[][]; run: Record<number, number>; done: (number | null)[]; dice: number[]; phase: 'roll' | 'pick'; rolls: number; turn: number; rollId: number; slip: { seat: number; dice: number[]; id: number } | null; log: string[]; tick: number; over: boolean }
 export type ClimbAction = { t: 'roll' } | { t: 'stop' } | { t: 'pick'; i: number };
-const say = (s: ClimbState, t: string) => { s.log = [...s.log.slice(-7), t]; };
+const say = (s: ClimbState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 /** 한 칸 오를 수 있는지. run은 이번 차례에 오르는 중인 등반가 */
 const canUp = (s: ClimbState, run: Record<number, number>, c: number) => s.done[c] === null && (run[c] ?? s.camp[s.turn][c]) < LEN[c] && (c in run || Object.keys(run).length < RUNNERS);
 /** 고를 수 있는 묶음. 두 합을 다 못 오르면 한쪽씩 나뉜다 */

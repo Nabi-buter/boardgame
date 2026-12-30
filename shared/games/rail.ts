@@ -28,7 +28,7 @@ export const linked = (owner: number[], p: number, t: Ticket) => paths((i) => (o
 export interface RailState { owner: number[]; hands: number[][]; market: number[]; deck: number[]; pile: number[]; tickets: number[][]; tdeck: number[]; trains: number[]; score: number[]; turn: number; drawn: number; lastTurns: number; over: boolean; idle: number; log: string[]; tick: number }
 export interface RailView extends Omit<RailState, 'hands' | 'deck' | 'pile' | 'tickets' | 'tdeck'> { hand: number[]; counts: number[]; deck: number; mine: number[]; ticketCounts: number[]; tdeck: number; all: number[][] | null }
 export type RailAction = { t: 'draw'; from: number } | { t: 'claim'; route: number; color: number } | { t: 'ticket' } | { t: 'pass' };
-const say = (s: RailState, t: string) => { s.log = [...s.log.slice(-5), t]; };
+const say = (s: RailState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 /** 이 색으로 놓을 수 있는지 (모자라면 기관차 카드로 채운다) */
 export const canClaim = (v: { owner: number[]; trains: number[] }, p: number, hand: number[], route: number, color: number) => { const [, , len, c] = ROUTES[route]; return v.owner[route] < 0 && v.trains[p] >= len && (c < 0 || c === color || color === WILD) && (color === WILD ? hand[WILD] >= len : hand[color] + hand[WILD] >= len); };
 function take(s: RailState, rng: Rng): number | undefined { if (!s.deck.length) { s.deck = shuffle(s.pile, rng); s.pile = []; } return s.deck.pop(); }

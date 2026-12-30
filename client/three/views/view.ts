@@ -8,6 +8,8 @@ export abstract class GameView {
   frame = { half: 4.6, tilt: 0.72, lookY: 0 };
   /** 내 말을 옆으로 비켜 세울 자리 */
   mySpot: THREE.Vector3 | null = null;
+  /** 큰 판이 차지하는 자리 [가로 절반, 뒤 z, 앞 z]. 말은 이 밖에 선다 */
+  zone: [number, number, number] | null = null;
   constructor(protected snap: GameSnapshot, protected send: (a: unknown) => void) {}
   abstract update(s: GameSnapshot, first: boolean): void;
   /** 게임 행동으로 처리했으면 true */
