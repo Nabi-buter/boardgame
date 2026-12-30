@@ -4,6 +4,7 @@ services:
     name: boardgame-room
     runtime: node
     plan: free
+    region: singapore # 한국에서 가장 가까운 지역
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /healthz

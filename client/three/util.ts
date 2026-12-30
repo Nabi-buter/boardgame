@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { texture } from './assets.ts';
 
 export const PLAYER_COLORS = ['#e4483b', '#2f6fe0', '#f2b01e', '#2ea66a', '#8b4fd8', '#f27a24', '#ee6fa5', '#2b2f3a'];
 export const INK = '#14203c';
@@ -74,23 +76,6 @@ export function wrapText(c: Ctx, text: string, x: number, y: number, max: number
   c.fillText(line, x, y);
   return y + lh;
 }
-export function woodTexture(base: string, dark: string, repeat = 1): THREE.CanvasTexture {
-  const t = canvasTexture(512, 512, (c, w, h) => {
-    c.fillStyle = base; c.fillRect(0, 0, w, h);
-    c.strokeStyle = dark;
-    for (let i = 0; i < 90; i++) {
-      const y = Math.random() * h, a = Math.random() * 6;
-      c.globalAlpha = 0.05 + Math.random() * 0.13;
-      c.lineWidth = 0.6 + Math.random() * 2.4;
-      c.beginPath(); c.moveTo(0, y);
-      c.bezierCurveTo(w * 0.3, y + a, w * 0.6, y - a, w, y);
-      c.stroke();
-    }
-  });
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(repeat, repeat);
-  return t;
-}
 const mats = new Map<string, THREE.MeshStandardMaterial>();
 /** 색이 같으면 재질을 함께 쓴다. 개별로 바꿀 재질은 직접 만들 것 */
 export function paint(color: string, rough = 0.5, metal = 0): THREE.MeshStandardMaterial {
@@ -99,6 +84,31 @@ export function paint(color: string, rough = 0.5, metal = 0): THREE.MeshStandard
   if (!m) mats.set(k, (m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal })));
   return m;
 }
+/** 래커를 바른 듯 반짝이는 재질 */
+export function gloss(color: string, rough = 0.35): THREE.MeshPhysicalMaterial {
+  const k = `gloss|${color}|${rough}`;
+  let m = mats.get(k) as THREE.MeshPhysicalMaterial | undefined;
+  if (!m) mats.set(k, (m = new THREE.MeshPhysicalMaterial({ color, roughness: rough, clearcoat: 1, clearcoatRoughness: 0.08 })));
+  return m;
+}
+/** 사진으로 만든 재질. walnut·oak·velvet·leather·grain·plaster */
+export function surface(name: 'walnut' | 'oak' | 'velvet' | 'leather' | 'grain', o: { color?: string; repeat?: number; repeatY?: number; rough?: number; bump?: number; double?: boolean } = {}): THREE.MeshStandardMaterial {
+  const k = `${name}|${JSON.stringify(o)}`;
+  let m = mats.get(k);
+  if (!m) {
+    const r = o.repeat ?? 1, normal = name === 'walnut' || name === 'velvet' || name === 'leather';
+    m = new THREE.MeshStandardMaterial({ map: texture(`tex/${name}`, r, o.repeatY ?? r), color: o.color ?? (name === 'walnut' ? '#9c6846' : '#ffffff'), roughness: o.rough ?? 0.5, side: o.double ? THREE.DoubleSide : THREE.FrontSide });
+    if (normal) { m.normalMap = texture(`tex/${name}_n`, r, o.repeatY ?? r, false); m.normalScale.setScalar(o.bump ?? 1); }
+    mats.set(k, m);
+  }
+  return m;
+}
+export const GOLD = () => paint('#e2a736', 0.24, 1);
+export const rbox = (w: number, h: number, d: number, r = 0.05, seg = 3) => new RoundedBoxGeometry(w, h, d, seg, r);
+/** [반지름, 높이] 점을 돌려 만든 모양. 점은 아래에서 위로 가야 바깥을 향한다 */
+export const turned = (pts: [number, number][], seg = 64) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+/** 점 사이를 부드럽게 이은 뒤 돌린다 */
+export const turnedSmooth = (pts: [number, number][], seg = 48, n = 60) => new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(n).map((p) => p.setX(Math.max(0, p.x))), seg);
 export function mesh(geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0): THREE.Mesh {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);

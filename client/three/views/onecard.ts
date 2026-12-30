@@ -5,7 +5,7 @@ import type { OneCardView as State } from '../../../shared/games/onecard.ts';
 import { sfx } from '../../sound.ts';
 import { sevenCard } from '../../state.ts';
 import { CARD, cardName, cardNote, makeCard } from '../pieces.ts';
-import { V, inspectable, mesh, moveTo, paint } from '../util.ts';
+import { GOLD, V, inspectable, mesh, moveTo, paint, surface } from '../util.ts';
 import { GameView, findUp } from './view.ts';
 
 const FLAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
@@ -22,7 +22,7 @@ export class OneCardTable extends GameView {
     super(s, send);
     this.frame = { half: 5.5, tilt: 0.74, lookY: 0.2 };
     this.mySpot = V(-4.3, 0, 3.6);
-    this.group.add(mesh(new THREE.CylinderGeometry(2.35, 2.35, 0.04, 64), paint('#1f8a5b', 0.95), 0, 0.02, -0.3));
+    this.group.add(mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.04, 80), surface('velvet', { color: '#1a7a50', repeat: 2.5, rough: 0.95 }), 0, 0.02, -0.3), mesh(new THREE.TorusGeometry(2.4, 0.035, 10, 96).rotateX(Math.PI / 2), GOLD(), 0, 0.04, -0.3));
     this.deck = new THREE.Group();
     const top = makeCard(-1); top.quaternion.copy(BACK);
     this.deck.add(mesh(new THREE.BoxGeometry(CARD.w - 0.04, 1, CARD.h - 0.04), paint('#e9e4d8', 0.9), 0, -0.505, 0), top);

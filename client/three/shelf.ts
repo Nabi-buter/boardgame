@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type { GameInfo } from '../../shared/catalog.ts';
+import { prop } from './assets.ts';
+import type { PropName } from './assets.ts';
 import { BOX, gameBox, makeDie, dieQuat, makePawn } from './pieces.ts';
-import { DISPLAY, INK, V, canvasTexture, ease, mesh, moveTo, paint, tween } from './util.ts';
+import { DISPLAY, INK, V, canvasTexture, ease, mesh, moveTo, tween } from './util.ts';
 
 export const COLS = 5, ROWS = 5, CW = 1.78, CH = 2.06, T = 0.16, DEPTH = 1.5;
 export const SHELF_W = COLS * CW + T * 2, SHELF_H = ROWS * CH + T;
@@ -15,17 +17,17 @@ export class Shelf {
   private badges = new Map<string, THREE.Sprite>();
   private out: string | null = null;
   private hover: string | null = null;
+  private hasDecor: boolean[] = [];
+  private shade: THREE.Mesh[] = [];
 
   constructor() {
-    const blue = paint('#2b62d4', 0.5), inner = paint('#1b459f', 0.75);
-    this.group.add(mesh(new THREE.BoxGeometry(SHELF_W, SHELF_H, 0.12), inner, 0, 0, -DEPTH));
-    for (const x of [-1, 1]) this.group.add(mesh(new THREE.BoxGeometry(T, SHELF_H + 0.3, DEPTH + 0.1), blue, x * (SHELF_W / 2 - T / 2), 0, -DEPTH / 2));
-    for (let r = 0; r <= ROWS; r++) this.group.add(mesh(new THREE.BoxGeometry(SHELF_W - T * 2, T, DEPTH), blue, 0, SHELF_H / 2 - T / 2 - r * CH, -DEPTH / 2));
-    this.group.add(mesh(new THREE.BoxGeometry(SHELF_W + 0.5, 0.24, DEPTH + 0.4), blue, 0, SHELF_H / 2 + 0.22, -DEPTH / 2));
+// 책장 자체는 빛을 구워 둔 방 모델(assets.ts)에 들어 있다
+    for (let i = 0; i < COLS * ROWS; i++) { const s = contact(); s.position.copy(slot(i)).add(V(0.02, -BOX.h / 2 + 0.004, 0)); this.shade.push(s); this.group.add(s); }
     for (let i = 0; i < COLS * ROWS; i++) {
       const d = decorAt(i);
-      if (d) { d.position.copy(slot(i)).add(V(0, -BOX.h / 2, 0)); this.group.add(d); }
+      if (d) { flat(d); d.position.copy(slot(i)).add(V(0, -BOX.h / 2, 0)); this.group.add(d); }
       this.decor.push(d ?? new THREE.Group());
+      this.hasDecor.push(!!d);
     }
   }
 
@@ -38,7 +40,7 @@ export class Shelf {
     }
     ids.forEach((id, i) => {
       let b = this.boxes.get(id);
-      if (!b) { b = gameBox(id); this.boxes.set(id, b); this.group.add(b); b.visible = false; }
+      if (!b) { b = flat(gameBox(id)); this.boxes.set(id, b); this.group.add(b); b.visible = false; }
       const to = slot(i), fresh = !b.visible || !this.shown.includes(id);
       if (fresh) { b.position.copy(to).add(V(0, 0, 3)); b.scale.setScalar(0.01); }
       b.visible = true;
@@ -47,6 +49,7 @@ export class Shelf {
     });
     this.shown = ids;
     this.decor.forEach((d, i) => (d.visible = i >= ids.length));
+    this.shade.forEach((d, i) => (d.visible = i < ids.length || this.hasDecor[i]));
     this.placeBadges();
   }
 
@@ -100,30 +103,34 @@ export class Shelf {
 const REST = 0.36;
 const slot = (i: number) => V((i % COLS - (COLS - 1) / 2) * CW, SHELF_H / 2 - T - Math.floor(i / COLS) * CH - (CH - T) + BOX.h / 2 + 0.005, -0.62);
 
+/** 책장 안은 구워 둔 빛과 바닥 그림자로 충분해서 실시간 그림자를 끈다 */
+function flat<T extends THREE.Object3D>(o: T): T { o.traverse((c) => { c.castShadow = false; }); return o; }
+let shadeMat: THREE.MeshBasicMaterial | null = null;
+/** 물건 밑에 까는 부드러운 그림자 */
+function contact(): THREE.Mesh {
+  shadeMat ??= new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTexture(128, 128, (c) => {
+    const g = c.createRadialGradient(64, 64, 8, 64, 64, 62); g.addColorStop(0, 'rgba(4,10,34,.75)'); g.addColorStop(0.55, 'rgba(4,10,34,.4)'); g.addColorStop(1, 'rgba(4,10,34,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+  }) });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.0).rotateX(-Math.PI / 2), shadeMat);
+  m.renderOrder = 1;
+  return m;
+}
+const DECOR: (PropName | 'dice' | 'pawns' | null)[] = [
+  'potted_plant_02', null, 'mantel_clock_01', 'book_encyclopedia_set_01', 'ceramic_vase_01',
+  'dice', 'horse_statue_01', null, 'potted_plant_04', 'pawns',
+  'Camera_01', 'book_encyclopedia_set_01', 'ceramic_vase_01', null, 'dice',
+  'pawns', 'potted_plant_04', 'mantel_clock_01', 'dice', 'horse_statue_01',
+  'book_encyclopedia_set_01', 'ceramic_vase_01', 'potted_plant_02', 'Camera_01', 'pawns',
+];
 function decorAt(i: number): THREE.Object3D | null {
-  const g = new THREE.Group();
-  switch (i % 6) {
-    case 0: { // 화분
-      g.add(mesh(new THREE.CylinderGeometry(0.3, 0.22, 0.46, 24), paint('#e4483b', 0.7), 0, 0.23, 0));
-      for (let k = 0; k < 9; k++) {
-        const l = mesh(new THREE.SphereGeometry(0.2, 12, 8), paint(k % 2 ? '#2f9a5f' : '#247a4b', 0.8), Math.cos(k * 2.4) * 0.2, 0.62 + (k % 3) * 0.17, Math.sin(k * 2.4) * 0.16);
-        l.scale.set(0.55, 1.3, 0.35); l.rotation.set(Math.sin(k) * 0.6, k, Math.cos(k * 2.4) * -0.7); g.add(l);
-      }
-      return g;
-    }
-    case 2: { // 커다란 주사위
-      const d = makeDie(0.62, '#f6bd2b'); d.position.set(-0.1, 0.31, 0); d.quaternion.copy(dieQuat(6, 0.5));
-      const e = makeDie(0.42, '#fffdf6'); e.position.set(0.42, 0.21, 0.2); e.quaternion.copy(dieQuat(3, -0.3));
-      g.add(d, e); return g;
-    }
-    case 3: { // 눕혀 둔 규칙책 더미
-      ['#fffdf6', '#e4483b', '#14203c', '#f6bd2b'].forEach((c, k) => { const b = mesh(new THREE.BoxGeometry(1.2 - k * 0.06, 0.15, 0.85), paint(c, 0.8), k % 2 ? 0.05 : -0.03, 0.08 + k * 0.155, 0); b.rotation.y = (k % 3 - 1) * 0.08; g.add(b); });
-      return g;
-    }
-    case 5: { // 말 세 개
-      ['#e4483b', '#fffdf6', '#f2b01e'].forEach((c, k) => { const p = makePawn(c, 0.95); p.position.set((k - 1) * 0.42, 0, k === 1 ? 0.2 : 0); g.add(p); });
-      return g;
-    }
-    default: return null;
-  }
+  const k = DECOR[i], g = new THREE.Group();
+  if (!k) return null;
+  if (k === 'dice') {
+    const d = makeDie(0.62, '#f6bd2b'); d.position.set(-0.14, 0.31, 0); d.quaternion.copy(dieQuat(6, 0.5));
+    const e = makeDie(0.44, '#d8281c', '#fffdf6'); e.position.set(0.42, 0.22, 0.16); e.quaternion.copy(dieQuat(3, -0.3));
+    const f = makeDie(0.4); f.position.set(-0.08, 0.82, 0.02); f.quaternion.copy(dieQuat(5, 0.9));
+    g.add(d, e, f);
+  } else if (k === 'pawns') ['#d8281c', '#2f6fe0', '#f2b01e'].forEach((c, n) => { const p = makePawn(c, 1.05); p.position.set((n - 1) * 0.46, 0, n === 1 ? 0.22 : 0); g.add(p); });
+  else { const p = prop(k); p.rotation.y = ((i * 7) % 5 - 2) * 0.12; g.add(p); }
+  return g;
 }

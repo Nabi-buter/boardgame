@@ -6,15 +6,22 @@ import { send, start } from './net.ts';
 import { sfx } from './sound.ts';
 import { busy, held, myTurn, omokGhost, openBox, room, say, sevenCard, shelfCount } from './state.ts';
 import './style.css';
+import { preload } from './three/assets.ts';
 import { Stage } from './three/stage.ts';
 import { App, resultReady } from './ui/app.tsx';
 import { bindStage } from './ui/stage-link.ts';
 
 async function boot() {
-  // 표지를 그리기 전에 글꼴이 있어야 한다
+  const root = document.getElementById('ui')!, bar = root.querySelector('.loading');
+  // 표지를 그리기 전에 그림과 글꼴이 있어야 한다
+  const art = preload((k) => { if (bar) bar.textContent = `보드게임을 꺼내는 중… ${Math.round(k * 100)}%`; });
   await Promise.race([document.fonts.load('40px "Black Han Sans"', '보드게임방'), new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
-  const root = document.getElementById('ui')!;
   let stage: Stage;
+  try { await art; } catch (e) {
+    console.error(e);
+    root.innerHTML = '<p class="loading">그림을 다 받지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p>';
+    return;
+  }
   try { stage = new Stage(document.getElementById('stage') as HTMLCanvasElement); }
   catch (e) {
     console.error(e);

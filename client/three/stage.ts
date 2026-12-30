@@ -4,9 +4,10 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { GameInfo } from '../../shared/catalog.ts';
 import type { GameSnapshot, Member } from '../../shared/protocol.ts';
 import { sfx } from '../sound.ts';
+import { buildRoomMeshes, prop, texture } from './assets.ts';
 import { gameBox, makePawn, nameTag } from './pieces.ts';
 import { SHELF_H, SHELF_W, Shelf } from './shelf.ts';
-import { PLAYER_COLORS, V, seatColor, ease, inspectable, mesh, moveTo, paint, stepTweens, tween, woodTexture } from './util.ts';
+import { PLAYER_COLORS, V, seatColor, ease, inspectable, mesh, moveTo, stepTweens, surface, turned, turnedSmooth, tween } from './util.ts';
 import type { Info } from './util.ts';
 import { LiarDiceView, YachtView } from './views/dice.ts';
 import { Connect4View, OmokView, ReversiView } from './views/grid.ts';
@@ -21,7 +22,7 @@ export interface Insets { top: number; right: number; bottom: number; left: numb
 const VIEWS: Record<string, new (s: GameSnapshot, send: (a: unknown) => void) => GameView> = {
   yacht: YachtView, liar: LiarDiceView, onecard: OneCardTable, snakes: SnakesView, omok: OmokView, connect4: Connect4View, reversi: ReversiView,
 };
-const SHELF_Z = -22, FLOOR = -5.2, TABLE_R = 6.3, FOV = 40;
+const SHELF_Z = -22, FLOOR = -5.2, SHELF_Y = FLOOR + 0.35 + SHELF_H / 2, TABLE_R = 6.3, FOV = 40;
 const TAN = Math.tan((FOV / 2) * (Math.PI / 180));
 
 export class Stage {
@@ -103,17 +104,23 @@ export class Stage {
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.03; this.sun.shadow.radius = 3;
     Object.assign(this.sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
 
-    const wall = mesh(new THREE.PlaneGeometry(90, 40), paint('#f3b02a', 0.95), 0, 10, SHELF_Z - 1.62);
-    wall.castShadow = false;
-    const floor = mesh(new THREE.PlaneGeometry(90, 70).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: woodTexture('#8d5427', '#4a2509', 9), roughness: 0.6 }), 0, FLOOR, 0);
-    floor.castShadow = false;
-    const skirting = mesh(new THREE.BoxGeometry(90, 0.7, 0.2), paint('#fffdf6', 0.6), 0, FLOOR + 0.35, SHELF_Z - 1.55);
-    this.shelf.group.position.set(0, FLOOR + SHELF_H / 2, SHELF_Z);
-    this.scene.add(wall, floor, skirting, this.shelf.group);
+    this.shelf.group.position.set(0, SHELF_Y, SHELF_Z);
+    this.scene.add(buildRoomMeshes(), this.shelf.group);
+    // 벽 액자 속 포스터와 바닥 화분
+    for (const [id, x] of [['yacht', -8.7], ['snakes', 8.7]] as const) {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.555), new THREE.MeshBasicMaterial({ map: texture(`covers/${id}`), color: '#cfc4b4' }));
+      p.position.set(x, 1.9, SHELF_Z - 1.87); this.scene.add(p);
+    }
+    for (const [x, s, r] of [[-7.4, 1, 0.4], [7.5, 0.82, 2.2]]) { const p = prop('potted_plant_01'); p.position.set(x, FLOOR, SHELF_Z + 0.3); p.scale.setScalar(s); p.rotation.y = r; this.scene.add(p); }
 
-    const woodMat = new THREE.MeshStandardMaterial({ map: woodTexture('#e0b27a', '#a06a30', 2), roughness: 0.5 });
-    const top = mesh(new THREE.CylinderGeometry(TABLE_R, TABLE_R, 0.3, 96), woodMat, 0, -0.15, 0);
-    this.table.add(top, mesh(new THREE.CylinderGeometry(0.5, 0.7, 4.8, 32), paint('#14203c', 0.4), 0, -2.6, 0), mesh(new THREE.CylinderGeometry(2.4, 2.6, 0.2, 48), paint('#14203c', 0.4), 0, FLOOR + 0.1, 0));
+    // 참나무 상판에 호두나무 테를 두른 둥근 테이블
+    const R = TABLE_R, oak = new THREE.CircleGeometry(R - 0.34, 96).rotateX(-Math.PI / 2), uv = oak.attributes.uv, pos = oak.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 5, pos.getZ(i) / 5);
+    const rim = turned([[R - 0.34, 0], [R - 0.33, 0.012], [R - 0.12, 0.012], [R - 0.03, -0.02], [R, -0.1], [R - 0.02, -0.24], [R - 0.12, -0.32], [R - 0.5, -0.36], [0, -0.36]].reverse() as [number, number][], 128);
+    const walnut = surface('walnut', { repeat: 6, repeatY: 1, rough: 0.35, color: '#a8714e' }), leg = surface('walnut', { repeat: 3, rough: 0.4, color: '#a8714e' });
+    this.table.add(mesh(oak, surface('oak', { rough: 0.36, color: '#fff0dc' })), mesh(rim, walnut),
+      mesh(turnedSmooth([[0.9, -0.36], [0.55, -0.7], [0.42, -1.6], [0.62, -2.6], [0.4, -3.6], [0.5, -4.3], [1.2, -4.75], [2.6, -4.98], [2.7, -5.1], [2.6, FLOOR + 0.01]].reverse() as [number, number][], 64, 90), leg));
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, s = prop('wooden_stool_01'); s.position.set(-Math.sin(a) * 8.3, FLOOR, Math.cos(a) * 8.3); s.rotation.y = a; this.table.add(s); }
     this.scene.add(this.table);
   }
 
@@ -147,7 +154,7 @@ export class Stage {
     return Math.max((hh * h) / fh, (half * h) / fw) / TAN;
   }
   private pose(preset: Preset = 'seat'): { p: THREE.Vector3; t: THREE.Vector3 } {
-    const sy = FLOOR + SHELF_H / 2;
+    const sy = SHELF_Y;
     if (this.mode === 'home') {
       const portrait = this.free.w < this.free.h;
       const t = V(0, sy + 0.4, SHELF_Z), d = this.distFor(portrait ? SHELF_W * 0.62 : SHELF_W * 0.55, portrait ? 5.8 : 4.4);
@@ -178,7 +185,7 @@ export class Stage {
     }, { ease: ease.inOut, done: () => { this.flying = false; } });
   }
   private placeSun(table: boolean) {
-    const c = table ? V(0, 0, 0) : V(0, FLOOR + SHELF_H / 2, SHELF_Z);
+    const c = table ? V(0, 0, 0) : V(0, SHELF_Y, SHELF_Z);
     this.sun.target.position.copy(c);
     this.sun.position.copy(c).add(table ? V(-5, 14, 6) : V(-6, 9, 15));
   }
@@ -258,7 +265,7 @@ export class Stage {
 
   // ── 꺼내 보기 ─────────────────────────────────
   /** 상자를 꺼내 중앙에 띄운다. rect는 화면에서 상자가 놓일 영역 */
-  showBox(id: string) { this.shelf.setOut(id); this.hold(gameBox(id), true); }
+  showBox(id: string) { this.shelf.setOut(id); this.hold(gameBox(id, true), true); }
   private hold(o: THREE.Object3D, box: boolean) {
     this.drop();
     sfx.box();

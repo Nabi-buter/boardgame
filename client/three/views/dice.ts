@@ -6,7 +6,7 @@ import type { YachtState } from '../../../shared/games/yacht.ts';
 import { sfx } from '../../sound.ts';
 import { busy, yachtKeep } from '../../state.ts';
 import { dieQuat, glow, makeDie } from '../pieces.ts';
-import { V, ease, inspectable, mesh, moveTo, paint, tween } from '../util.ts';
+import { GOLD, V, ease, inspectable, mesh, moveTo, rbox, surface, turnedSmooth, tween } from '../util.ts';
 import { GameView, findUp } from './view.ts';
 
 /** 던져진 주사위가 튀고 구르다 정해진 눈으로 멈춘다 */
@@ -30,10 +30,11 @@ export class YachtView extends GameView {
     super(s, send);
     this.frame = { half: 4.1, tilt: 0.62, lookY: 0 };
     const tray = new THREE.Group();
-    tray.add(mesh(new THREE.CylinderGeometry(3, 3, 0.12, 64), paint('#c93529', 0.95), 0, 0.06, -0.7));
-    tray.add(mesh(new THREE.TorusGeometry(3.05, 0.17, 16, 80).rotateX(Math.PI / 2), paint('#6e3f1d', 0.45), 0, 0.16, -0.7));
+    tray.add(mesh(new THREE.CylinderGeometry(3, 3, 0.12, 64), surface('velvet', { color: '#c8281e', repeat: 3, rough: 0.95 }), 0, 0.06, -0.7));
+    tray.add(mesh(turnedSmooth([[2.86, 0.11], [2.88, 0.3], [2.96, 0.38], [3.1, 0.38], [3.2, 0.28], [3.26, 0.0]].reverse() as [number, number][], 96, 40), surface('leather', { color: '#6a3418', repeat: 18, repeatY: 1, rough: 0.5 }), 0, 0, -0.7));
+    tray.add(mesh(new THREE.TorusGeometry(2.87, 0.022, 10, 96).rotateX(Math.PI / 2), GOLD(), 0, 0.13, -0.7));
     this.group.add(inspectable(tray, '주사위 트레이', '주사위가 테이블 밖으로 도망가지 않게 막아 줘요.'));
-    const rack = mesh(new THREE.BoxGeometry(5.2, 0.14, 1.06), paint('#6e3f1d', 0.45), 0, 0.07, 3.35);
+    const rack = mesh(rbox(5.2, 0.14, 1.06, 0.05), surface('walnut', { rough: 0.4 }), 0, 0.07, 3.35);
     this.group.add(inspectable(rack, '고정 칸', '남겨 둘 주사위를 눌러 이리로 옮겨요. 다시 누르면 돌아가요.'));
     for (let i = 0; i < 5; i++) { const d = makeDie(this.size); d.userData.die = i; inspectable(d, '주사위', '마주 보는 두 면을 더하면 언제나 7이 돼요.'); this.dice.push(d); this.group.add(d); }
     this.stop = effect(() => { const k = yachtKeep.value; if (this.rollId >= 0) this.arrange(k); });
@@ -84,8 +85,9 @@ export class LiarDiceView extends GameView {
       const spot = new THREE.Group();
       spot.position.copy(this.at(i, 3.5)); spot.rotation.y = -this.angle(i);
       const cup = new THREE.Group(), col = this.color(i);
-      const leather = new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, side: THREE.DoubleSide });
-      cup.add(mesh(new THREE.CylinderGeometry(0.62, 0.86, 1.25, 40, 1, true), leather, 0, 0.625, 0), mesh(new THREE.CircleGeometry(0.62, 40).rotateX(-Math.PI / 2), leather, 0, 1.25, 0), mesh(new THREE.TorusGeometry(0.86, 0.06, 12, 48).rotateX(Math.PI / 2), paint('#fffdf6', 0.4), 0, 0.06, 0));
+      const leather = surface('leather', { color: col, repeat: 5, repeatY: 2, rough: 0.45, bump: 1.6, double: true });
+      cup.add(mesh(turnedSmooth([[0.84, 0], [0.9, 0.05], [0.87, 0.12], [0.8, 0.5], [0.68, 1.1], [0.66, 1.2], [0.58, 1.27], [0.3, 1.24], [0, 1.23]], 56, 60), leather));
+      for (const [r, y] of [[0.885, 0.17], [0.7, 1.08]]) cup.add(mesh(new THREE.TorusGeometry(r, 0.028, 10, 56).rotateX(Math.PI / 2), GOLD(), 0, y, 0));
       inspectable(cup, `${seat.name}님의 컵`, '안에 든 주사위는 주인만 볼 수 있어요.');
       const dice = Array.from({ length: 5 }, () => { const d = makeDie(this.size, '#fffdf6'); spot.add(d); return inspectable(d, '주사위', '1은 어떤 눈으로도 쳐주는 조커예요.'); });
       spot.add(cup);

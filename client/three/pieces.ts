@@ -1,20 +1,29 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { SUITS, attackOf, rankOf, suitOf } from '../../shared/games/onecard.ts';
+import { texture } from './assets.ts';
 import { PIPS, backTexture, coverTexture, edgeTexture, spineTexture } from './covers.ts';
-import { BODY, DISPLAY, INK, V, canvasTexture, mesh, paint } from './util.ts';
+import { BODY, INK, V, canvasTexture, gloss, mesh, paint, rbox, turnedSmooth } from './util.ts';
 
 // ── 게임 상자 ──────────────────────────────────
 export const BOX = { w: 1.2, h: 1.64, d: 0.38 };
-const lidGeo = new THREE.BoxGeometry(BOX.w, BOX.h, BOX.d * 0.72);
-const trayGeo = new THREE.BoxGeometry(BOX.w - 0.035, BOX.h - 0.035, BOX.d * 0.9);
-export function gameBox(id: string): THREE.Group {
-  const m = (map: THREE.Texture) => new THREE.MeshStandardMaterial({ map, roughness: 0.55 });
-  const side = m(spineTexture(id)), edge = m(edgeTexture(id));
+/** 면마다 나뉜 그리기 호출을 줄인다. parts는 [재질 번호, 면 개수] (오른쪽·왼쪽·위·아래·앞·뒤 순서) */
+function regroup(g: THREE.BufferGeometry, parts: [number, number][]) {
+  const face = (g.index ?? g.attributes.position).count / 6;
+  let at = 0;
+  g.clearGroups();
+  for (const [m, n] of parts) { g.addGroup(at * face, n * face, m); at += n; }
+  return g;
+}
+const lidGeo = regroup(rbox(BOX.w, BOX.h, BOX.d * 0.74, 0.018, 2), [[0, 2], [1, 2], [2, 1]]);
+const trayGeo = regroup(rbox(BOX.w - 0.03, BOX.h - 0.03, BOX.d * 0.9, 0.012, 1), [[0, 5], [1, 1]]);
+/** fine이면 가까이서 볼 때 쓰는 코팅 재질 */
+export function gameBox(id: string, fine = false): THREE.Group {
+  // 천 무늬로 눌러 코팅한 종이 상자
+  const m = (map: THREE.Texture, r = 5) => !fine ? new THREE.MeshStandardMaterial({ map, roughness: 0.45 }) : new THREE.MeshPhysicalMaterial({ map, roughness: 0.42, normalMap: texture('tex/linen_n', r, r * 1.37, false), normalScale: new THREE.Vector2(0.16, 0.16), clearcoat: 0.35, clearcoatRoughness: 0.3 });
+  const side = m(spineTexture(id), 2), edge = m(edgeTexture(id), 2), kraft = paint('#cdb48c', 0.95);
   const g = new THREE.Group();
-  g.add(mesh(lidGeo, [side, side, edge, edge, m(coverTexture(id)), paint('#ffffff')], 0, 0, BOX.d * 0.14));
-  const cardboard = paint('#e9dfca', 0.9);
-  g.add(mesh(trayGeo, [cardboard, cardboard, cardboard, cardboard, cardboard, m(backTexture(id))], 0, 0, -BOX.d * 0.05));
+  g.add(mesh(lidGeo, [side, edge, m(coverTexture(id))], 0, 0, BOX.d * 0.13));
+  g.add(mesh(trayGeo, [kraft, m(backTexture(id))], 0, 0, -BOX.d * 0.05));
   g.userData.game = id;
   return g;
 }
@@ -23,16 +32,28 @@ export function gameBox(id: string): THREE.Group {
 const FACE_VALUES = [2, 5, 1, 6, 3, 4]; // +x -x +y -y +z -z
 const NORMALS = [V(1, 0, 0), V(-1, 0, 0), V(0, 1, 0), V(0, -1, 0), V(0, 0, 1), V(0, 0, -1)];
 const UP = V(0, 1, 0);
-const dieGeo = new RoundedBoxGeometry(1, 1, 1, 4, 0.14);
-const dieMaps = new Map<string, THREE.Texture[]>();
+/** 여섯 면 그림을 3×2칸 한 장에 모아 한 번에 그린다 */
+const dieGeo = (() => {
+  const g = rbox(1, 1, 1, 0.15, 4), uv = g.attributes.uv, n = uv.count / 6;
+  for (let i = 0; i < uv.count; i++) { const f = Math.floor(i / n); uv.setXY(i, ((f % 3) + 0.01 + uv.getX(i) * 0.98) / 3, (1 - Math.floor(f / 3) + 0.01 + uv.getY(i) * 0.98) / 2); }
+  g.clearGroups();
+  return g;
+})();
+const dieMaps = new Map<string, THREE.Texture>();
+function dieFace(c: CanvasRenderingContext2D, v: number, color: string, pip: string) {
+  c.fillStyle = color; c.fillRect(0, 0, 256, 256);
+  const edge = c.createRadialGradient(128, 128, 90, 128, 128, 185); edge.addColorStop(0, 'rgba(120,80,30,0)'); edge.addColorStop(1, 'rgba(120,80,30,.16)'); c.fillStyle = edge; c.fillRect(0, 0, 256, 256);
+  for (const [px, py] of PIPS[v]) { // 오목하게 파인 눈
+    const x = 128 + px * 62, y = 128 + py * 62, r = v === 1 ? 37 : 25, g = c.createRadialGradient(x + r * 0.25, y + r * 0.35, r * 0.1, x, y, r), red = v === 1 && pip === INK;
+    g.addColorStop(0, red ? '#ff6a50' : pip === INK ? '#4a5670' : '#ffffff'); g.addColorStop(0.75, red ? '#d8281c' : pip); g.addColorStop(1, red ? '#8a0f08' : pip === INK ? '#04060c' : '#c9bfa8');
+    c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.arc(x, y + 3, r + 1.5, 0, 7); c.fill();
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  }
+}
 export function makeDie(size: number, color = '#fffdf6', pip = INK): THREE.Mesh {
   const key = color + pip;
-  if (!dieMaps.has(key)) dieMaps.set(key, FACE_VALUES.map((v) => canvasTexture(128, 128, (c) => {
-    c.fillStyle = color; c.fillRect(0, 0, 128, 128);
-    c.fillStyle = v === 1 ? '#e4483b' : pip;
-    for (const [x, y] of PIPS[v]) { c.beginPath(); c.arc(64 + x * 32, 64 + y * 32, v === 1 ? 18 : 12.5, 0, 7); c.fill(); }
-  })));
-  const m = mesh(dieGeo, dieMaps.get(key)!.map((map) => new THREE.MeshStandardMaterial({ map, roughness: 0.28 })));
+  if (!dieMaps.has(key)) dieMaps.set(key, canvasTexture(768, 512, (c) => FACE_VALUES.forEach((v, i) => { c.save(); c.translate((i % 3) * 256, Math.floor(i / 3) * 256); dieFace(c, v, color, pip); c.restore(); })));
+  const m = mesh(dieGeo, new THREE.MeshStandardMaterial({ map: dieMaps.get(key)!, roughness: 0.22 }));
   m.scale.setScalar(size);
   return m;
 }
@@ -44,14 +65,15 @@ export function dieQuat(value: number, yaw = 0): THREE.Quaternion {
 export function glow(m: THREE.Mesh, color: string | null) {
   const dim = color === 'dim';
   if (dim) color = null;
-  for (const x of m.material as THREE.MeshStandardMaterial[]) { x.emissive.set(color ?? '#000000'); x.emissiveIntensity = color ? 0.55 : 0; x.color.set(dim ? '#8b8677' : '#ffffff'); }
+  const x = m.material as THREE.MeshStandardMaterial;
+  x.emissive.set(color ?? '#000000'); x.emissiveIntensity = color ? 0.55 : 0; x.color.set(dim ? '#8b8677' : '#ffffff');
 }
 
 // ── 사람 말 ───────────────────────────────────
-const pawnGeo = new THREE.LatheGeometry([[0, 0], [0.36, 0], [0.37, 0.06], [0.34, 0.13], [0.24, 0.2], [0.16, 0.42], [0.13, 0.62], [0.2, 0.68], [0.2, 0.72], [0.12, 0.75], [0.0, 0.76]].map(([x, y]) => new THREE.Vector2(x, y)), 40);
-const headGeo = new THREE.SphereGeometry(0.225, 32, 24);
+const pawnGeo = turnedSmooth([[0.3, 0], [0.37, 0.02], [0.385, 0.07], [0.36, 0.12], [0.3, 0.15], [0.31, 0.18], [0.25, 0.24], [0.17, 0.38], [0.125, 0.56], [0.13, 0.64], [0.21, 0.67], [0.22, 0.7], [0.2, 0.73], [0.11, 0.76], [0, 0.77]], 32, 44);
+const headGeo = new THREE.SphereGeometry(0.225, 28, 18);
 export function makePawn(color: string, scale = 1): THREE.Group {
-  const g = new THREE.Group(), m = paint(color, 0.32);
+  const g = new THREE.Group(), m = gloss(color);
   g.add(mesh(pawnGeo, m), mesh(headGeo, m, 0, 0.92, 0));
   g.scale.setScalar(scale);
   return g;
@@ -87,42 +109,21 @@ const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 
 const NOTE: Record<number, string> = { 7: '무늬 바꾸기', 11: '건너뛰기', 12: '방향 바꾸기', 13: '한 번 더' };
 export const cardName = (c: number) => (c === 53 ? '컬러 조커' : c === 52 ? '흑백 조커' : `${SUITS[suitOf(c)]} ${RANKS[rankOf(c)]}`);
 export const cardNote = (c: number) => (attackOf(c) ? `공격 카드예요. 다음 사람이 ${attackOf(c)}장을 먹어야 해요.` : NOTE[rankOf(c)] ? `특수 카드: ${NOTE[rankOf(c)]}` : '무늬나 숫자가 같을 때 낼 수 있어요.');
+/** 카드 55장이 10×6칸으로 한 장에 들어 있다. 마지막 칸은 뒷면 */
 function cardMap(card: number): THREE.Texture {
   let t = cardMaps.get(card);
   if (t) return t;
-  t = canvasTexture(256, 359, (c, w, h) => {
-    if (card < 0) {
-      c.fillStyle = '#fffdf6'; c.fillRect(0, 0, w, h);
-      c.fillStyle = '#2456c4'; c.fillRect(14, 14, w - 28, h - 28);
-      c.fillStyle = '#f6bd2b';
-      for (let y = 0; y < 8; y++) for (let x = 0; x < 6; x++) if ((x + y) % 2) { c.beginPath(); c.arc(38 + x * 36, 48 + y * 38, 9, 0, 7); c.fill(); }
-      return;
-    }
-    const joker = card >= 52, s = suitOf(card), r = rankOf(card), red = s === 1 || s === 2 || card === 53;
-    c.fillStyle = joker ? (card === 53 ? '#f6bd2b' : '#d9dce4') : '#fffdf6'; c.fillRect(0, 0, w, h);
-    c.fillStyle = red ? '#e0392c' : INK; c.textAlign = 'center'; c.textBaseline = 'middle';
-    if (joker) {
-      c.font = `64px ${DISPLAY}`; c.fillText('조커', w / 2, h / 2 + 4);
-      c.font = `170px ${BODY}`; c.globalAlpha = 0.16; c.fillText('★', w / 2, h / 2); c.globalAlpha = 1;
-    } else {
-      c.font = `82px ${DISPLAY}`; c.fillText(RANKS[r], 50, 56);
-      c.font = `54px ${BODY}`; c.fillText(SUITS[s] + '\uFE0E', 50, 118);
-      c.font = `150px ${BODY}`; c.fillText(SUITS[s] + '\uFE0E', w / 2 + 28, h / 2 + 34);
-    }
-    const label = attackOf(card) ? `+${attackOf(card)}장` : NOTE[r];
-    if (label) {
-      c.fillStyle = attackOf(card) ? '#e0392c' : '#2456c4'; c.fillRect(0, h - 54, w, 54);
-      c.fillStyle = '#fff'; c.font = `700 32px ${BODY}`; c.fillText(label, w / 2, h - 26);
-    }
-  });
+  const i = card < 0 ? 54 : card;
+  t = texture('tex/cards').clone();
+  t.repeat.set(1 / 10, 1 / 6); t.offset.set((i % 10) / 10, 1 - (Math.floor(i / 10) + 1) / 6);
   cardMaps.set(card, t);
   return t;
 }
 /** card가 -1이면 뒷면만 보이는 카드. 앞면은 +z */
 export function makeCard(card: number): THREE.Group {
   const g = new THREE.Group();
-  const f = mesh(cardGeo, new THREE.MeshStandardMaterial({ map: cardMap(card), roughness: 0.6 }), 0, 0, 0.004);
-  const b = mesh(cardGeo, new THREE.MeshStandardMaterial({ map: cardMap(-1), roughness: 0.6 }), 0, 0, -0.004);
+  const f = mesh(cardGeo, new THREE.MeshStandardMaterial({ map: cardMap(card), roughness: 0.38 }), 0, 0, 0.004);
+  const b = mesh(cardGeo, new THREE.MeshStandardMaterial({ map: cardMap(-1), roughness: 0.38 }), 0, 0, -0.004);
   b.rotation.y = Math.PI;
   g.add(f, b);
   g.userData.card = card;

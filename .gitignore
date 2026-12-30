@@ -4,3 +4,4 @@ dist-server
 dist-demo
 *.log
 .DS_Store
+__pycache__

@@ -4,7 +4,7 @@ import { LADDERS, SNAKES } from '../../../shared/games/snakes.ts';
 import type { SnakesState } from '../../../shared/games/snakes.ts';
 import { sfx } from '../../sound.ts';
 import { dieQuat, makeDie, makePawn } from '../pieces.ts';
-import { DISPLAY, INK, V, cancel, canvasTexture, ease, inspectable, mesh, moveTo, paint, tween } from '../util.ts';
+import { DISPLAY, INK, V, cancel, canvasTexture, ease, gloss, inspectable, mesh, moveTo, paint, rbox, surface, tween } from '../util.ts';
 import { throwDie } from './dice.ts';
 import { GameView } from './view.ts';
 
@@ -22,19 +22,20 @@ export class SnakesView extends GameView {
   constructor(s: GameSnapshot, send: (a: unknown) => void) {
     super(s, send);
     this.frame = { half: 4.9, tilt: 0.62, lookY: 0 };
-    const cols = ['#fff3cf', '#f6bd2b', '#8fd0b0', '#fff3cf', '#f39a8d'];
+    const cols = ['#fff1cc', '#f7bf2e', '#46b07a', '#5a9cf0', '#ee5a45'];
     const map = canvasTexture(1024, 1024, (c, w) => {
       const g = w / 10;
       for (let n = 1; n <= 100; n++) {
         const r = Math.floor((n - 1) / 10), k = (n - 1) % 10, x = (r % 2 ? 9 - k : k) * g, y = (9 - r) * g;
         c.fillStyle = n === 100 ? '#e4483b' : cols[(n * 3 + r) % 5]; c.fillRect(x, y, g, g);
-        c.strokeStyle = 'rgba(20,32,60,.22)'; c.lineWidth = 3; c.strokeRect(x, y, g, g);
+        const s = c.createLinearGradient(x, y, x + g, y + g); s.addColorStop(0, 'rgba(255,255,255,.32)'); s.addColorStop(0.5, 'rgba(255,255,255,0)'); s.addColorStop(1, 'rgba(20,20,50,.2)'); c.fillStyle = s; c.fillRect(x, y, g, g);
+        c.strokeStyle = 'rgba(255,253,246,.85)'; c.lineWidth = 5; c.strokeRect(x, y, g, g);
         c.fillStyle = n === 100 ? '#fffdf6' : INK; c.font = `${n === 100 ? 44 : 31}px ${DISPLAY}`; c.textAlign = 'left'; c.textBaseline = 'top';
         c.fillText(String(n), x + 8, y + 9);
       }
     });
-    const edge = paint('#14203c', 0.5);
-    this.group.add(inspectable(mesh(new THREE.BoxGeometry(10 * C + 0.2, 0.24, 10 * C + 0.2), edge, 0, 0.12, 0), '게임판', '1번에서 100번까지 지그재그로 올라가요.'));
+    const edge = surface('walnut', { repeat: 1.5, rough: 0.35 });
+    this.group.add(inspectable(mesh(rbox(10 * C + 0.36, 0.24, 10 * C + 0.36, 0.06), edge, 0, 0.12, 0), '게임판', '1번에서 100번까지 지그재그로 올라가요.'));
     const face = new THREE.Mesh(new THREE.PlaneGeometry(10 * C, 10 * C).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map, roughness: 0.7 }));
     face.position.y = TOP - 0.01; face.receiveShadow = true; this.group.add(face);
     for (const [a, b] of Object.entries(LADDERS)) this.group.add(ladder(+a, b));
@@ -72,7 +73,7 @@ export class SnakesView extends GameView {
 }
 
 function ladder(a: number, b: number): THREE.Group {
-  const p = spot(a, TOP + 0.05), q = spot(b, TOP + 0.05), len = p.distanceTo(q), g = new THREE.Group(), m = paint('#8a5a2b', 0.6);
+  const p = spot(a, TOP + 0.05), q = spot(b, TOP + 0.05), len = p.distanceTo(q), g = new THREE.Group(), m = surface('oak', { color: '#d99a55', rough: 0.45 });
   for (const x of [-0.13, 0.13]) g.add(mesh(new THREE.CylinderGeometry(0.032, 0.032, len, 10).rotateX(Math.PI / 2), m, x, 0.06, 0));
   const n = Math.round(len / 0.26);
   for (let i = 1; i < n; i++) g.add(mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.28, 8).rotateZ(Math.PI / 2), m, 0, 0.06, -len / 2 + (i * len) / n));
@@ -82,8 +83,13 @@ function ladder(a: number, b: number): THREE.Group {
 function snake(a: number, b: number, color: string): THREE.Group {
   const p = spot(a, TOP + 0.12), q = spot(b, TOP + 0.08), d = q.clone().sub(p), side = V(-d.z, 0, d.x).normalize(), pts: THREE.Vector3[] = [];
   for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(p.clone().addScaledVector(d, t).addScaledVector(side, Math.sin(t * Math.PI * 3) * 0.24 * Math.sin(t * Math.PI + 0.15)).setY(TOP + 0.1)); }
-  const g = new THREE.Group(), m = paint(color, 0.35);
-  g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.085, 12), m));
+  const g = new THREE.Group(), m = gloss(color), body = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.1, 14);
+  // 꼬리로 갈수록 가늘어지게
+  const curve = new THREE.CatmullRomCurve3(pts), bp = body.attributes.position, c0 = V(0, 0, 0), v = V(0, 0, 0);
+  for (let i = 0; i <= 90; i++) { curve.getPointAt(i / 90, c0); const k = Math.min(1, 0.85 + i / 200) * (i < 55 ? 1 : 1 - ((i - 55) / 35) ** 1.6 * 0.92); for (let j = 0; j <= 14; j++) { const n = i * 15 + j; v.fromBufferAttribute(bp, n).sub(c0).multiplyScalar(k).add(c0); bp.setXYZ(n, v.x, v.y, v.z); } }
+  g.add(mesh(body, m));
+  const dot = paint('#fff3cf', 0.4);
+  for (let i = 1; i < 11; i++) { curve.getPointAt(i / 15 + 0.03, c0); const s = mesh(new THREE.SphereGeometry(0.045, 12, 8), dot, c0.x, c0.y + 0.085, c0.z); s.scale.y = 0.4; g.add(s); }
   const head = mesh(new THREE.SphereGeometry(0.17, 20, 16), m, p.x, TOP + 0.16, p.z); head.scale.set(1, 0.8, 1); g.add(head);
   for (const k of [-1, 1]) { const e = p.clone().addScaledVector(side, k * 0.085); g.add(mesh(new THREE.SphereGeometry(0.055, 12, 10), paint('#fffdf6', 0.2), e.x, TOP + 0.29, e.z), mesh(new THREE.SphereGeometry(0.028, 10, 8), paint(INK, 0.2), e.x, TOP + 0.335, e.z)); }
   return inspectable(g, '뱀', `${a}번에서 ${b}번으로 미끄러져요.`);
