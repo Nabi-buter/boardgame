@@ -32,6 +32,7 @@ export function tween(key: unknown, dur: number, fn: (k: number) => void, o: { e
   const q = reduced ? 0.25 : 1;
   tweens.push({ key, start: performance.now() + (o.delay ?? 0) * q, dur: dur * q, fn, ez: o.ease ?? ease.out, done: o.done });
 }
+export const moving = (key: unknown) => tweens.some((t) => t.key === key);
 export const cancel = (key: unknown) => { tweens = tweens.filter((t) => t.key !== key); };
 export function stepTweens(now: number) {
   for (const t of [...tweens]) {
@@ -116,3 +117,14 @@ export function mesh(geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Mate
   return m;
 }
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/** 손에 든 카드가 뒤로 기운 정도 */
+export const FAN = 0.72;
+/**
+ * 부채꼴로 편 카드 i의 자리. 겹친 카드가 같은 평면에 놓이면 화면이 떨리므로,
+ * 휘는 것은 카드 면을 따라, 쌓이는 것은 면에 수직으로 한 장씩 띄운다
+ */
+export function fanned(x: number, i: number, y: number, z: number, tilt = FAN, lift = 0.014): [number, number, number] {
+  const s = Math.sin(tilt), c = Math.cos(tilt), drop = Math.abs(x) * 0.03;
+  return [x, y - drop * c + i * lift * s, z + drop * s + i * lift * c];
+}

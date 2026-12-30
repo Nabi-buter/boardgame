@@ -2,6 +2,8 @@ import { computed, signal } from '@preact/signals';
 import type { ChatLine, RoomListing, RoomView } from '../shared/protocol.ts';
 
 export const connected = signal(false);
+/** 코드로 방을 찾는 중 */
+export const finding = signal(false);
 export const myId = signal('');
 export const room = signal<RoomView | null>(null);
 export const rooms = signal<RoomListing[] | null>(null);

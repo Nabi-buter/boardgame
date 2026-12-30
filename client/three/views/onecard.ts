@@ -5,7 +5,7 @@ import type { OneCardView as State } from '../../../shared/games/onecard.ts';
 import { sfx } from '../../sound.ts';
 import { sevenCard } from '../../state.ts';
 import { CARD, makeCard } from '../pieces.ts';
-import { GOLD, V, mesh, moveTo, paint, surface } from '../util.ts';
+import { FAN, GOLD, V, cancel, fanned, mesh, moveTo, paint, surface } from '../util.ts';
 import { GameView, findUp } from './view.ts';
 
 const FLAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
@@ -32,7 +32,7 @@ export class OneCardTable extends GameView {
   }
   private fan(i: number, n: number, up: boolean) {
     const gap = Math.min(0.78, 6.4 / Math.max(n, 1)), x = (i - (n - 1) / 2) * gap;
-    return { pos: V(x, 0.72 + (up ? 0.28 : 0) - Math.abs(x) * 0.03, 4.1 + i * 0.012), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.72, 0, -x * 0.03)) };
+    return { pos: V(...fanned(x, i, 0.72 + (up ? 0.28 : 0), 4.1)), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-FAN, 0, -x * 0.03)) };
   }
   update(s: GameSnapshot, first: boolean) {
     const v = s.view as State;
@@ -41,16 +41,17 @@ export class OneCardTable extends GameView {
     this.moveId = v.moveId;
     // 버린 더미
     if (first || (moved && v.last?.kind === 'play')) {
+      // 오래된 카드는 치우고 한 칸씩 내린다. 날아가던 카드도 제자리에 내려놓는다
+      if (this.pile.length > 8) { const old = this.pile.shift()!; cancel(old); old.removeFromParent(); this.pile.forEach((p, i) => { cancel(p); p.position.copy(PILE).setY(0.05 + i * 0.012); p.quaternion.copy(p.userData.quat); p.scale.setScalar(1); }); }
       const y = 0.05 + this.pile.length * 0.012, seat = v.last?.seat ?? 0;
       let c = first ? undefined : this.hand.get(v.top);
       if (c) this.hand.delete(v.top);
       else { c = makeCard(v.top); this.group.add(c); if (!first) { c.position.copy(this.at(seat, 3.9, 0.6)); c.quaternion.copy(BACK); } }
-      c.userData = {};
       const q = FLAT.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), (Math.random() - 0.5) * 0.5));
+      c.userData = { quat: q };
       moveTo(c, PILE.clone().setY(y), first ? 1 : 420, { quat: q, arc: 0.9, scale: 1 });
       if (!first) sfx.card();
       this.pile.push(c);
-      if (this.pile.length > 8) { this.pile.shift()!.removeFromParent(); this.pile.forEach((p, i) => { if (p !== c) p.position.y = 0.05 + i * 0.012; }); }
     }
     if (moved && v.last?.kind === 'draw' && v.last.seat !== s.mySeat) {
       for (let k = 0; k < Math.min(v.last.count ?? 0, 10); k++) {
@@ -81,7 +82,7 @@ export class OneCardTable extends GameView {
       const n = i === s.mySeat ? 0 : v.counts[i];
       while (g.children.length > n) g.children[g.children.length - 1].removeFromParent();
       while (g.children.length < n) g.add(makeCard(-1));
-      g.children.forEach((c, k) => { const t = k - (n - 1) / 2; c.position.set(t * Math.min(0.26, 2.2 / n), 0.3 - Math.abs(t) * 0.012 + k * 0.012, 0); c.rotation.set(-1.1, 0, -t * 0.05); c.scale.setScalar(0.8); });
+      g.children.forEach((c, k) => { const t = k - (n - 1) / 2; c.position.set(...fanned(t * Math.min(0.26, 2.2 / n), k, 0.3, 0, 1.1)); c.rotation.set(-1.1, 0, -t * 0.05); c.scale.setScalar(0.8); });
     });
     if (!this.mine) sevenCard.value = null;
   }

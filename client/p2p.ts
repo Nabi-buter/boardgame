@@ -5,6 +5,7 @@
 import { joinRoom } from 'trystero';
 import { Hub } from '../shared/hub.ts';
 import type { Conn } from '../shared/hub.ts';
+import { finding } from './state.ts';
 import type { ClientMsg, RoomListing, ServerMsg } from '../shared/protocol.ts';
 
 const APP = 'boardgame-room-7f3k2q';
@@ -23,10 +24,10 @@ function ticket(code: string) {
 }
 
 export function p2p(receive: (m: ServerMsg) => void, name: () => string, online: (on: boolean) => void) {
-  let net: Net | null = null, toHost: ((m: ClientMsg) => void) | null = null, close = () => {};
+  let looking = '', net: Net | null = null, toHost: ((m: ClientMsg) => void) | null = null, close = () => {};
   const deliver = (m: ServerMsg) => { const c = structuredClone(m); queueMicrotask(() => receive(c)); };
   const error = (text: string) => deliver({ t: 'error', text });
-  const reset = () => { close(); close = () => {}; const n = net; net = null; toHost = null; mem.set('p2p', null); online(true); if (n) setTimeout(() => void n.leave(), 400); };
+  const reset = () => { finding.value = false; close(); close = () => {}; const n = net; net = null; toHost = null; mem.set('p2p', null); online(true); if (n) setTimeout(() => void n.leave(), 400); };
 
   // ── 공개 방 목록 ──
   const found = new Map<string, RoomListing[]>();
@@ -62,6 +63,8 @@ export function p2p(receive: (m: ServerMsg) => void, name: () => string, online:
     const up = net.makeAction<any>('up'), down = net.makeAction<any>('down'), tell = (m: Down, target?: string) => void down.send(m as any, target ? { target } : undefined).catch(() => {});
     net.onPeerJoin(({ peerId }) => { peers.set(peerId, hub.connect((m) => tell(m, peerId))); tell({ t: 'host' }, peerId); });
     net.onPeerLeave(({ peerId }) => { const c = peers.get(peerId); peers.delete(peerId); if (c) hub.disconnect(c); });
+    // 갑자기 꺼졌다 돌아온 방장을 손님이 놓치지 않도록, 아직 인사하지 않은 사람에게는 거듭 알린다
+    const again = setInterval(() => { for (const [id, c] of peers) if (!c.user) tell({ t: 'host' }, id); }, 3000);
     const budget = new Map<string, { n: number; at: number }>();
     up.onMessage((m, { peerId }) => {
       const c = peers.get(peerId), now = Date.now(), b = budget.get(peerId) ?? { n: 30, at: now };
@@ -73,28 +76,29 @@ export function p2p(receive: (m: ServerMsg) => void, name: () => string, online:
       if (m.t !== 'leave') return hub.handle(me, m);
       tell({ t: 'left', reason: '방장이 나가서 방이 닫혔어요.' }); reset(); deliver({ t: 'left' });
     };
-    close = () => { hub.close(); publish([]); };
+    close = () => { clearInterval(again); hub.close(); publish([]); };
   }
 
   // ── 손님 ──
   function guest(code: string, back = false) {
     reset();
+    looking = code;
     let boss: string | null = null, inside = back, tries: string | null = null;
     const n = (net = joinRoom(config(code), 'room-' + code)), up = n.makeAction<any>('up'), down = n.makeAction<any>('down');
     const give = (text: string) => { reset(); if (inside) deliver({ t: 'left', reason: text }); else error(text); };
     let timer = setTimeout(() => give(tries ?? '방을 찾지 못했어요. 코드가 맞는지, 방장 화면이 켜져 있는지 확인해 주세요.'), back ? 45_000 : 30_000);
     const say = (m: ClientMsg) => { if (boss) void up.send(m as any, { target: boss }).catch(() => {}); };
-    if (!back) error('방을 찾고 있어요. 조금만 기다려 주세요…'); else online(false);
+    if (!back) finding.value = true; else online(false);
     n.onError((e) => { if (e.code === 'peer-connect-failed') tries = '방은 찾았는데 이 인터넷에서는 바로 연결되지 않아요. 다른 와이파이나 휴대폰 핫스팟으로 해 보세요.'; });
     down.onMessage((m: Down, { peerId }) => {
       if (m?.t === 'host') { if (boss) return; boss = peerId; clearTimeout(timer); online(true); say({ t: 'hello', token: ticket(code), name: name() }); say({ t: 'join', code }); return; }
       if (peerId !== boss || !m) return;
-      if (m.t === 'room') { inside = true; mem.set('p2p', JSON.stringify({ guest: code })); }
+      if (m.t === 'room') { inside = true; finding.value = false; mem.set('p2p', JSON.stringify({ guest: code })); }
       if (m.t === 'left' || (m.t === 'error' && !inside)) reset();
       deliver(m);
     });
     n.onPeerLeave(({ peerId }) => { if (peerId !== boss) return; boss = null; online(false); timer = setTimeout(() => give('방장과 연결이 끊어졌어요.'), 90_000); });
-    toHost = (m) => { if (m.t === 'leave') { say(m); reset(); deliver({ t: 'left' }); } else if (boss) say(m); else error('방장과 다시 연결하고 있어요.'); };
+    toHost = (m) => { if (m.t === 'leave') { say(m); reset(); deliver({ t: 'left' }); } else if (boss) say(m); else if (m.t === 'rename') return; else error('방장과 다시 연결하고 있어요.'); };
     close = () => clearTimeout(timer);
   }
 
@@ -108,6 +112,7 @@ export function p2p(receive: (m: ServerMsg) => void, name: () => string, online:
   return (m: ClientMsg) => {
     if (m.t === 'list') { openLobby(); clearTimeout(idle); idle = setTimeout(closeLobby, 10_000); const list = [...found.values()].flat(); if (list.length || Date.now() - since > 9000) deliver({ t: 'rooms', rooms: list }); return; }
     if (m.t === 'create') return host((hub, me) => { hub.handle(me, { t: 'hello', token: ticket('host'), name: name() }); hub.handle(me, m); });
+    if (m.t === 'join' && finding.value && m.code.toUpperCase() === looking) return;
     if (m.t === 'join') return /^[A-Z0-9]{5}$/i.test(m.code) ? guest(m.code.toUpperCase()) : error('방 코드는 다섯 글자예요.');
     toHost?.(m);
   };

@@ -5,7 +5,7 @@ import { sfx } from '../../sound.ts';
 import { byNumber, sel } from '../../state.ts';
 import { image, texture } from '../assets.ts';
 import { cardShape } from '../pieces.ts';
-import { BODY, DISPLAY, INK, V, canvasTexture, ease, mesh, moveTo, tween } from '../util.ts';
+import { BODY, DISPLAY, FAN, INK, V, cancel, canvasTexture, ease, fanned, mesh, moveTo, moving, tween } from '../util.ts';
 import type { Ctx } from '../util.ts';
 import { GameView, findUp } from './view.ts';
 
@@ -58,7 +58,9 @@ export abstract class TableView<S = any> extends GameView {
       const key = `${p.pos}|${p.rot ?? ''}|${p.scale ?? 1}`, scale = p.scale ?? 1, to = V(...p.pos), quat = p.quat ?? new THREE.Quaternion().setFromEuler(new THREE.Euler(...(p.rot ?? [0, 0, 0]), 'YXZ'));
       if (l && l.spec.look !== p.look) { // 뒤집히거나 바뀐 물건
         const o = p.make(); o.position.copy(l.o.position); o.quaternion.copy(l.o.quaternion); o.scale.copy(l.o.scale); l.o.removeFromParent(); l.o.userData.free?.();
-        this.group.add(o); l = { o, spec: p, key: l.key }; this.live.set(p.id, l);
+        // 가던 길에 모양이 바뀌면 새 물건이 마저 가야 한다
+        const key0 = moving(l.o) || moving(l) ? '' : l.key; cancel(l.o); cancel(l);
+        this.group.add(o); l = { o, spec: p, key: key0 }; this.live.set(p.id, l);
         if (!first && l.key === key && !p.still) tween(l, 320, (k) => { o.position.y = to.y + Math.sin(k * Math.PI) * 0.4; });
       }
       if (!l) {
@@ -113,7 +115,7 @@ export abstract class TableView<S = any> extends GameView {
   /** 손에 든 카드 i번째 자리 */
   protected fan(i: number, n: number, up = false, wide = 6.6, w = 0.98): { pos: P3; rot: P3 } {
     const gap = Math.min(w, wide / Math.max(n, 1)), x = (i - (n - 1) / 2) * gap;
-    return { pos: [x, 0.72 + (up ? 0.3 : 0) - Math.abs(x) * 0.03, 4.25 + i * 0.012], rot: [-0.72, 0, -x * 0.03] };
+    return { pos: fanned(x, i, 0.72 + (up ? 0.3 : 0), 4.25), rot: [-FAN, 0, -x * 0.03] };
   }
   /** seat 자리 앞의 점. (x, z)는 그 사람이 보는 방향 기준 */
   protected near(seat: number, r: number, x = 0, y = 0): P3 { const a = this.angle(seat), p = V(x, y, r).applyAxisAngle(V(0, 1, 0), -a); return [p.x, p.y, p.z]; }

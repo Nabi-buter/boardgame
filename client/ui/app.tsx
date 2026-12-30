@@ -6,7 +6,7 @@ import type { GameInfo } from '../../shared/catalog.ts';
 import type { Member, Phase } from '../../shared/protocol.ts';
 import { DEMO, P2P, savedName, saveName, send } from '../net.ts';
 import { isMuted, setMuted } from '../sound.ts';
-import { chat, connected, game, isHost, me, myId, openBox, room, rooms, say, shelfCount, toast } from '../state.ts';
+import { chat, connected, finding, game, isHost, me, myId, openBox, room, rooms, say, shelfCount, toast } from '../state.ts';
 import { PLAYER_COLORS, seatColor } from '../three/util.ts';
 import { Actions, SidePanel, seatNote } from './play.tsx';
 import { isNarrow, theStage, useInset } from './stage-link.ts';
@@ -23,6 +23,7 @@ export function App() {
       {openBox.value && <BoxPanel key={openBox.value} g={gameInfo(openBox.value)!} />}
       {r && chatOpen.value && <Chat />}
       {toast.value && <div class="toast" role="status" key={toast.value.id}>{toast.value.text}</div>}
+      {finding.value && !toast.value && <div class="toast" role="status">방을 찾고 있어요. 30초쯤 걸릴 수 있어요…</div>}
       {!connected.value && <div class="toast" role="status">{P2P ? '방에 다시 연결하고 있어요…' : '서버에 연결하고 있어요…'}</div>}
     </>
   );

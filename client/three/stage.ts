@@ -22,7 +22,7 @@ import type { GameView } from './views/view.ts';
 export type Mode = 'home' | 'lobby' | 'select' | 'play';
 export type Preset = 'seat' | 'top' | 'side';
 export interface Insets { top: number; right: number; bottom: number; left: number }
-const VIEWS: Record<string, new (s: GameSnapshot, send: (a: unknown) => void) => GameView> = {
+export const VIEWS: Record<string, new (s: GameSnapshot, send: (a: unknown) => void) => GameView> = {
   yacht: YachtView, liar: LiarDiceView, onecard: OneCardTable, snakes: SnakesView, omok: OmokView, connect4: Connect4View, reversi: ReversiView,
   tour: TourTable, runs: RunsTable, west: WestTable, isle: IsleTable, gems: GemsTable, rail: RailTable, herd: HerdTable, vault: VaultTable, pearl: PearlTable, snack: SnackTable, mine: MineTable, fence: FenceTable,
   bell: BellTable, letter: LetterTable, paper: PaperTable, mosaic: MosaicTable, shapes: ShapesTable, spot: SpotTable, ice: IceTable, quest: QuestTable,
@@ -210,7 +210,8 @@ export class Stage {
   setShelf(games: GameInfo[], s: Record<string, string[]>) { this.shelf.setGames(games); this.shelf.setSuggestions(s); }
 
   private spot(i: number, a: number, r: number) {
-    if (this.snap && i === this.snap.mySeat && this.view?.mySpot) return this.view.mySpot.clone();
+    // 사람이 많으면 왼쪽 사람과 말이 겹치지 않게 앞으로 당긴다
+    if (this.snap && i === this.snap.mySeat && this.view?.mySpot) { const n = this.snap.seats.length; return n >= 8 ? V(-3.6, 0, 4.85) : n === 7 ? V(-3.5, 0, 4.75) : n === 6 ? V(-3.9, 0, 4.4) : this.view.mySpot.clone(); }
     return V(-Math.sin(a) * r, 0, Math.cos(a) * r);
   }
   setMembers(members: Member[]) {

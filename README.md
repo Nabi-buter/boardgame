@@ -73,6 +73,10 @@ GitHub Pages는 파일만 내어 주므로, 이 버전(`npm run build:pages`)에
 | `art/` | 위 그림을 만드는 Blender 스크립트 |
 | `client/ui/` | 버튼과 패널 |
 
+### 장면 검사
+
+`npx vite --mode demo`를 켜고 `/test/scene/?ids=onecard,west`를 열면 AI끼리 게임을 돌리며 겹쳐서 떨리는 면과 제자리에 없는 물건을 찾아 준다. `ids`를 빼면 모든 게임을 본다.
+
 ### 게임 추가하기
 
 1. `shared/games/`에 `GameEngine`을 구현하고 `games/index.ts`에 등록한다. 숨겨야 할 정보는 `view()`에서 뺀다.

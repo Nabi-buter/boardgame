@@ -39,7 +39,7 @@ export class WestTable extends TableView<WestView> {
     v.shop.forEach((card, i, all) => { const w = Math.min(4, all.length), can = this.my && v.phase === 'react'; out.push({ id: `h${card}`, look: 'h', make: () => flat(westFace(cardKind(card)), back), pos: [((i % 4) - (w - 1) / 2) * 0.9, 0.12, all.length > 4 ? -0.62 + Math.floor(i / 4) * 1.2 : 0], rot: [LIE, 0, 0], scale: 0.9, from: [0, 0.8, 0], lit: can && LIT, tap: can ? () => this.act({ t: 'pick', card }) : undefined }); });
     if (v.top !== null && !v.shop.length) out.push({ id: `top${v.tick}`, look: `${v.top}`, make: () => flat(westFace(v.top!), back), pos: [0.62, 0.09, -0.15], rot: [LIE, 0, 0.06], from: this.near(v.pending?.from ?? v.turn, 3.4, 0, 0.7) });
     this.snap.seats.forEach((_, i) => {
-      const mine = i === me, a = this.angle(i), x = mine ? -0.95 : -Math.sin(a) * 4.0, z = mine ? 2.6 : Math.cos(a) * 3.95 - 0.35, dead = v.hp[i] <= 0, r = v.roles[i], hunted = v.pending?.queue.includes(i);
+      const mine = i === me, a = this.angle(i), beside = v.hp.length > 6 && Math.cos(a) > 0.5, x = mine ? -0.95 : beside ? -Math.sign(Math.sin(a)) * 3.9 : -Math.sin(a) * 4.0, z = mine ? 2.6 : beside ? 1.6 : Math.cos(a) * 3.95 - 0.35, dead = v.hp[i] <= 0, r = v.roles[i], hunted = v.pending?.queue.includes(i);
       const can = aim && canTarget(v, me!, kind, i);
       const tap = can ? () => this.act({ t: 'play', card: picked, target: i }) : undefined, lit = can ? LIT : hunted ? BAD : false, k = mine ? 0.95 : 0.84, gx = mine ? -1.85 : x - 0.37, gear = v.gear[i].map(cardKind);
       out.push({ id: `role${i}`, look: r ?? '?', make: () => flat(r ? roleFace(r) : null, back, 0.8, 1.05), pos: [gx, 0.06, z], rot: [LIE, 0, 0], scale: k, dim: dead, lit, tap });
@@ -48,7 +48,7 @@ export class WestTable extends TableView<WestView> {
       out.push({ id: `info${i}`, look, still: true, pos: mine ? [0.95, 0.05, 2.6] : [x, 0.09, z + 0.8], rot: [LIE, 0, 0], scale: mine ? 1.25 : 1, make: plaque(look, 1.9, 0.66, (c, W, H) => {
         c.fillStyle = '#fffaf0'; c.fillRect(0, 0, W, H); const y = gear.length ? 24 : H / 2;
         for (let q = 0; q < v.max[i]; q++) { c.globalAlpha = q < v.hp[i] ? 1 : 0.18; icon(c, 'bullet', 15 + q * 17, y, 30, false); } c.globalAlpha = 1;
-        label(c, `패 ${v.counts[i]}`, 142, y + 1, 21); if (far) label(c, `거리 ${far}`, 188, y + 1, 19, '#a02a1c'); gear.forEach((g, q) => icon(c, CARDS[g].icon, 20 + q * 31, 57, 32, false));
+        label(c, `패 ${v.counts[i]}`, far ? 130 : 150, y + 1, 21); if (far) label(c, `거리 ${far}`, 193, y + 1, 18, '#a02a1c', { align: 'right' }); gear.forEach((g, q) => icon(c, CARDS[g].icon, 20 + q * 31, 57, 32, false));
       }) });
     });
     const n = v.hand.length;
@@ -75,8 +75,8 @@ export class HerdTable extends TableView<HerdView> {
   layout(v: HerdView): Piece[] {
     const out: Piece[] = [], back = backTex('herd', '#c8482c', '#5a140c', 'bull', 0.86, 1.15), me = this.snap.mySeat, picked = sel.value?.card as number | undefined, choose = this.my && v.choosing !== null, late = new Map(v.last.map((x, i) => [x.card, { seat: x.seat, i }]));
     v.rows.forEach((row, r) => row.forEach((n, k) => { const l = late.get(n); out.push({ id: `c${n}`, look: 'f', make: () => flat(herdFace(n), back, 0.86, 1.15), pos: this.cell(r, k), rot: [LIE, 0, 0], from: l ? this.near(l.seat, 4.1, 0, 0.5) : undefined, delay: l ? l.i * 230 : 0, lit: (choose || (picked !== undefined && rowFor(v.rows, picked) === r && k === row.length - 1)) && LIT, tap: choose ? () => this.act({ t: 'row', row: r }) : undefined }); }));
-    this.snap.seats.forEach((_, i) => { if (v.shown[i] !== null && !v.rows.some((r) => r.includes(v.shown[i]!))) out.push({ id: `c${v.shown[i]}`, look: 'f', make: () => flat(herdFace(v.shown[i]!), back, 0.86, 1.15), pos: this.near(i, i === me ? 3.1 : 4.3, i === me ? 3.4 : 0, 0.07), rot: [LIE, 0, 0], lit: v.choosing === i && BAD }); else if (v.picked[i] && i !== me && v.shown[i] === null) out.push({ id: `b${i}`, look: 'b', make: () => flat(null, back, 0.86, 1.15), pos: this.near(i, 4.3, 0, 0.06), rot: [LIE, 0, 0] }); });
-    if (v.mine !== null && v.shown[me!] === null) out.push({ id: `c${v.mine}`, look: 'f', make: () => flat(herdFace(v.mine!), back, 0.86, 1.15), pos: this.near(me!, 3.1, 3.4, 0.07), rot: [LIE, 0, 0] });
+    this.snap.seats.forEach((_, i) => { if (v.shown[i] !== null && !v.rows.some((r) => r.includes(v.shown[i]!))) out.push({ id: `c${v.shown[i]}`, look: 'f', make: () => flat(herdFace(v.shown[i]!), back, 0.86, 1.15), pos: i === me ? [1.95, 0.075, 2.72] : this.near(i, 4.3, 0, 0.09), rot: [LIE, 0, 0], lit: v.choosing === i && BAD }); else if (v.picked[i] && i !== me && v.shown[i] === null) out.push({ id: `b${i}`, look: 'b', make: () => flat(null, back, 0.86, 1.15), pos: this.near(i, 4.3, 0, 0.09), rot: [LIE, 0, 0] }); });
+    if (v.mine !== null && v.shown[me!] === null) out.push({ id: `c${v.mine}`, look: 'f', make: () => flat(herdFace(v.mine!), back, 0.86, 1.15), pos: [1.95, 0.075, 2.72], rot: [LIE, 0, 0] });
     v.hand.forEach((n, i) => out.push({ id: `c${n}`, look: 'f', make: () => flat(herdFace(n), back, 0.86, 1.15), ...this.fan(i, v.hand.length, n === picked, 7, 0.86), lit: n === picked && LIT, dim: !this.my || choose, tap: this.my && !choose ? () => { sel.value = n === picked ? null : { card: n }; } : undefined }));
     return out;
   }

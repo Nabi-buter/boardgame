@@ -42,7 +42,7 @@ export class BellTable extends TableView<BellView> {
     out.push({ id: 'bell', look: 'b', make: counterBell, pos: [0, 0.04, 0], scale: 1.15, tap: this.my ? () => this.act({ t: 'bell', tick: v.tick }) : undefined });
     v.down.forEach((n, i) => {
       const r = i === me ? 3.05 : 3.0, k = i === me ? 1.25 : 1, turn = this.my && v.turn === i && i === me;
-      if (n) out.push({ id: `d${i}`, look: `${Math.ceil(n / 4)}`, still: true, make: () => { const g = flat(null, back); for (let q = 1; q < Math.ceil(n / 4); q++) { const c = flat(null, back); c.position.z = -q * 0.035; g.add(c); } return g; }, pos: this.near(i, r, -0.62 * k, 0.06 + Math.ceil(n / 4) * 0.035), rot: [LIE, this.face(i), 0], scale: k, lit: turn && LIT, tap: turn ? () => this.act({ t: 'flip' }) : undefined });
+      if (n) out.push({ id: `d${i}`, look: `${Math.ceil(n / 4)}`, still: true, make: () => { const g = flat(null, back); for (let q = 1; q < Math.ceil(n / 4); q++) { const c = flat(null, back); c.position.z = -q * 0.035; g.add(c); } return g; }, pos: this.near(i, r, -0.62 * k, 0.06 + Math.ceil(n / 4) * 0.035 * k), rot: [LIE, this.face(i), 0], scale: k, lit: turn && LIT, tap: turn ? () => this.act({ t: 'flip' }) : undefined });
       if (v.top[i] !== null) out.push({ id: `u${i}-${v.up[i]}-${v.top[i]}`, look: 'f', make: () => flat(fruitFace(v.top[i]!), back), pos: this.near(i, r, 0.62 * k, 0.05 + v.up[i] * 0.004), rot: [LIE, this.face(i), 0], scale: k, from: this.near(i, r, -0.62 * k, 0.9) });
       out.push({ id: `n${i}`, look: `${n}`, still: true, make: plaque('', 0.62, 0.3, (c, W, H) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, W, H); label(c, `${n}장`, W / 2, H / 2 + 4, 66); }), pos: this.near(i, r + 0.86 * k, -0.62 * k, 0.05), rot: [LIE, 0, 0] });
     });
@@ -60,11 +60,11 @@ export class LetterTable extends TableView<LetterView> {
     if (v.deck) out.push({ id: 'deck', look: `${v.deck}`, still: true, make: () => flat(null, back), pos: [0, 0.09, 0], rot: [LIE, 0, 0] });
     out.push({ id: 'left', look: `${v.deck}`, still: true, make: plaque('', 1.0, 0.3, (c, W, H) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, W, H); label(c, `남은 카드 ${v.deck}`, W / 2, H / 2 + 2, 30); }), pos: [0, 0.06, 0.86], rot: [LIE, 0, 0] });
     this.snap.seats.forEach((_, i) => {
-      const mine = i === me, r = mine ? 2.25 : 3.35, can = pick.includes(i), seen = v.shown[i] ?? (mine ? null : v.know[i]);
-      if (!mine || v.phase === 'end') { if (!v.out[i]) out.push({ id: `s${i}`, look: `${seen}`, make: () => flat(seen ? courtFace(seen) : null, back), pos: mine ? [1.9, 0.06, 2.2] : this.near(i, r, -0.55, 0.06), rot: [LIE, 0, 0], lit: s?.target === i || can ? LIT : v.safe[i] ? GOOD : v.best.includes(i) ? LIT : false, tap: can ? () => { sel.value = { ...s, target: i }; } : undefined }); }
-      if (v.out[i]) out.push({ id: `x${i}`, look: 'x', make: plaque('', 0.9, 0.4, (c, W, H) => { c.fillStyle = '#5a5f70'; c.fillRect(0, 0, W, H); label(c, '탈락', W / 2, H / 2 + 3, 50, '#fff'); }), pos: this.near(i, r, -0.55, 0.06), rot: [LIE, 0, 0] });
-      v.played[i].forEach((c, k, all) => out.push({ id: `${v.round}-${i}-${k}`, look: `${c}`, make: () => flat(courtFace(c), back), pos: mine ? [-1.6 + k * 0.42, 0.05 + k * 0.012, 2.15] : this.near(i, r, 0.45 + k * Math.min(0.32, 1.2 / all.length), 0.05 + k * 0.012), rot: [LIE, 0, 0], scale: mine ? 0.78 : 0.66, from: this.near(i, 4.4, 0, 0.8) }));
-      if (mine && can) out.push({ id: 'self', look: 's', make: plaque('', 1.3, 0.5, (c, W, H) => { c.fillStyle = '#ffcf2e'; c.fillRect(0, 0, W, H); label(c, '나에게 쓰기', W / 2, H / 2 + 2, 32); }), pos: [2.6, 0.06, 2.2], rot: [LIE, 0, 0], lit: s?.target === i && LIT, tap: () => { sel.value = { ...s, target: i }; } });
+      const mine = i === me, r = mine ? 2.25 : 3.35, p0 = this.near(i, r), side = p0[0] > 0.5 ? -1 : 1, by = (x: number, y: number): P3 => [p0[0] + side * x, y, p0[2]], can = pick.includes(i), seen = v.shown[i] ?? (mine ? null : v.know[i]);
+      if (!mine || v.phase === 'end') { if (!v.out[i]) out.push({ id: `s${i}`, look: `${seen}`, make: () => flat(seen ? courtFace(seen) : null, back), pos: mine ? [1.2, 0.047, 2.25] : by(-0.55, 0.047), rot: [LIE, 0, 0], lit: s?.target === i || can ? LIT : v.safe[i] ? GOOD : v.best.includes(i) ? LIT : false, tap: can ? () => { sel.value = { ...s, target: i }; } : undefined }); }
+      if (v.out[i]) out.push({ id: `x${i}`, look: 'x', make: plaque('', 0.9, 0.4, (c, W, H) => { c.fillStyle = '#5a5f70'; c.fillRect(0, 0, W, H); label(c, '탈락', W / 2, H / 2 + 3, 50, '#fff'); }), pos: mine ? [1.2, 0.047, 2.25] : by(-0.55, 0.047), rot: [LIE, 0, 0] });
+      v.played[i].forEach((c, k, all) => out.push({ id: `${v.round}-${i}-${k}`, look: `${c}`, make: () => flat(courtFace(c), back), pos: mine ? [-1.6 + k * 0.42, 0.05 + k * 0.012, 2.15] : by(0.45 + k * Math.min(0.32, 1.2 / all.length), 0.05 + k * 0.012 + i * 0.002), rot: [LIE, 0, 0], scale: mine ? 0.78 : 0.66, from: this.near(i, 4.4, 0, 0.8) }));
+      if (mine && can) out.push({ id: 'self', look: 's', make: plaque('', 1.3, 0.5, (c, W, H) => { c.fillStyle = '#ffcf2e'; c.fillRect(0, 0, W, H); label(c, '나에게 쓰기', W / 2, H / 2 + 2, 32); }), pos: [1.5, 0.06, 2.25], rot: [LIE, 0, 0], lit: s?.target === i && LIT, tap: () => { sel.value = { ...s, target: i }; } });
     });
     if (v.phase === 'play') v.hand.forEach((c, i, all) => { const ok = this.my && c !== 8 && !(mustCountess(v.hand) && c !== 7), on = s?.card === c; out.push({ id: `h${c}-${v.hand.slice(0, i).filter((x) => x === c).length}`, look: 'h', make: () => flat(courtFace(c), back), ...this.fan(i, all.length, on, 6, 1.35), scale: 1.25, from: [0, 0.6, 0], dim: this.my && !ok, lit: on && LIT, tap: ok ? () => { sel.value = on ? null : { card: c }; } : undefined }); });
     return out;
@@ -146,7 +146,7 @@ export function drawShape(c: Ctx, k: number, x: number, y: number, r: number, co
   c.fill();
 }
 const tileBox = rbox(0.94, 0.22, 0.94, 0.07, 3), tileTop = new THREE.PlaneGeometry(0.86, 0.86).rotateX(-Math.PI / 2);
-const tile = (id: number) => () => { const t = toneOf(id), k = shapeOf(id), m = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.35, map: cardTex(`shape${t}${k}`, 0.7, 0.7, (c, W) => { c.fillStyle = '#20203a'; c.fillRect(0, 0, W, W); drawShape(c, k, W / 2, W / 2, W * 0.35, TONE_HEX[t]); }) }), top = mesh(tileTop, m, 0, 0.114, 0), g = new THREE.Group(); top.castShadow = false; g.add(mesh(tileBox, gloss('#20203a', 0.35)), top); g.userData = { size: [0.66, 0, 'ring'], face: m }; return g; };
+const tile = (id: number) => () => { const t = toneOf(id), k = shapeOf(id), m = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.35, map: cardTex(`shape${t}${k}`, 0.7, 0.7, (c, W) => { c.fillStyle = '#20203a'; c.fillRect(0, 0, W, W); drawShape(c, k, W / 2, W / 2, W * 0.35, TONE_HEX[t]); }) }), top = mesh(tileTop, m, 0, 0.118, 0), g = new THREE.Group(); top.castShadow = false; g.add(mesh(tileBox, gloss('#20203a', 0.35)), top); g.userData = { size: [0.66, 0, 'ring'], face: m }; return g; };
 export interface ShapesSel { laid: Laid[]; id: number | null; swap: number[] | null }
 export class ShapesTable extends TableView<ShapesView> {
   constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.0, tilt: 0.42, lookY: 0 }; this.mySpot = V(-4.6, 0, 3.5); this.group.add(...cloth(4.9, '#5a48b0')); }
@@ -178,7 +178,7 @@ export class SpotTable extends TableView<SpotView> {
     v.cards.forEach((card, i) => {
       if (i === me) { big(card, 0, 2.3, v.miss[i] ? BAD : this.color(i)); return; }
       const a = this.angle(i), n = this.snap.seats.length, r = n > 6 ? 0.36 : 0.42;
-      out.push({ id: `o${i}`, look: `${card}`, still: true, scale: r, pos: [-Math.sin(a) * 3.55, 0.09, Math.cos(a) * 3.4 - (Math.abs(Math.sin(a)) < 0.3 ? 0.75 : 0.2)], make: () => { const g = plate(this.color(i))(); FACES[card].forEach((p, k) => { const [x, z, t, s] = place(card, k), o = pic(p)(); o.position.set(x, 0.06, z); o.rotation.y = t; o.scale.setScalar(s); g.add(o); }); return g; } });
+      out.push({ id: `o${i}`, look: `${card}`, still: true, scale: r, pos: [-Math.sin(a) * (n > 6 ? 3.95 : 3.55), 0.09, Math.cos(a) * 3.4 - (Math.abs(Math.sin(a)) < 0.3 ? 0.75 : 0.2)], make: () => { const g = plate(this.color(i))(); FACES[card].forEach((p, k) => { const [x, z, t, s] = place(card, k), o = pic(p)(); o.position.set(x, 0.06 + k * 0.012, z); o.rotation.y = t; o.scale.setScalar(s); g.add(o); }); return g; } });
     });
     return out;
   }
