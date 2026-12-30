@@ -1,3 +1,4 @@
+import { BugsTable, ClueTable, ColorsTable, DigTable, LoboTable, RanksTable } from './views/korea.ts';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -28,6 +29,7 @@ export const VIEWS: Record<string, new (s: GameSnapshot, send: (a: unknown) => v
   tour: TourTable, runs: RunsTable, west: WestTable, isle: IsleTable, gems: GemsTable, rail: RailTable, herd: HerdTable, vault: VaultTable, pearl: PearlTable, snack: SnackTable, mine: MineTable, fence: FenceTable,
   bell: BellTable, letter: LetterTable, paper: PaperTable, mosaic: MosaicTable, shapes: ShapesTable, spot: SpotTable, ice: IceTable, quest: QuestTable,
   castle: CastleTable, kaiju: KaijuTable, coup: CoupTable, ruins: RuinsTable, realm: RealmTable, climb: ClimbTable,
+  ranks: RanksTable, colors: ColorsTable, lobo: LoboTable, bugs: BugsTable, clue: ClueTable, dig: DigTable,
 };
 const SHELF_Z = -22, FLOOR = -5.2, SHELF_Y = FLOOR + 0.35 + SHELF_H / 2, TABLE_R = 6.3, FOV = 40;
 const TAN = Math.tan((FOV / 2) * (Math.PI / 180));

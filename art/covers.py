@@ -336,9 +336,67 @@ def climb():
     die(.86, (-.55, -2.6, -1.5), (12, 18, 24)); die(.8, (.6, -2.8, -1.55), (-8, 30, -30), mat('#e4281c', .2, coat=1), mat('#ffffff', .3)); die(.62, (.1, -2.2, -.55), (30, 20, 50)); [cyl(.03, 1.0, mat('#8a5a30', .7), (x, y, -1.75), (0, t, 0)) for x, y, t in ((-.7, -1.0, 8), (.8, -1.0, -8))]
     light('SUN', (-8, -4, 5), 2.6, '#fff0d8', 3)
 
+def ranks():
+    sky(color='#4a2a6a', strength=.55); cam((0, -10.2, 1.9), (0, 0, 1.5), 45); back(rays('#8a3a9a', '#4a1a5a', 13, 1.0, 0, -.9), 16, 44); g = GO(); r = mat('#b81c34', .8, sheen=.8)
+    for k in range(4): box(3.0 + k * 1.5, 1.5, .5, mat('#e8d8c0' if k % 2 else '#f8ecd8', .4, coat=.4), (0, 2.2 - k * 1.05, -.05 - k * .5), r=.04)
+    [box(1.5, 1.52, .03, r, (0, 2.2 - k * 1.05, .22 - k * .5), r=.01) for k in range(4)]; box(1.9, .3, 3.1, mat('#8a1c30', .7, sheen=.7), (0, 2.9, 1.6), r=.2); [cyl(.12, 3.3, g, (s * 1.0, 2.8, 1.6)) for s in (-1, 1)]; [ball(.2, g, (s * 1.0, 2.8, 3.3)) for s in (-1, 1)]
+    put('p_king', (0, 1.4, .35), (0, 0, 0), 1.3); put('d_bishop', (-1.62, .4, -.4), (0, 0, 14), 1.08); put('p_countess', (1.62, .4, -.4), (0, 0, -14), 1.08); put('d_jester', (0, -1.7, -1.35), (0, 0, 0), 1.12); put('d_serf', (-1.75, -1.6, -1.7), (0, 0, 18), .95); put('d_miner', (1.75, -1.6, -1.7), (0, 0, -18), .95)
+    [coin((R.uniform(-2.6, 2.6), R.uniform(-3.2, -2.5), -1.5 + R.uniform(0, .1)), (R.uniform(-20, 20), R.uniform(-20, 20), 0), .16) for _ in range(26)]
+    light('AREA', (-4, -6, 6), 900, '#ffe8c8', 2, (0, 0, .5)); light('AREA', (4, 3, 5), 700, '#d88aff', 3, (0, 0, 1)); light('AREA', (3, -7, 0), 160, '#ffffff', 3)
+UC = ['#e0281c', '#f8b80c', '#1f9a3c', '#1c5ad8']
+def ucard(c, t, loc, rot, w=1.3):
+    e = D.objects.new('uc', None); bpy.context.collection.objects.link(e); h = w * 1.45; m = mat(c, .25, coat=.6); q = [box(w, .05, h, mat('#ffffff', .3, coat=.5), r=.024), box(w * .88, .054, h * .92, m, r=.02)]; o = cyl(.5, .058, mat('#ffffff', .3, coat=.4), (0, 0, 0), (90, 0, 0), bev=.004); o.scale = (w * .8, w * .8, 1); q.append(o)
+    q.append(text(t, w * .62, m, (0, -.034, 0), (90, 0, 0), .012, .003)); [q.append(text(t, w * .2, mat('#ffffff', .3), (s * w * .32, -.032, s * -h * .36), (90, 0, 0), .008, .002)) for s in (-1, 1)]
+    for o in q: o.parent = e
+    e.location = loc; e.rotation_euler = [math.radians(a) for a in rot]; return e
+def colors():
+    sky('studio_small_09', .55, 30); cam((0, -10.4, 1.6), (0, 0, 1.6), 45)
+    for k in range(4): prism([(0, 0), (30 * math.sin(math.radians(45 + 90 * k - 45)), 30 * math.cos(math.radians(45 + 90 * k - 45))), (42 * math.sin(math.radians(45 + 90 * k)), 42 * math.cos(math.radians(45 + 90 * k))), (30 * math.sin(math.radians(90 + 90 * k)), 30 * math.cos(math.radians(90 + 90 * k)))], .1, mat(UC[k], .7), (0, 7, .3), (0, 12, 0), .001)
+    P_ = [(0, '7', -2.0, .3, -24), (1, '2', -1.0, .12, -11), (2, '9', 0, 0, 0), (3, '5', 1.0, .12, 11), (0, '4', 2.0, .3, 24)]
+    [ucard(UC[c], t, (x * .98, -.4 + i * -.09, .25 - abs(i - 2) ** 2 * .13), (-6, r, 0), 1.5) for i, (c, t, x, y, r) in enumerate(P_)]
+    [ucard(UC[c], t, l, r, .8) for c, t, l, r in ((1, '8', (-2.35, .9, 2.5), (20, -30, 34)), (3, '3', (2.4, .9, 2.35), (14, 34, -30)), (2, '6', (-1.95, -2.6, -1.35), (30, 24, 20)), (0, '1', (1.9, -2.6, -1.3), (24, -26, -24)))]
+    m = mat('#ffffff', .25, coat=.8); b = mat('#1c1c28', .3, coat=.6); w = ball(.8, m, (0, -2.3, -1.05), (1.28, .28, .82)); prism([(-.2, 0), (.24, .1), (-.42, -.62)], .3, m, (-.35, -2.3, -1.55), r=.05); text('하나!', .56, mat('#e0281c', .3, coat=.8), (0, -2.56, -1.06), (90, 0, 0), .025, .006)
+    light('AREA', (-4, -7, 6), 900, '#fff4e4', 2, (0, 0, .4)); light('AREA', (5, -4, 1), 260, '#ffffff', 3)
+def lobo():
+    sky(color='#2a1a10', strength=.6); cam((0, -10.2, 1.8), (0, 0, 1.45), 45); back(rays('#ffb02c', '#e8481c', 15, 1.1, 0, -.6), 14, 40); plane(30, 14, mat('#7a1c10', .5, coat=.4), (0, 0, -1.4)); k = mat('#1c1e28', .16, coat=1); g = GO()
+    ball(1.72, k, (0, .2, .35)); cyl(.46, .4, steel_('#5a606c'), (.72, .1, 1.98), (0, 24, 0), bev=.05); P_ = [(.8, .1, 2.15), (1.1, .1, 2.75), (1.75, 0, 2.7), (2.05, -.1, 2.1)]; tube(P_, .075, mat('#e8d0a0', .9, noise=50)); [cone_f((2.05, -.12, 2.06), a) for a in range(0, 360, 30)]; ball(.2, mat('#fff0a0', emit=14), (2.05, -.12, 2.06)); [ball(R.uniform(.03, .07), mat('#ffd04a', emit=9), (2.05 + R.uniform(-.7, .7), -.2 + R.uniform(-.3, .3), 2.1 + R.uniform(-.6, .7))) for _ in range(34)]
+    text('77', 1.7, mat('#ffd42a', .2, coat=1), (-.05, -1.42, .3), (84, 0, 0), .16, .04)
+    for i, (t, c, x, r) in enumerate((('11', '#d8281c', -2.05, -16), ('76', '#8a2ad0', -1.05, -7), ('-10', '#1c8a4a', 0, 0), ('33', '#e8801c', 1.05, 7), ('0', '#1c5ad8', 2.05, 16))): lcard(t, c, (x * .82, -2.7 + abs(i - 2) * .1, -.8 - abs(i - 2) * .08), (-12, r, 0), .84)
+    light('AREA', (-4, -7, 5), 800, '#ffe8c0', 2, (0, 0, .4)); light('POINT', (2.05, -.9, 2.2), 120, '#ffb040', .15); light('AREA', (4, -5, 0), 160, '#ff9a6a', 3)
+def steel_(c): return mat(c, .28, 1)
+def cone_f(l, a): return cyl(.05, .5, mat('#ffb02c', emit=8), (l[0] + math.sin(math.radians(a)) * .32, l[1], l[2] + math.cos(math.radians(a)) * .32), (0, a, 0), r2=.004, bev=0)
+def lcard(t, c, loc, rot, w):
+    e = D.objects.new('lc', None); bpy.context.collection.objects.link(e); q = [box(w, .05, w * 1.42, mat('#fff8e8', .35, coat=.4), r=.024), box(w * .88, .054, w * 1.3, mat(c, .35, coat=.4), r=.02), text(t, w * (.66 if len(t) < 3 else .48), mat('#ffffff', .3), (0, -.034, .02), (90, 0, 0), .014, .004)]
+    for o in q: o.parent = e
+    e.location = loc; e.rotation_euler = [math.radians(a) for a in rot]; return e
+def bugs():
+    sky(color='#2a3a1a', strength=.6); cam((0, -10.2, 1.9), (0, 0, 1.45), 45); back(rays('#d8e04a', '#6aa02c', 13, 1.0, 0, -.9), 16, 44); cyl(4.6, .3, mat(tex='dark_wood', scale=.6, tint='#b8743c'), (0, .6, -1.3), bev=.06)
+    put('b_roach', (0, -.9, -1.05), (8, 0, 0), 1.45); g = GO(); prism([(-.5, 0), (.5, 0), (.58, .3), (.32, .16), (0, .46), (-.32, .16), (-.58, .3)], .12, g, (0, -1.0, 1.42), r=.03); [ball(.06, mat(c, .05, coat=1), (x, -1.1, 1.52)) for x, c in ((-.3, '#d8142a'), (0, '#1c54d8'), (.3, '#12a04a'))]
+    for n, l, r, s in (('b_bat', (-1.85, 1.2, .9), (0, -12, 14), .95), ('b_fly', (1.9, 1.0, 1.0), (0, 14, -14), .85), ('b_toad', (-1.95, -1.1, -1.12), (0, 0, 22), .82), ('b_rat', (1.95, -1.1, -1.12), (0, 0, -20), .82), ('b_scorp', (2.3, 1.6, -1.12), (0, 0, -24), .8), ('b_stink', (-2.45, 1.8, -1.1), (0, -8, 20), .8)): put(n, l, r, s)
+    for x, a, y in ((-.95, 18, -3.1), (.95, -18, -3.1)): box(.86, .04, 1.2, mat('#fff8e4', .4, coat=.3), (x, y, -.75), (-22, a, 0), .02); box(.76, .044, 1.1, mat('#7a2a8a', .4, coat=.3), (x, y, -.75), (-22, a, 0), .02); text('?', .8, mat('#ffe04a', .3, coat=.6), (x, y - .05, -.72), (68, a, 0), .02, .005)
+    light('AREA', (-4, -7, 5), 1100, '#fff4d8', 2, (0, 0, .4)); light('AREA', (4, 3, 5), 600, '#e0ff8a', 3, (0, 0, .6)); light('AREA', (4, -5, 0), 200, '#ffffff', 3)
+def clue():
+    sky(color='#141c3a', strength=.55); cam((0, -10.2, 1.9), (0, 0, 1.5), 45); plane(30, 18, mat('#1c2444', .9, noise=2), (0, 9, 3), (90, 0, 0)); ball(1.15, mat('#fff4d0', .8, emit=1.8, noise=4), (1.9, 8.6, 3.7)); d = mat('#2a2438', .85); y = mat('#ffc84a', emit=3.2)
+    box(5.4, .6, 3.0, d, (-.5, 6.6, 1.2), r=.03); box(1.5, .7, 4.4, d, (-2.4, 6.5, 1.9), r=.03); [prism([(-w, 0), (w, 0), (0, h)], .8, mat('#1a1626', .8), (x, 6.5, z), r=.02) for x, z, w, h in ((-2.4, 4.0, 1.0, 1.5), (.9, 2.6, 1.3, 1.0), (-.8, 2.6, .8, .8))]; [box(.3, .1, .5, y, (x, 6.2, z), r=.01) for x, z in ((-2.65, 3.2), (-2.15, 3.2), (-2.4, 2.1), (-1.2, 2.0), (-.5, 2.0), (.3, 2.0), (1.0, 2.0), (1.6, 1.1), (-.9, 1.0))]
+    put('c_heiress', (-1.72, .6, -1.1), (0, 0, 16), 1.1); put('c_colonel', (1.72, .6, -1.1), (0, 0, -16), 1.1); put('c_prof', (-2.65, 2.1, -.7), (0, 0, 22), .98); put('c_butler', (2.65, 2.1, -.7), (0, 0, -22), .98); put('c_actress', (0, -.1, -1.15), (0, 0, 0), 1.36)
+    box(8, 2.4, .2, mat(tex='dark_wood', scale=.5, tint='#a8683a'), (0, -2.4, -1.45), r=.05); put('w_candle', (-1.75, -2.2, -1.35), (0, 0, 0), .78); put('w_knife', (1.55, -2.7, -1.2), (62, 34, 0), .7); put('pistol2', (.75, -2.5, -1.5), (0, 0, 14), .6)
+    g = GO(); o = lathe([(.5, -.05), (.6, -.05), (.6, .05), (.5, .05), (.5, -.05)], g, (-.4, -2.9, -.78), (64, 0, 0)); cyl(.51, .04, mat('#d8f0ff', .02, coat=1, trans=.85), (-.4, -2.9, -.78), (64, 0, 0)); tube([(-.03, -3.1, -1.05), (.3, -3.3, -1.32)], .07, mat('#3a1c10', .3, coat=1))
+    light('AREA', (-4, -6, 5), 700, '#ffe0b0', 2, (0, 0, .3)); light('AREA', (4, 3.5, 6), 700, '#8ab0ff', 3, (0, 0, .5)); light('POINT', (-1.75, -2.9, .6), 60, '#ffa040', .15)
+def dig():
+    sky(color='#2a1c14', strength=.4); cam((0, -10.4, 1.8), (0, 0, 1.45), 45); Q = random.Random(4); rk = [mat(c, .92, noise=5) for c in ('#5a4438', '#6e5444', '#4a382e', '#7a6250')]; plane(30, 24, mat('#6a5040', .95, noise=3), (0, 4, -1.4)); plane(30, 18, mat('#1c1410', .95), (0, 9, 3), (90, 0, 0))
+    for a in range(-4, 185, 7):
+        for r, yy in ((3.35, .5), (3.7, 2.4), (3.4, 4.2)): s = Q.uniform(.45, .8); q = math.radians(a); o = ball(s, Q.choice(rk), (math.cos(q) * r * .86, yy + Q.uniform(-.4, .4), .5 + math.sin(q) * r * 1.02), (1, 1, 1), (Q.uniform(0, 90),) * 3); e = o.modifiers.new('d', 'DECIMATE'); e.ratio = .07; o.data.polygons.foreach_set('use_smooth', [False] * len(o.data.polygons))
+    w = mat(tex='dark_wood', scale=.6, tint='#c08850'); [(cyl(.17, 4.2, w, (x, y, .5)), ) for x in (-2.35, 2.35) for y in (1.2, 4.0)]; [box(5.3, .34, .34, w, (0, y, 2.62), r=.04) for y in (1.2, 4.0)]
+    [box(.09, 9, .09, steel_('#a8b0bc'), (x, 0, -1.28), (0, 0, 0), .02) for x in (.9, 1.75)]; [box(1.5, .2, .08, w, (1.32, -4 + k * .7, -1.36), r=.02) for k in range(12)]
+    put('s_cart', (1.35, .4, -1.24), (0, 0, 66), 1.0); put('d_miner', (-.55, -.6, -1.2), (0, 0, 8), 1.42); 
+    put('p_hitman', (-1.95, 1.0, -.75), (0, 0, 22), 1.16)
+    put('s_lamp', (1.95, -2.3, -1.35), (0, 0, 0), .72); put('s_pick', (-1.85, -2.2, -1.5), (0, -8, 0), .8); gg = GO()
+    for _ in range(46): s = Q.uniform(.07, .19); o = ball(s, gg, (Q.uniform(-1.3, 1.2), Q.uniform(-3.4, -2.5), -1.3 + Q.uniform(0, .22)), (1.2, 1, .85), (Q.uniform(0, 90),) * 3); e = o.modifiers.new('d', 'DECIMATE'); e.ratio = .08; o.data.polygons.foreach_set('use_smooth', [False] * len(o.data.polygons))
+    light('AREA', (-3, -7, 5), 1150, '#ffe0b0', 2, (0, 0, .2)); light('POINT', (1.9, -3.0, .3), 110, '#ffa040', .2); light('POINT', (.4, 3.0, 1.6), 420, '#ffb050', .4)
+
 if __name__ == '__main__':
     out, w, spp, *ids = sys.argv[1:]; os.makedirs(out, exist_ok=True)
-    for i in ids or 'yacht liar onecard snakes omok connect4 reversi tour runs west isle gems rail herd vault pearl snack mine fence bell letter paper mosaic shapes spot ice quest castle kaiju coup ruins realm climb'.split():
+    for i in ids or 'yacht liar onecard snakes omok connect4 reversi tour runs west isle gems rail herd vault pearl snack mine fence bell letter paper mosaic shapes spot ice quest castle kaiju coup ruins realm climb ranks colors lobo bugs clue dig'.split():
         s = reset(); R.seed(4)
         _die = globals().get('_die', {}); import kit; kit._die.clear()
         try: globals()[i]()

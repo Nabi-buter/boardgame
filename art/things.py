@@ -333,6 +333,8 @@ from gear import PROPS
 THINGS.update(PROPS)
 from more import MORE
 THINGS.update(MORE)
+from korea import KOREA
+THINGS.update(KOREA)
 THINGS.update({'p_' + k: v for k, v in PEOPLE.items()})
 if __name__ == '__main__':
     out, px, spp, *ids = sys.argv[1:]; os.makedirs(out, exist_ok=True)
@@ -341,5 +343,5 @@ if __name__ == '__main__':
         try: put(k)
         except Exception: import traceback; traceback.print_exc(); print('실패', k); continue
         light('AREA', (-3, -5, 5), 330, '#fff4e4', 2, (0, 0, 1)); light('AREA', (4, 2, 3), 160, '#cfe4ff', 2, (0, 0, 1))
-        c = cam((0, -9, 1.9), (0, 0, 1.16), 108) if k[:2] == 'p_' else cam((0, -9, 3.2), (0, 0, 1.0), 122); s.render.resolution_x = s.render.resolution_y = int(px); s.cycles.samples = int(spp)
+        c = cam((0, -9, 1.9), (0, 0, 1.16), 108) if k[:2] in ('p_', 'd_', 'c_') else cam((0, -9, 3.2), (0, 0, 1.0), 122); s.render.resolution_x = s.render.resolution_y = int(px); s.cycles.samples = int(spp)
         s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA'; s.render.filepath = f'{out}/{k}.png'; bpy.ops.render.render(write_still=True)

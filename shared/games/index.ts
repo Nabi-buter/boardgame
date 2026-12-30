@@ -30,6 +30,12 @@ import { coup } from './coup.ts';
 import { ruins } from './ruins.ts';
 import { realm } from './realm.ts';
 import { climb } from './climb.ts';
+import { ranks } from './ranks.ts';
+import { colors } from './colors.ts';
+import { lobo } from './lobo.ts';
+import { bugs } from './bugs.ts';
+import { clue } from './clue.ts';
+import { dig } from './dig.ts';
 
 /** 새 게임을 추가하려면: 엔진을 만들어 여기에 넣고, catalog.ts에 설명을 적는다 */
-export const ENGINES: Record<string, GameEngine> = { tour, runs, west, isle, gems, rail, herd, vault, pearl, snack, mine, fence, bell, letter, paper, mosaic, shapes, spot, ice, quest, castle, kaiju, coup, ruins, realm, climb, yacht, liar, onecard, snakes, omok, connect4, reversi };
+export const ENGINES: Record<string, GameEngine> = { tour, runs, west, isle, gems, rail, herd, vault, pearl, snack, mine, fence, bell, letter, paper, mosaic, shapes, spot, ice, quest, castle, kaiju, coup, ruins, realm, climb, ranks, colors, lobo, bugs, clue, dig, yacht, liar, onecard, snakes, omok, connect4, reversi };

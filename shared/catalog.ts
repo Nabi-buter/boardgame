@@ -107,6 +107,48 @@ export const CATALOG: GameInfo[] = [
     tip: '생명이 4 아래로 내려가면 욕심내지 말고 도심에서 나오세요.',
   },
   {
+    id: 'ranks', name: '왕과 농노', min: 4, max: 8, level: 1, minutes: '15~20분', genre: '카드 털기', like: '달무티를',
+    blurb: '먼저 털어 내면 다음 판은 왕, 꼴찌는 농노! 인생은 불공평해요.',
+    goal: '세 판 동안 손패를 빨리 털어 점수를 가장 많이 모으면 이겨요.',
+    how: ['숫자가 낮을수록 귀한 카드예요. 1은 한 장, 12는 열두 장 있어요.', '같은 숫자를 여러 장 내면, 다음 사람은 같은 장수로 더 낮은 숫자를 내요.', '모두 넘기면 마지막에 낸 사람이 새로 시작해요.', '털어 낸 순서대로 신분이 바뀌고, 다음 판에는 농노가 왕에게 좋은 카드를 바쳐요.'],
+    tip: '장수가 많은 높은 숫자부터 털고, 낮은 숫자는 주도권을 잡을 때 쓰세요.',
+  },
+  {
+    id: 'colors', name: '마지막 한 장', min: 2, max: 8, level: 1, minutes: '5~10분', genre: '카드 털기', like: '우노를',
+    blurb: '색이나 숫자를 맞춰 착착! 한 장 남으면 잊지 말고 "하나!"',
+    goal: '손에 든 카드를 가장 먼저 다 내면 이겨요.',
+    how: ['맨 위 카드와 색이나 숫자가 같은 카드를 한 장 내요.', '낼 카드가 없으면 한 장 뽑아요.', '건너뛰기, 거꾸로, 두 장 먹이기, 네 장 먹이기로 흐름을 뒤집어요.', '한 장 남으면 "하나!"를 외쳐요. 먼저 들키면 두 장 받아요.'],
+    tip: '색 바꾸기 카드는 마지막까지 아껴 두면 언제든 낼 수 있어요.',
+  },
+  {
+    id: 'lobo', name: '폭탄 77', min: 2, max: 8, level: 1, minutes: '10~15분', genre: '숫자·눈치', like: '로보77을',
+    blurb: '더하고 더하다 77이 되면 펑! 11의 배수도 조심하세요.',
+    goal: '목숨을 지켜 마지막까지 살아남으면 이겨요.',
+    how: ['카드를 한 장 내면 그 숫자만큼 합계가 올라가요.', '합계가 11, 22, 33처럼 11의 배수가 되면 목숨 하나를 잃어요.', '77 이상을 만들면 펑! 목숨을 잃고 새 판을 시작해요.', '거꾸로, 두 번, 0, −10 카드로 위기를 떠넘겨요.'],
+    tip: '0이나 −10 같은 카드는 합계가 60을 넘을 때까지 아껴 두세요.',
+  },
+  {
+    id: 'bugs', name: '바퀴벌레 떠넘기기', min: 2, max: 6, level: 1, minutes: '10~20분', genre: '거짓말', like: '바퀴벌레 포커를',
+    blurb: '"이건 박쥐야." 정말일까요? 징그러운 카드를 웃는 얼굴로 떠넘겨 보세요.',
+    goal: '같은 동물 카드 네 장을 모은 사람 혼자 져요. 그 사람만 아니면 돼요!',
+    how: ['카드 한 장을 엎어서 한 명에게 건네며 이름을 말해요. 거짓말도 괜찮아요.', '받은 사람은 참말인지 거짓말인지 맞혀요.', '맞히면 건넨 사람이, 틀리면 받은 사람이 그 카드를 앞에 펼쳐 놓아요.', '자신 없으면 카드를 몰래 보고 다른 사람에게 넘길 수도 있어요.'],
+    tip: '상대가 이미 세 장 모은 동물을 말하면 누구라도 긴장해요.',
+  },
+  {
+    id: 'clue', name: '저택의 비밀', min: 3, max: 6, level: 2, minutes: '20~30분', genre: '추리', like: '클루를',
+    blurb: '누가, 무엇으로, 어디서? 저택을 돌며 질문하고 범인을 밝혀내세요.',
+    goal: '숨겨진 사람·흉기·장소 카드 세 장을 가장 먼저 맞히면 이겨요.',
+    how: ['주사위를 굴려 방으로 들어가요.', '그 방에서 의심되는 사람과 흉기를 골라 물어봐요.', '가진 카드가 있는 사람은 나에게만 한 장을 몰래 보여 줘요.', '확신이 서면 범인을 지목해요. 틀리면 더는 추리할 수 없어요.'],
+    tip: '내가 가진 카드를 하나 섞어서 물으면 나머지를 더 빨리 좁힐 수 있어요.',
+  },
+  {
+    id: 'dig', name: '금광의 배신자', min: 3, max: 8, level: 2, minutes: '20~30분', genre: '정체 숨기기', like: '사보타지를',
+    blurb: '다 같이 금을 향해 굴을 파요. 그런데 이 중에 배신자가 있어요!',
+    goal: '세 판 동안 금을 가장 많이 모으면 이겨요.',
+    how: ['광부는 굴을 이어 금에 닿아야 하고, 배신자는 몰래 막아야 해요.', '차례마다 길을 놓거나, 도구 카드를 쓰거나, 한 장을 버려요.', '도구가 고장 난 사람은 고칠 때까지 길을 놓을 수 없어요.', '금에 닿으면 광부가, 카드가 다 떨어지면 배신자가 이겨요.'],
+    tip: '배신자라면 처음에는 열심히 돕는 척하고, 금이 가까워졌을 때 움직이세요.',
+  },
+  {
     id: 'coup', name: '가면 궁정', min: 2, max: 6, level: 2, minutes: '10~15분', genre: '거짓말', like: '쿠를',
     blurb: '"나는 공작이다!" 정말일까요? 카드 두 장을 숨기고 궁정을 속여 보세요.',
     goal: '마지막까지 카드가 남아 있으면 이겨요.',
@@ -397,6 +439,10 @@ export const fits = (g: GameInfo, n: number) => n >= g.min && n <= g.max;
 export const rangeText = (g: GameInfo) => (g.min === g.max ? `${g.min}인` : `${g.min}~${g.max}인`);
 
 export type ShelfSort = 'popular' | 'name';
-/** 원작(전통 게임은 그 게임)이 세계에서 얼마나 널리 즐겨지는지 어림잡은 순서. 순위 집계를 그대로 옮긴 것은 아니다 */
-export const POPULAR = ['isle', 'castle', 'rail', 'mosaic', 'gems', 'letter', 'kaiju', 'coup', 'realm', 'snack', 'west', 'quest', 'tour', 'paper', 'onecard', 'herd', 'spot', 'pearl', 'yacht', 'runs', 'shapes', 'fence', 'climb', 'ruins', 'connect4', 'mine', 'ice', 'liar', 'reversi', 'bell', 'vault', 'snakes', 'omok'];
+/**
+ * 원작이 한국 고등학생에게 얼마나 인기 있을지 어림잡은 순서. 공식 순위가 아니다.
+ * 보드게임카페의 규칙 영상 재생 순위(2025)와 국내 유통사의 월간 판매 순위(2026년 2월)에 자주 나오는 게임을 앞에 두고,
+ * 규칙이 짧고 여럿이 떠들며 하기 좋은 게임을 끌어올렸다.
+ */
+export const POPULAR = ['runs', 'bell', 'west', 'gems', 'mine', 'ranks', 'vault', 'yacht', 'colors', 'tour', 'dig', 'clue', 'bugs', 'spot', 'lobo', 'onecard', 'herd', 'quest', 'liar', 'castle', 'isle', 'letter', 'fence', 'coup', 'pearl', 'paper', 'snack', 'kaiju', 'rail', 'mosaic', 'ruins', 'climb', 'ice', 'realm', 'shapes', 'omok', 'connect4', 'snakes', 'reversi'];
 export const sortGames = (list: GameInfo[], by: ShelfSort) => [...list].sort(by === 'name' ? (a, b) => a.name.localeCompare(b.name, 'ko') : (a, b) => POPULAR.indexOf(a.id) - POPULAR.indexOf(b.id));

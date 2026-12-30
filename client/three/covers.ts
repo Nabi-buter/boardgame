@@ -15,6 +15,7 @@ const SPINE: Record<string, [string, string]> = {
   tour: ['#1f6ab8', '#0c2f60'], runs: ['#17a0a8', '#0a5a68'], west: ['#b04a1c', '#4a1a0a'], isle: ['#2a9ac8', '#b8702a'], gems: ['#12604a', '#06281e'], rail: ['#2f9a6a', '#7a3018'], herd: ['#d8481c', '#7a180a'], vault: ['#2a3a60', '#0c1224'], pearl: ['#8a1828', '#2a060c'], snack: ['#c82a1c', '#6a100a'], mine: ['#2a1a5a', '#0e0824'], fence: ['#a8602a', '#4a2410'],
   bell: ['#1fae88', '#0a5a48'], letter: ['#9a1c4a', '#3a0a1e'], paper: ['#2a5ac8', '#10245a'], mosaic: ['#2a78c0', '#a85a2a'], shapes: ['#6a48d0', '#241454'], spot: ['#f0941c', '#b8421a'], ice: ['#4ab4e8', '#0f5a9a'], quest: ['#24386a', '#0c1430'],
   castle: ['#4a9a3a', '#1c4a20'], kaiju: ['#d8401c', '#4a0c1c'], coup: ['#5a1c4a', '#1c0818'], ruins: ['#8a6a1c', '#1c2414'], realm: ['#2a6ac8', '#10306a'], climb: ['#2a80d0', '#0f3a70'],
+  ranks: ['#7a2a9a', '#2a0a3a'], colors: ['#e0281c', '#1c2a6a'], lobo: ['#e8601c', '#6a1408'], bugs: ['#7aa02c', '#2a3a10'], clue: ['#2a3a78', '#0c1230'], dig: ['#a8642c', '#3a1c0c'],
 };
 const info = (id: string) => CATALOG.find((g) => g.id === id)!;
 const back = (c: Ctx, id: string, w: number, h: number) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, SPINE[id][0]); g.addColorStop(1, SPINE[id][1]); c.fillStyle = g; c.fillRect(0, 0, w, h); };

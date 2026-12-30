@@ -69,14 +69,14 @@ async function boot() {
   let roll = '', busyTimer = 0;
   effect(() => {
     const g = room.value?.game;
-    const key = !g ? '' : g.id === 'yacht' ? `${g.session}:${g.view.rollId}` : g.id === 'snakes' ? `${g.session}:${g.view.moveId}` : ['tour', 'mine', 'kaiju', 'climb'].includes(g.id) ? `${g.session}:${g.view.rollId}` : '';
+    const key = !g ? '' : g.id === 'yacht' ? `${g.session}:${g.view.rollId}` : g.id === 'snakes' ? `${g.session}:${g.view.moveId}` : ['tour', 'mine', 'kaiju', 'climb', 'clue'].includes(g.id) ? `${g.session}:${g.view.rollId}` : '';
     if (key === roll) return;
     const fresh = key.split(':')[0] !== roll.split(':')[0];
     roll = key;
     if (!key || fresh) return;
     busy.value = true;
     clearTimeout(busyTimer);
-    busyTimer = window.setTimeout(() => { busy.value = false; }, ['yacht', 'mine', 'kaiju', 'climb'].includes(g!.id) ? 1050 : g!.id === 'tour' ? 2400 : ENGINES.snakes.botDelay!(g!.view) - 300);
+    busyTimer = window.setTimeout(() => { busy.value = false; }, ['yacht', 'mine', 'kaiju', 'climb', 'clue'].includes(g!.id) ? 1050 : g!.id === 'tour' ? 2400 : ENGINES.snakes.botDelay!(g!.view) - 300);
   });
   // 차례나 단계가 바뀌면 고르던 것을 비운다
   let step = '';
