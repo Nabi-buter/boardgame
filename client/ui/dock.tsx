@@ -86,7 +86,7 @@ export function Dock({ g }: { g: GameSnapshot }) {
   const [tab, setTab] = useState<'' | 'help' | 'log'>(''), [full, setFull] = useState(false);
   const h = HELP[g.id]?.(g.view, g) ?? {}, info = gameInfo(g.id)!, log = (g.view.log ?? []) as string[], flip = (t: 'help' | 'log') => () => setTab(tab === t ? '' : t);
   return (
-    <aside class={`dock ${full ? 'full' : ''}`} aria-label="내 정보와 기록">
+    <aside class={`dock ${full ? 'full' : ''} ${g.seats.length > 4 ? 'many' : ''}`} aria-label="내 정보와 기록">
       {!!h.mine?.length && <button class="facts" aria-expanded={full} onClick={() => setFull(!full)}>{h.mine.map((f) => <span class={f.done ? 'fact done' : 'fact'}>{f.icon && <Ic n={f.icon} s={30} />}<span><b>{f.name}</b><small>{f.text}</small></span></span>)}</button>}
       <div class="dock-tabs"><button aria-pressed={tab === 'help'} onClick={flip('help')}>도움</button><button aria-pressed={tab === 'log'} onClick={flip('log')}>기록</button></div>
       {tab !== '' && <Drawer label={tab === 'log' ? '전체 기록' : '도움'}>

@@ -12,12 +12,12 @@ const push = () => {
   stage.setInsets(sum);
 };
 /** 이 요소가 가리는 만큼 3D 장면을 비켜 준다. 넓은 화면과 좁은 화면에서 붙는 쪽이 다를 수 있다 */
-export function useInset<T extends HTMLElement>(wide: keyof Insets, narrow: keyof Insets | null = wide) {
+export function useInset<T extends HTMLElement>(wide: keyof Insets | null, narrow: keyof Insets | null = wide, phone: keyof Insets | null = narrow) {
   const ref = useRef<T>(null);
   useLayoutEffect(() => {
     const el = ref.current!, key = {};
     const measure = () => {
-      const side = isStacked() ? narrow : wide; if (!side) { parts.delete(key); return push(); }
+      const side = isNarrow() ? phone : isStacked() ? narrow : wide; if (!side) { parts.delete(key); return push(); }
       const r = el.getBoundingClientRect();
       const v = side === 'top' ? r.bottom : side === 'left' ? r.right : side === 'bottom' ? innerHeight - r.top : innerWidth - r.left;
       parts.set(key, { [side]: Math.max(0, v) }); push();
@@ -28,10 +28,10 @@ export function useInset<T extends HTMLElement>(wide: keyof Insets, narrow: keyo
   }, []);
   return ref;
 }
-/** 휴대폰 세로 화면에서는 위쪽 창들 아래로 장면을 내린다. 창 크기가 바뀌어도 판이 흔들리지 않게 늘 같은 만큼만 */
-export function useHeadroom(tablet = 0) {
+/** 창이 놓일 자리를 늘 같은 만큼 비워 둔다. 창 크기가 바뀌어도 판이 흔들리지 않는다 */
+export function useRoom(phone: Partial<Insets>, tablet: Partial<Insets>, wide: Partial<Insets>) {
   useLayoutEffect(() => {
-    const key = {}, fit = () => { parts.set(key, { top: innerWidth < 720 && innerHeight > innerWidth ? Math.min(250, innerHeight * 0.3) : innerHeight > innerWidth ? tablet : 0 }); push(); };
+    const key = {}, fit = () => { parts.set(key, !isStacked() || innerHeight < innerWidth ? wide : isNarrow() ? phone : tablet); push(); };
     addEventListener('resize', fit); fit();
     return () => { removeEventListener('resize', fit); parts.delete(key); push(); };
   }, []);

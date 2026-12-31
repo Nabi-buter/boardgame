@@ -31,7 +31,7 @@ export class OneCardTable extends GameView {
     s.seats.forEach((_, i) => { const g = new THREE.Group(); g.position.copy(this.at(i, 3.95)); g.rotation.y = -this.angle(i); this.backs.push(g); this.group.add(g); });
   }
   private fan(i: number, n: number, up: boolean) {
-    const gap = Math.min(0.78, 6.4 / Math.max(n, 1)), x = (i - (n - 1) / 2) * gap;
+    const gap = Math.min(1.22, 6.4 / Math.max(n, 1)), x = (i - (n - 1) / 2) * gap;
     return { pos: V(...fanned(x, i, 0.72 + (up ? 0.28 : 0), 4.1)), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-FAN, 0, -x * 0.03)) };
   }
   update(s: GameSnapshot, first: boolean) {

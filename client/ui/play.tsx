@@ -11,8 +11,8 @@ import type { YachtState } from '../../shared/games/yacht.ts';
 import { send } from '../net.ts';
 import { busy, myTurn, omokGhost, sel, sevenCard, yachtKeep } from '../state.ts';
 import { PIPS } from '../three/covers.ts';
-import { PROMPTS, TourInfo, note } from './prompts.tsx';
-import { useHeadroom, useInset } from './stage-link.ts';
+import { PROMPTS, TourInfo, WestInfo, note } from './prompts.tsx';
+import { useInset, useRoom } from './stage-link.ts';
 
 const act = (action: unknown) => send({ t: 'act', action });
 type G = { g: GameSnapshot };
@@ -32,34 +32,35 @@ export function seatNote(g: GameSnapshot, i: number): string {
   }
 }
 
-/** 판이 화면 가운데를 다 쓰는 게임. 할 일과 버튼을 오른쪽 옆에 모아 판을 가리지 않는다 */
-export const SIDE = new Set(['chess', 'janggi', 'baduk', 'omok', 'connect4', 'reversi', 'fence', 'ice', 'snakes', 'yut', 'flick', 'climb', 'castle', 'realm', 'mosaic', 'tour']);
-const About = ({ g }: G) => <div class="actions" ref={useInset<HTMLDivElement>('bottom')}><TourInfo v={g.view} g={g} /></div>;
+// 창의 자리: 왼쪽은 정보(도움·기록), 오른쪽은 할 일과 버튼, 아래는 내가 누른 카드나 칸의 정보
+/** 판을 쓰는 게임. 나머지는 손에 패를 들어서, 세로 화면에서는 할 일을 오른쪽 아래 빈 바닥에 둔다 */
+const BOARD = new Set(['chess', 'janggi', 'baduk', 'omok', 'connect4', 'reversi', 'fence', 'ice', 'snakes', 'yut', 'flick', 'climb', 'castle', 'realm', 'mosaic', 'tour', 'yacht']);
+export const spotOf = (id: string) => (BOARD.has(id) ? id : `hand ${id}`);
+/** 누른 카드의 설명이 아래에 뜨는 게임 */
+const CARD = new Set(['west', 'letter', 'snack', 'herd', 'lobo', 'gems', 'dig', 'kaiju', 'rail']);
+function picked(g: GameSnapshot): boolean {
+  const s = sel.value; if (!s || !CARD.has(g.id) || s.info) return false;
+  return g.id === 'kaiju' ? g.view.market.includes(s.id) : g.id === 'rail' ? s.route !== undefined : true;
+}
+export function Room({ id }: { id: string }) {
+  const board = BOARD.has(id);
+  useRoom(board ? { top: Math.min(id === 'yacht' ? 190 : 250, innerHeight * 0.3) } : {}, id === 'tour' ? { top: 170 } : id === 'yacht' ? { top: 120 } : board || id === 'paper' ? {} : { bottom: 150 }, CARD.has(id) ? { bottom: 92 } : {});
+  return null;
+}
 export function Actions({ g }: G) {
-  return SIDE.has(g.id) ? <Side g={g} /> : <Bottom g={g} />;
+  const info = sel.value?.info === undefined ? null : g.id === 'tour' ? <TourInfo v={g.view} g={g} /> : g.id === 'west' ? <WestInfo v={g.view} g={g} /> : null;
+  return <><Room key={g.id} id={g.id} />{picked(g) ? <Bar g={g} /> : <SideBox key={`${g.id}${broad(g)}`} g={g} wide={broad(g)} />}{info && <div class="actions info">{info}</div>}</>;
 }
-/** 세계 한 바퀴는 판이 네모나고 건물 버튼이 많아서 태블릿에서도 조금 내린다 */
-export const Headroom = ({ id }: { id: string }) => { useHeadroom(id === 'tour' ? 170 : 0); return null; };
-function Side({ g }: G) {
-  const New = PROMPTS[g.id], mine = myTurn.value;
-  return <>
-    <Headroom id={g.id} />
-    <aside class={`side ${g.id}`} aria-label="내가 할 일">{New ? <New g={g} v={g.view} mine={mine} /> : mine ? <Mine g={g} /> : <p class="turn">{g.actors.length > 0 && `${g.seats[g.actors[0]].name}님 차례`}{g.mySeat === null && ' · 관전 중'}</p>}</aside>
-    {g.id === 'tour' && sel.value?.info !== undefined && <About g={g} />}
-  </>;
-}
-function Bottom({ g }: G) {
-  const ref = useInset<HTMLDivElement>('bottom');
-  const now = g.actors[0], waiting = now === undefined ? '' : `${g.seats[now].name}님 차례`;
-  const mine = myTurn.value, New = PROMPTS[g.id];
-  if (New) return <div class="actions" ref={ref}><New g={g} v={g.view} mine={mine} /></div>;
-  return (
-    <div class="actions" ref={ref}>
-      {!mine || g.id === 'liar' ? null : <Mine g={g} />}
-      {g.id === 'liar' && <Liar g={g} />}
-      {!mine && g.id !== 'liar' && <p class="turn">{g.id === 'onecard' && g.view.attack > 0 ? `공격 ${g.view.attack}장! ` : ''}{waiting}{g.mySeat === null && ' · 관전 중'}</p>}
-    </div>
-  );
+/** 고를 것이 많아서 세로 화면에서는 아래를 넓게 쓰는 때 */
+const broad = (g: GameSnapshot) => g.id === 'paper' || (g.actors.includes(g.mySeat!) && (g.id === 'clue' ? !!sel.value?.final || g.view.phase === 'ask' : g.id === 'bugs' && (sel.value?.card !== undefined || g.view.phase === 'pass')));
+function SideBox({ g, wide }: G & { wide: boolean }) { return <aside class={`side ${spotOf(g.id)} ${wide ? 'broad' : ''}`} ref={useInset<HTMLElement>(null, wide ? 'bottom' : null, BOARD.has(g.id) ? null : 'bottom')} aria-label="내가 할 일"><Prompt g={g} /></aside>; }
+function Bar({ g }: G) { return <div class={`actions picked ${g.id}`} ref={useInset<HTMLDivElement>('bottom')}><Prompt g={g} /></div>; }
+function Prompt({ g }: G) {
+  const mine = myTurn.value, New = PROMPTS[g.id], now = g.actors[0];
+  if (New) return <New g={g} v={g.view} mine={mine} />;
+  if (g.id === 'liar') return <Liar g={g} />;
+  if (mine) return <Mine g={g} />;
+  return <p class="turn">{g.id === 'onecard' && g.view.attack > 0 ? `공격 ${g.view.attack}장! ` : ''}{now !== undefined && `${g.seats[now].name}님 차례`}{g.mySeat === null && ' · 관전 중'}</p>;
 }
 function Mine({ g }: G) {
   switch (g.id) {

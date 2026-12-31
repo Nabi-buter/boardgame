@@ -22,7 +22,7 @@ export const lobo: GameEngine<LoboState, LoboAction, LoboView> = {
     const c = a.card, b = boom(s.total, c), t = after(s.total, c); s.hands[p].splice(s.hands[p].indexOf(c), 1); s.pile.push(c); s.by = p; s.piled++; s.total = t; s.hit = null;
     if (!s.deck.length) s.deck = shuffle(s.pile.splice(0, s.pile.length - 1), rng); if (s.deck.length) s.hands[p].push(s.deck.pop()!);
     say(s, `{${p}} ${cardText(c)} → 합계 ${t}`);
-    if (b) { s.lives[p]--; s.hit = { seat: p, total: t, big: b === 2 }; say(s, `{${p}} ${b === 2 ? `펑! ${LIMIT}을 넘겼어요.` : `${t}은 11의 배수!`} ${s.lives[p] < 0 ? '탈락했어요.' : `남은 목숨 ${s.lives[p]}`}`); }
+    if (b) { s.lives[p]--; s.hit = { seat: p, total: t, big: b === 2 }; say(s, `{${p}} ${b === 2 ? `펑! ${LIMIT}을 넘겼어요.` : `${t}${/[2459]$/.test(String(t)) ? '는' : '은'} 11의 배수!`} ${s.lives[p] < 0 ? '탈락했어요.' : `남은 목숨 ${s.lives[p]}`}`); }
     if (c === TURN) s.dir = s.dir === 1 ? -1 : 1;
     if (alive(s).length < 2) { s.tick++; return null; }
     if (b === 2) { s.next = s.lives[p] >= 0 ? p : step(s, p); s.phase = 'end'; }
