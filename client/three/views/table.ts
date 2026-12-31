@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { effect, untracked } from '@preact/signals';
 import type { GameSnapshot } from '../../../shared/protocol.ts';
 import { sfx } from '../../sound.ts';
-import { byNumber, sel } from '../../state.ts';
+import { rack, sel } from '../../state.ts';
 import { image, texture } from '../assets.ts';
 import { cardShape } from '../pieces.ts';
 import { BODY, DISPLAY, FAN, INK, V, cancel, canvasTexture, ease, fanned, mesh, moveTo, moving, tween } from '../util.ts';
@@ -40,7 +40,7 @@ export abstract class TableView<S = any> extends GameView {
   private ready = false;
   constructor(s: GameSnapshot, send: (a: unknown) => void) {
     super(s, send);
-    this.stop = effect(() => { void sel.value; void byNumber.value; if (this.ready) untracked(() => this.sync(false)); });
+    this.stop = effect(() => { void sel.value; void rack.value; if (this.ready) untracked(() => this.sync(false)); });
   }
   protected get v(): S { return this.snap.view as S; }
   /** 내가 지금 할 일이 있는 상태 */
@@ -50,6 +50,7 @@ export abstract class TableView<S = any> extends GameView {
   /** 물건 배치 말고 따로 할 연출 */
   protected onState(_v: S, _first: boolean): void {}
   update(s: GameSnapshot, first: boolean) { untracked(() => { this.snap = s; this.onState(s.view as S, first); this.ready = true; this.sync(first); }); }
+  protected redraw() { if (this.ready) this.sync(false); }
   private sync(first: boolean) {
     const want = this.layout(this.v), ids = new Set(want.map((p) => p.id));
     let moved = 0;

@@ -2,9 +2,9 @@
 import type { GameEngine, Rng } from '../engine.ts';
 import { isInt, shuffle } from '../engine.ts';
 
-export const MAX_CARD = 99, ROW = 5, DEALS = 2, HAND = 10;
+export const MAX_CARD = 104, ROW = 5, LIMIT = 66, HAND = 10;
 /** 황소 머리(벌점) */
-export const heads = (n: number) => (n % 11 === 0 ? 4 : n % 10 === 7 ? 3 : n % 5 === 0 ? 2 : 1);
+export const heads = (n: number) => (n === 55 ? 7 : n % 11 === 0 ? 5 : n % 10 === 0 ? 3 : n % 5 === 0 ? 2 : 1);
 export const rowHeads = (r: number[]) => r.reduce((a, n) => a + heads(n), 0);
 export interface HerdState { hands: number[][]; rows: number[][]; score: number[]; picks: (number | null)[]; queue: { seat: number; card: number }[]; choosing: number | null; deal: number; last: { seat: number; card: number; row: number; took: number }[]; log: string[]; tick: number; over: boolean }
 export interface HerdView extends Omit<HerdState, 'hands' | 'picks'> { hand: number[]; counts: number[]; picked: boolean[]; mine: number | null; shown: (number | null)[] }
@@ -21,11 +21,11 @@ function resolve(s: HerdState, rng: Rng) {
     if (r < 0) { s.choosing = seat; return; }
     s.queue.shift();
     let took = 0;
-    if (s.rows[r].length >= ROW) { took = rowHeads(s.rows[r]); s.score[seat] += took; s.rows[r] = [card]; say(s, `{${seat}} ${card}번이 여섯 번째! 황소 머리 ${took}개`); } else s.rows[r].push(card);
+    if (s.rows[r].length >= ROW) { took = rowHeads(s.rows[r]); s.score[seat] += took; s.rows[r] = [card]; say(s, `{${seat}} ${card}번이 여섯 번째! 황소 머리 +${took}개`); } else s.rows[r].push(card);
     s.last.push({ seat, card, row: r, took });
   }
   s.picks = s.picks.map(() => null);
-  if (!s.hands[0].length) { if (s.deal >= DEALS) s.over = true; else { s.deal++; deal(s, rng); say(s, `${s.deal}번째 판을 새로 나눴어요.`); } }
+  if (!s.hands[0].length) { if (s.score.some((x) => x >= LIMIT)) s.over = true; else { s.deal++; deal(s, rng); say(s, `${s.deal}번째 판을 새로 나눴어요.`); } }
 }
 export const herd: GameEngine<HerdState, HerdAction, HerdView> = {
   create(n, rng) { const s: HerdState = { hands: [], rows: [], score: Array(n).fill(0), picks: Array(n).fill(null), queue: [], choosing: null, deal: 1, last: [], log: [], tick: 0, over: false }; deal(s, rng); return s; },
@@ -35,7 +35,7 @@ export const herd: GameEngine<HerdState, HerdAction, HerdView> = {
       if (a.t !== 'row' || !isInt(a.row, 0, 3)) return '가져갈 줄을 골라 주세요.';
       const { card } = s.queue.shift()!, took = rowHeads(s.rows[a.row]);
       s.score[p] += took; s.rows[a.row] = [card]; s.choosing = null; s.last.push({ seat: p, card, row: a.row, took });
-      say(s, `{${p}} ${card}번을 놓으며 한 줄을 가져갔어요. 황소 머리 ${took}개`);
+      say(s, `{${p}} ${card}번을 놓으며 한 줄을 가져갔어요. 황소 머리 +${took}개`);
       resolve(s, rng);
     } else {
       if (a.t !== 'pick' || !s.hands[p].includes(a.card)) return '낼 카드를 골라 주세요.';

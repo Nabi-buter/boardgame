@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { GameSnapshot } from '../../../shared/protocol.ts';
 import { BUGS, itIs } from '../../../shared/games/bugs.ts';
 import type { BugsView } from '../../../shared/games/bugs.ts';
-import { ROOMS, cardOf, passage, reach } from '../../../shared/games/clue.ts';
+import { DOORS, GH, GW, HALL, PLAN, ROOMS, SUSPECTS, cardOf, cell, isPathCell, passage, reach, roomAt, xy } from '../../../shared/games/clue.ts';
 import type { ClueView } from '../../../shared/games/clue.ts';
 import { FOUR, WILD, canPlay, hueOf, valOf } from '../../../shared/games/colors.ts';
 import type { ColorsView } from '../../../shared/games/colors.ts';
@@ -17,10 +17,10 @@ import { sfx } from '../../sound.ts';
 import { sel } from '../../state.ts';
 import { image, texture } from '../assets.ts';
 import { dieQuat, makeDie, makePawn } from '../pieces.ts';
-import { GOLD, V, mesh, paint, rbox, surface } from '../util.ts';
+import { gloss, GOLD, V, mesh, paint, rbox, surface } from '../util.ts';
 import type { Ctx } from '../util.ts';
 import { throwDie } from './dice.ts';
-import { BAD, GOOD, INK, LIE, LIT, TableView, backTex, cardTex, flat, icon, label, plaque, sheet } from './table.ts';
+import { BAD, GOOD, INK, LIE, LIT, TableView, backTex, cardTex, drawn, flat, icon, label, plaque, sheet } from './table.ts';
 import type { P3, Piece } from './table.ts';
 
 type Snap = GameSnapshot; type Send = (a: unknown) => void;
@@ -139,28 +139,49 @@ export class BugsTable extends TableView<BugsView> {
 }
 
 // ── 저택의 비밀 ─────────────────────────────────
-const RS = 1.9, roomAt = (r: number, y = 0.1): P3 => [((r % 3) - 1) * RS, y, (Math.floor(r / 3) - 1) * RS - 0.85];
+const RS = 0.268, BZ = -0.92, cellAt = (x: number, y: number, h = 0.105): P3 => [(x - (GW - 1) / 2) * RS, h, (y - GH / 2) * RS + BZ];
+const mansion = () => drawn('mansion', 2016, 2100, (c, W, H) => {
+  const u = W / GW; c.fillStyle = '#4a2c1c'; c.fillRect(0, 0, W, H);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (isPathCell(x, y)) { c.fillStyle = (x + y) % 2 ? '#f0dcaa' : '#e8cf96'; c.fillRect(x * u, y * u, u, u); c.strokeStyle = 'rgba(90,50,20,.45)'; c.lineWidth = 2.5; c.strokeRect(x * u, y * u, u, u); }
+  const [hx, hy, hw, hh] = HALL; c.fillStyle = '#2a1a30'; c.fillRect(hx * u + 6, hy * u + 6, hw * u - 12, hh * u - 12); c.strokeStyle = '#e8b84a'; c.lineWidth = 7; c.strokeRect(hx * u + 24, hy * u + 24, hw * u - 48, hh * u - 48); icon(c, 'spyglass', (hx + hw / 2) * u, (hy + 2.6) * u, u * 3.4); label(c, '사건 봉투', (hx + hw / 2) * u, (hy + 5.5) * u, u * 0.72, '#ffe8a0');
+  PLAN.forEach(([x, y, w, h], r) => { const im = image(`tiles/r${r}`), k = Math.max((w * u) / im.width, (h * u) / im.height), sw = (w * u) / k, sh = (h * u) / k; c.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x * u, y * u, w * u, h * u); c.strokeStyle = '#3a2014'; c.lineWidth = 14; c.strokeRect(x * u + 7, y * u + 7, w * u - 14, h * u - 14); });
+  // 문: 방 안쪽으로 문턱을 낸다
+  for (const [r, x, y] of DOORS) { const [rx, ry, rw, rh] = PLAN[r]; c.fillStyle = '#ffd84a'; c.strokeStyle = '#7a4a10'; c.lineWidth = 4; const v = y >= ry && y < ry + rh, X = v ? (x < rx ? rx * u : (rx + rw) * u - 24) : x * u + 9, Y = v ? y * u + 9 : y < ry ? ry * u : (ry + rh) * u - 24; c.beginPath(); c.rect(X, Y, v ? 24 : u - 18, v ? u - 18 : 24); c.fill(); c.stroke(); }
+  PLAN.forEach(([x, y, w, h], r) => { const cx = (x + w / 2) * u, t = ROOMS[r], bw = t.length * u * 0.95 + 36, cy = (y + h) * u - u * 0.85; c.fillStyle = 'rgba(20,16,30,.85)'; c.beginPath(); c.roundRect(cx - bw / 2, cy - u * 0.55, bw, u * 1.1, 14); c.fill(); label(c, t, cx, cy + 1, u * 0.88, '#fff4d8'); const to = passage(r); if (to >= 0) { const X = x === 0 ? 1.45 * u : (GW - 1.45) * u, Y = (y + 0.95) * u; c.fillStyle = '#e8b84a'; c.beginPath(); c.roundRect(X - u * 1.25, Y - u * 0.55, u * 2.5, u * 1.1, 14); c.fill(); label(c, `통로 ${ROOMS[to]}`, X, Y + 1, u * 0.66, '#2a1810', { max: u * 2.3 }); } });
+});
+/** 인물 그림이 선 말. 아무도 맡지 않은 인물은 회색 받침 */
+const suspect = (k: number, col: string) => () => { const g = new THREE.Group(), im = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.46), new THREE.MeshBasicMaterial({ map: texture(`icons/${SUSPECTS[k].icon}`), transparent: true, alphaTest: 0.3, side: THREE.DoubleSide })); im.position.set(0, 0.25, 0.02); im.rotation.x = -0.75; g.add(mesh(new THREE.CylinderGeometry(0.115, 0.13, 0.05, 28), gloss(col), 0, 0.025, 0.02), im); g.userData.size = [0.2, 0, 'ring']; return g; };
 const clueFace = (k: number) => cardTex(`clue${k}`, 0.92, 1.29, (c, W, H) => { const [a, b] = k < 6 ? ['#ffe4cc', '#a8442c'] : k < 12 ? ['#d8e4f0', '#3a4a6a'] : ['#e4f0d4', '#4a6a34']; sheet(c, W, H, a, b); if (k < 12) icon(c, cardOf(k).icon, W / 2, 124, 178); else { c.save(); c.beginPath(); c.roundRect(22, 42, W - 44, W - 44, 10); c.clip(); c.drawImage(image(`tiles/r${k - 12}`), 22, 42, W - 44, W - 44); c.restore(); } c.fillStyle = '#fffaf0'; c.beginPath(); c.roundRect(16, H - 60, W - 32, 44, 10); c.fill(); label(c, cardOf(k).name, W / 2, H - 37, 33, INK, { max: W - 44 }); label(c, k < 6 ? '사람' : k < 12 ? '흉기' : '장소', W / 2, 26, 20, '#5a4030'); });
 export class ClueTable extends TableView<ClueView> {
   private roll = -1; private fresh = false;
   constructor(s: Snap, send: Send) {
     super(s, send); this.frame = { half: 5.2, tilt: 0.52, lookY: 0.05 }; this.mySpot = V(-4.7, 0, 3.7);
-    this.group.add(mesh(rbox(RS * 3 + 0.3, 0.1, RS * 3 + 0.3, 0.05), surface('walnut', { color: '#c89a70' }), 0, 0.05, -0.85));
-    ROOMS.forEach((name, r) => { const map = cardTex(`room${r}`, 1.5, 1.5, (c, W, H) => { c.drawImage(image(`tiles/r${r}`), 0, 0, W, H); c.fillStyle = 'rgba(20,16,30,.82)'; c.beginPath(); c.roundRect(W / 2 - 50, H - 31, 100, 27, 7); c.fill(); label(c, name, W / 2, H - 16, 18, '#fff4d8', { max: 92 }); if (passage(r) >= 0) { const x = r % 3 ? W - 23 : 23, y = 23; c.fillStyle = '#e8b84a'; c.beginPath(); c.arc(x, y, 17, 0, 7); c.fill(); label(c, '통로', x, y + 1, 14, '#2a1810'); } }); this.group.add(mesh(new THREE.PlaneGeometry(RS * 0.985, RS * 0.985).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map, roughness: 0.7 }), ...roomAt(r, 0.105))); });
+    const w = GW * RS, h = GH * RS; this.group.add(mesh(rbox(w + 0.22, 0.1, h + 0.22, 0.05), surface('walnut', { color: '#c89a70' }), 0, 0.05, BZ - RS / 2 + 0), mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: mansion(), roughness: 0.7 }), 0, 0.104, BZ - RS / 2 + 0));
   }
   protected override onState(v: ClueView, first: boolean) { this.fresh = !first && v.rollId !== this.roll; this.roll = v.rollId; }
   layout(v: ClueView): Piece[] {
-    const out: Piece[] = [], me = this.snap.mySeat, back = backTex('clue', '#3a4a8a', '#0c1230', 'spyglass'), can = this.my && v.phase === 'move' ? reach(v.at[me!], v.dice) : [], show = this.my && v.phase === 'show';
-    v.at.forEach((r, i) => { const l = v.at.flatMap((x, k) => (x === r ? [k] : [])), k = l.indexOf(i), p = roomAt(r); out.push({ id: `p${i}`, look: 'p', make: () => makePawn(this.color(i)), pos: [p[0] + ((k % 3) - (Math.min(l.length, 3) - 1) / 2) * 0.46, 0.11, p[2] + 0.42 - Math.floor(k / 3) * 0.44], scale: 0.78, dim: v.out[i] }); });
-    for (const r of can) out.push({ id: `r${r}`, look: 'r', still: true, pos: roomAt(r, 0.125), rot: [LIE, 0, 0], tap: () => this.act({ t: 'move', room: r }), make: () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.PlaneGeometry(RS * 0.96, RS * 0.96), new THREE.MeshBasicMaterial({ color: LIT, transparent: true, opacity: 0.3, depthWrite: false }))); const s = new THREE.Shape(), a = RS * 0.48; s.moveTo(-a, -a); s.lineTo(a, -a); s.lineTo(a, a); s.lineTo(-a, a); const h = new THREE.Path(), b = a - 0.07; h.moveTo(-b, -b); h.lineTo(b, -b); h.lineTo(b, b); h.lineTo(-b, b); s.holes.push(h); g.add(new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: LIT }))); return g; } });
-    v.counts.forEach((n, i) => { if (i === me) return; const a = this.near(i, 4.75, 0, 0.06), x = Math.max(-3.85, Math.min(3.85, Math.abs(a[0]) < 3.6 ? (a[0] < -0.4 ? -3.85 : a[0] > 0.4 ? 3.85 : 0) : a[0])), z = x === 0 ? (a[2] > 0 ? 3.5 : -4.45) : Math.max(-1.95, Math.min(1.7, a[2])); out.push(board(`n${i}`, `${n}${v.out[i]}`, 1.3, 0.4, [x, 0.06, z], v.out[i] ? '#b8b0a8' : '#fffaf0', (c, W, H) => { c.fillStyle = this.color(i); c.fillRect(0, 0, 10, H); label(c, v.out[i] ? '지목 실패' : `카드 ${n}장`, W / 2 + 4, H / 2 + 2, 32, INK, { max: W - 26 }); })); });
-    if (v.dice) v.dice.forEach((d, k) => out.push({ id: `d${k}-${v.rollId}`, look: 'd', still: true, pos: [3.42 + k * 0.58, 0.27, v.counts.length === 5 ? 0.75 : 0.95], scale: 0.46, quat: dieQuat(d), make: () => { const m = makeDie(0.46); if (this.fresh) { if (!k) sfx.dice(); throwDie(m, d, V(3.42 + k * 0.58, 0.27, v.counts.length === 5 ? 0.75 : 0.95), V(1.5, 1.5, 4.4), k * 60); } return m; } }));
+    const out: Piece[] = [], me = this.snap.mySeat, back = backTex('clue', '#3a4a8a', '#0c1230', 'spyglass'), can = this.my && v.phase === 'move' ? reach(v, me!) : [], show = this.my && v.phase === 'show', n6 = v.counts.length;
+    const spotOf = (k: number, at = v.at[k]): P3 => { if (at >= 9) return cellAt(...xy(at)); const [x, y, w, h] = PLAN[at], l = v.at.flatMap((q, i) => (q === at ? [i] : [])), i = Math.max(0, l.indexOf(k)), row = Math.floor(i / 3), len = Math.min(3, l.length - row * 3); return cellAt(x + (w - 1) / 2 + ((i % 3) - (len - 1) / 2) * 1.75, y + (h - 1) / 2 + 0.35 - row * 1.3); };
+    v.at.forEach((at, k) => { const path = v.trail?.who === k ? v.trail.cells.slice(0, -1).map((c) => cellAt(...xy(c))) : undefined; out.push({ id: `p${k}`, look: 'p', make: suspect(k, k < n6 ? this.color(k) : '#8a8a94'), pos: spotOf(k, at), path,  lit: k === v.turn && LIT, dim: k < n6 && v.out[k] }); });
+    if (can.length) {
+      const cells = can.filter((c) => c > 8), rooms = can.filter((c) => c < 9);
+      out.push({ id: 'reach', look: can.join(), still: true, pos: [0, 0, 0], make: () => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: LIT, transparent: true, opacity: 0.62, depthWrite: false }), q = new THREE.InstancedMesh(new THREE.PlaneGeometry(RS * 0.86, RS * 0.86).rotateX(-Math.PI / 2), m, Math.max(1, cells.length)), t = new THREE.Matrix4(); q.count = cells.length; cells.forEach((c, i) => q.setMatrixAt(i, t.makeTranslation(...cellAt(...xy(c), 0.112)))); g.add(q); for (const r of rooms) { const [x, y, w, h] = PLAN[r], f = new THREE.Mesh(new THREE.PlaneGeometry(w * RS * 0.97, h * RS * 0.97).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: LIT, transparent: true, opacity: 0.34, depthWrite: false })); f.position.set(...cellAt(x + (w - 1) / 2, y + (h - 1) / 2, 0.112)); g.add(f); } return g; } });
+    }
+    v.counts.forEach((n, i) => { if (i === me) return; const a = this.near(i, 4.75, 0, 0.06), x = Math.max(-4.1, Math.min(4.1, Math.abs(a[0]) < 3.6 ? (a[0] < -0.4 ? -4.1 : a[0] > 0.4 ? 4.1 : 0) : a[0])), z = x === 0 ? (a[2] > 0 ? 3.5 : -4.78) : Math.max(-1.95, Math.min(1.7, a[2])); out.push(board(`n${i}`, `${n}${v.out[i]}`, 1.3, 0.4, [x, 0.06, z + (x && n6 > 5 ? (z > 0 ? -0.55 : 0.35) : 0)], v.out[i] ? '#b8b0a8' : '#fffaf0', (c, W, H) => { c.fillStyle = this.color(i); c.fillRect(0, 0, 10, H); label(c, v.out[i] ? '지목 실패' : `카드 ${n}장`, W / 2 + 4, H / 2 + 2, 32, INK, { max: W - 26 }); })); });
+    if (v.dice) v.dice.forEach((d, k) => out.push({ id: `d${k}-${v.rollId}`, look: 'd', still: true, pos: [3.72 + k * 0.58, 0.27, v.counts.length === 5 ? 0.75 : 0.95], scale: 0.46, quat: dieQuat(d), make: () => { const m = makeDie(0.46); if (this.fresh) { if (!k) sfx.dice(); throwDie(m, d, V(3.72 + k * 0.58, 0.27, v.counts.length === 5 ? 0.75 : 0.95), V(1.5, 1.5, 4.4), k * 60); } return m; } }));
     this.fresh = false;
     const q = v.guess ?? null, cards = v.answer && v.winner !== null ? v.answer : v.phase === 'show' || v.phase === 'end' ? v.ask?.cards : q?.cards;
     if (cards) cards.forEach((c, k) => { const mine = v.seen.some((s) => s.card === c && s.to === me && v.ask?.by === me); out.push({ id: `q${c}`, look: 'q', make: () => flat(clueFace(c), back), pos: [(k - 1) * 0.72, 0.13, 2.72], rot: [LIE, 0, 0], scale: 0.7, from: [0, 1, -0.85], lit: v.winner !== null ? GOOD : mine && v.phase === 'end' ? BAD : undefined }); });
     v.hand.forEach((c, i) => { const ok = show && v.ask!.cards.includes(c); out.push({ id: `h${c}`, look: 'h', make: () => flat(clueFace(c), back), ...this.fan(i, v.hand.length, ok, 6.4, 1.0), from: [0, 0.6, 0], lit: ok && LIT, dim: show && !ok, tap: ok ? () => this.act({ t: 'show', card: c }) : undefined }); });
     return out;
   }
+  protected override tapAt(px: number, pz: number) {
+    if (!this.my || this.v.phase !== 'move') return false;
+    const x = Math.round(px / RS + (GW - 1) / 2), y = Math.round((pz - BZ) / RS + GH / 2), can = reach(this.v, this.snap.mySeat!), r = roomAt(x, y);
+    let to = r >= 0 ? r : cell(x, y); if (!can.includes(to)) { const l = can.filter((c) => c > 8).map((c) => { const [a, b] = xy(c); return [Math.hypot(a - x, b - y), c]; }).sort((a, b) => a[0] - b[0])[0]; if (r >= 0 || !l || l[0] > 1.5) return false; to = l[1]; }
+    this.act({ t: 'move', to }); return true;
+  }
+  override usable(hit: THREE.Intersection) { return super.usable(hit) || (this.my && this.v.phase === 'move'); }
 }
 
 // ── 금광의 배신자 ────────────────────────────────

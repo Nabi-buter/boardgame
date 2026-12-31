@@ -7,11 +7,11 @@ export interface SkullState {
   roses: number[]; skull: boolean[];
   /** 엎어 둔 원판. true면 해골. 뒤쪽이 맨 위 */
   stacks: boolean[][]; flipped: number[]; wins: number[];
-  phase: 'first' | 'turn' | 'bid' | 'flip' | 'end'; turn: number; starter: number; bid: number; bidder: number; passed: boolean[];
+  phase: 'first' | 'turn' | 'bid' | 'flip' | 'lose' | 'end'; turn: number; starter: number; bid: number; bidder: number; passed: boolean[];
   round: number; outcome: { seat: number; ok: boolean; skullOf: number } | null; log: string[]; tick: number;
 }
 export interface SkullView extends Omit<SkullState, 'stacks'> { sizes: number[]; stacks: (boolean | null)[][] }
-export type SkullAction = { t: 'place'; skull: boolean } | { t: 'bid'; n: number } | { t: 'pass' } | { t: 'flip'; seat: number } | { t: 'next' };
+export type SkullAction = { t: 'place'; skull: boolean } | { t: 'bid'; n: number } | { t: 'pass' } | { t: 'flip'; seat: number } | { t: 'lose'; skull: boolean } | { t: 'next' };
 const held = (s: { roses: number[]; skull: boolean[] }, i: number) => s.roses[i] + (s.skull[i] ? 1 : 0);
 const inIt = (s: { roses: number[]; skull: boolean[] }) => s.roses.flatMap((_, i) => (held(s, i) ? [i] : []));
 const say = (s: SkullState, t: string) => { s.log = [...s.log.slice(-299), t]; };
@@ -19,14 +19,15 @@ const total = (x: { stacks: unknown[][] }) => x.stacks.reduce((a, b) => a + b.le
 /** 손에 남은 원판 */
 export const inHand = (s: { roses: number[]; skull: boolean[]; stacks: (boolean | null)[][] }, i: number) => ({ skull: s.skull[i] && !s.stacks[i].includes(true), roses: s.roses[i] - s.stacks[i].filter((x) => x === false).length });
 function step(s: SkullState, ok: (i: number) => boolean) { for (let k = 1; k <= s.roses.length; k++) { const n = (s.turn + k) % s.roses.length; if (held(s, n) && ok(n)) { s.turn = n; return; } } }
+function lose(s: SkullState, skull: boolean) { const me = s.bidder; if (skull) s.skull[me] = false; else s.roses[me]--; s.phase = 'end'; say(s, `{${me}} 원판 하나를 잃었어요. (-1개)`); if (!held(s, me)) say(s, `{${me}} 원판이 모두 없어져 탈락했어요.`); }
 function reveal(s: SkullState, seat: number, rng: Rng) {
   const st = s.stacks[seat], x = st[st.length - 1 - s.flipped[seat]], me = s.bidder;
   s.flipped[seat]++;
   if (x) {
-    const all = held(s, me), k = Math.floor(rng() * all);
-    if (s.skull[me] && k === 0) s.skull[me] = false; else s.roses[me]--;
-    if (s.roses[me] < 0) { s.roses[me] = 0; s.skull[me] = false; }
-    s.outcome = { seat: me, ok: false, skullOf: seat }; s.phase = 'end'; say(s, `{${me}} 해골이 나왔어요! 원판 하나를 잃어요.`);
+    s.outcome = { seat: me, ok: false, skullOf: seat }; say(s, seat === me ? `{${me}} 자기 해골을 뒤집었어요!` : `{${me}} → {${seat}} 해골이 나왔어요!`);
+    // 내 해골이면 잃을 원판을 내가 고르고, 남의 해골이면 무작위로 잃는다
+    if (seat === me && s.roses[me] && s.skull[me]) s.phase = 'lose';
+    else lose(s, s.skull[me] && Math.floor(rng() * held(s, me)) === 0);
   } else if (s.flipped.reduce((a, b) => a + b, 0) >= s.bid) { s.wins[me]++; s.outcome = { seat: me, ok: true, skullOf: -1 }; s.phase = 'end'; say(s, `{${me}} 장미 ${s.bid}장을 모두 찾았어요! (${s.wins[me]}승)`); }
 }
 function startFlip(s: SkullState, rng: Rng) {
@@ -41,6 +42,9 @@ export const pearl: GameEngine<SkullState, SkullAction, SkullView> = {
       if (a.t !== 'next') return '다음 라운드를 시작해 주세요.';
       s.starter = held(s, s.bidder) ? s.bidder : (s.turn = s.bidder, step(s, () => true), s.turn);
       s.stacks = s.stacks.map(() => []); s.flipped.fill(0); s.passed.fill(false); s.bid = 0; s.bidder = -1; s.outcome = null; s.phase = 'first'; s.round++;
+    } else if (s.phase === 'lose') {
+      if (a.t !== 'lose' || (a.skull ? !s.skull[p] : !s.roses[p])) return '버릴 원판을 골라 주세요.';
+      lose(s, !!a.skull);
     } else if (s.phase === 'flip') {
       if (a.t !== 'flip' || !isInt(a.seat, 0, s.roses.length - 1) || s.flipped[a.seat] >= s.stacks[a.seat].length) return '뒤집을 원판을 골라 주세요.';
       reveal(s, a.seat, rng);
@@ -64,6 +68,7 @@ export const pearl: GameEngine<SkullState, SkullAction, SkullView> = {
   view: (s, seat) => ({ ...s, sizes: s.stacks.map((x) => x.length), skull: s.skull.map((o, i) => (i === seat ? o : true)), roses: s.roses.map((x, i) => (i === seat ? x : held(s, i) - 1)), stacks: s.stacks.map((st, i) => st.map((x, k) => (i === seat || k >= st.length - s.flipped[i] ? x : null))) }),
   bot(v, p, rng) {
     if (v.phase === 'end') return { t: 'next' };
+    if (v.phase === 'lose') return { t: 'lose', skull: v.roses[p] < 2 };
     const h = inHand(v, p), trap = v.stacks[p].includes(true), n = total(v);
     if (v.phase === 'flip') { const c = v.sizes.flatMap((x, i) => (v.flipped[i] < x && i !== p ? [i] : [])); return { t: 'flip', seat: c.sort((a, b) => v.sizes[a] - v.flipped[a] - (v.sizes[b] - v.flipped[b]) + rng() - 0.5)[0] }; }
     const place = (): SkullAction => ({ t: 'place', skull: h.skull && (h.roses < 1 || rng() < 0.3) });
@@ -80,5 +85,5 @@ export const pearl: GameEngine<SkullState, SkullAction, SkullView> = {
     const w = two >= 0 ? two : live[0];
     return { winners: [w], notes: s.wins.map((x, i) => `${x}승 · 원판 ${held(s, i)}개`) };
   },
-  botDelay: (v) => (v.phase === 'end' ? 4200 : v.phase === 'first' ? 700 : v.phase === 'flip' ? 1700 : 1600),
+  botDelay: (v) => (v.phase === 'lose' ? 2600 : v.phase === 'end' ? 4200 : v.phase === 'first' ? 700 : v.phase === 'flip' ? 1700 : 1600),
 };

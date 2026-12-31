@@ -2,14 +2,15 @@
 import type { GameEngine, Rng } from '../engine.ts';
 import { die, isInt, shuffle } from '../engine.ts';
 
-export const DICE = 8, ROUNDS = 3;
+export const DICE = 8, ROUNDS = 4;
 export interface MineState { gold: number[][]; placed: number[][]; left: number[]; score: number[]; bars: number[]; deck: number[]; turn: number; starter: number; round: number; roll: number[]; phase: 'roll' | 'pick' | 'pay'; pay: { mine: number; seat: number; bar: number }[]; rollId: number; log: string[]; tick: number; over: boolean }
 export type MineAction = { t: 'roll' } | { t: 'pick'; face: number } | { t: 'next' };
 export type MineView = Omit<MineState, 'deck'>;
 const say = (s: MineState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 function open(s: MineState, rng: Rng) {
-  if (s.deck.length < 30) s.deck = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((v) => Array(v < 5 ? 7 : 5).fill(v)), rng);
-  s.gold = Array.from({ length: 6 }, () => { const g: number[] = []; while (g.reduce((a, b) => a + b, 0) < 5) g.push(s.deck.pop()!); return g.sort((a, b) => b - a); });
+  // 지폐 54장: 1·4·5만 6장, 2·3만 8장, 6~9만 5장
+  const fresh = () => shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((v) => Array([0, 6, 8, 8, 6, 6, 5, 5, 5, 5][v]).fill(v)), rng); if (!s.deck.length) s.deck = fresh();
+  s.gold = Array.from({ length: 6 }, () => { const g: number[] = []; while (g.reduce((a, b) => a + b, 0) < 5) { if (!s.deck.length) s.deck = fresh(); g.push(s.deck.pop()!); }; return g.sort((a, b) => b - a); });
   s.placed = s.gold.map(() => s.score.map(() => 0)); s.left = s.score.map(() => DICE); s.pay = []; s.phase = 'roll'; s.turn = s.starter; s.roll = [];
 }
 /** 지금 끝난다면 누가 무엇을 가져가는지 */
@@ -31,7 +32,7 @@ export const mine: GameEngine<MineState, MineAction, MineView> = {
       else {
         s.pay = s.gold.flatMap((g, m) => payout(g, s.placed[m]).map((x) => ({ mine: m, ...x })));
         for (const x of s.pay) { s.score[x.seat] += x.bar; s.bars[x.seat]++; }
-        s.phase = 'pay'; s.turn = s.starter; say(s, `${s.round}라운드 정산! 지폐를 나눴어요.`);
+        s.phase = 'pay'; s.turn = s.starter; say(s, `${s.round}라운드 정산!`); s.score.forEach((_, i) => { const got = s.pay.filter((x) => x.seat === i).reduce((q, x) => q + x.bar, 0); say(s, `{${i}} ${got ? `+${got}만 달러를 받았어요.` : '이번에는 빈손이에요.'}`); });
         if (s.round >= ROUNDS) s.over = true;
       }
     }

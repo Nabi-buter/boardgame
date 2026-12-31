@@ -35,6 +35,23 @@ function runThrough(s: GridState, cell: number, need: number): number[] | null {
 const blank = (w: number, h: number): GridState =>
   ({ w, h, cells: Array(w * h).fill(-1), turn: 0, last: null, line: [], winner: null, over: false, passed: null });
 
+/** 한 수로 열린 3을 둘 이상 만드는지. 다섯이 되면 괜찮다 */
+export function doubleThree(s: GridState, cell: number, who: number): boolean {
+  if (s.cells[cell] !== -1) return false;
+  const x0 = cell % s.w, y0 = Math.floor(cell / s.w), get = (x: number, y: number) => (inside(s, x, y) ? s.cells[y * s.w + x] : -2);
+  s.cells[cell] = who; let threes = 0;
+  if (!runThrough(s, cell, 5)) for (const [dx, dy] of DIRS) {
+    let open = false;
+    // 빈칸 하나를 더 채우면 양끝이 빈 네 개가 되는 모양
+    for (let k = -4; k <= 4 && !open; k++) {
+      if (!k || get(x0 + dx * k, y0 + dy * k) !== -1) continue;
+      const at = (j: number) => (j === k ? who : get(x0 + dx * j, y0 + dy * j)); let a = 0, b = 0; while (at(a - 1) === who) a--; while (at(b + 1) === who) b++;
+      if (k >= a && k <= b && b - a === 3 && at(a - 1) === -1 && at(b + 1) === -1) open = true;
+    }
+    if (open) threes++;
+  }
+  s.cells[cell] = -1; return threes >= 2;
+}
 function lineGame(w: number, h: number, need: number, drop: boolean, bot: (v: GridState, seat: number, rng: Rng) => GridAction): GameEngine<GridState, GridAction, GridState> {
   return {
     create: () => blank(w, h),
@@ -48,6 +65,7 @@ function lineGame(w: number, h: number, need: number, drop: boolean, bot: (v: Gr
         cell = c;
       }
       if (s.cells[cell] !== -1) return '이미 돌이 있어요.';
+      if (!drop && doubleThree(s, cell, seat)) return '3·3 자리예요. 열린 3을 한꺼번에 둘 만들 수 없어요.';
       s.cells[cell] = seat;
       s.last = cell;
       const run = runThrough(s, cell, need);
@@ -107,7 +125,7 @@ function omokBot(v: GridState, seat: number, rng: Rng): GridAction {
     if (v.cells[i] !== -1) continue;
     const cx = Math.abs((i % v.w) - 7), cy = Math.abs(Math.floor(i / v.w) - 7);
     const score = shapeScore(v, i, seat) * 1.1 + shapeScore(v, i, 1 - seat) + (14 - cx - cy) * 0.5 + rng() * 4;
-    if (score > best) { best = score; cell = i; }
+    if (score > best && !doubleThree(v, i, seat)) { best = score; cell = i; }
   }
   return { cell };
 }

@@ -36,8 +36,8 @@ export const omokGhost = signal<number | null>(null);
 export const sevenCard = signal<number | null>(null);
 /** 새 게임들이 함께 쓰는 '고르는 중' 상태. 차례가 바뀌면 비워진다 */
 export const sel = signal<any>(null);
-/** 숫자 잇기 손패를 숫자 순으로 볼지 */
-export const byNumber = signal(false);
+/** 숫자 잇기 받침대 두 줄에 내가 놓은 순서 [윗줄, 아랫줄]. 없으면 색깔별 */
+export const rack = signal<[number[], number[]] | null>(null);
 /** 주사위 굴림 등 연출이 끝날 때까지 true */
 export const busy = signal(false);
 

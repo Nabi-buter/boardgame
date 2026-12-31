@@ -10,11 +10,11 @@ export const PIECES: Cell[][] = RAW.map((r) => norm(r.split('/').flatMap((l, y) 
 export const shape = (piece: number, o: number): Cell[] => { let c = PIECES[piece]; if (o >= 4) c = c.map(([x, y]): Cell => [-x, y]); for (let k = 0; k < o % 4; k++) c = c.map(([x, y]): Cell => [-y, x]); return norm(c); };
 const ORIENT: number[][] = PIECES.map((_, i) => { const seen = new Set<string>(), out: number[] = []; for (let o = 0; o < 8; o++) { const k = shape(i, o).join(';'); if (!seen.has(k)) { seen.add(k); out.push(o); } } return out; });
 const SHAPES: Cell[][][] = PIECES.map((_, i) => Array.from({ length: 8 }, (_, o) => shape(i, o)));
-export const SIZES: Record<number, number> = { 2: 14, 3: 17, 4: 20 };
-export interface PaperState { size: number; board: number[]; left: number[][]; out: boolean[]; turn: number; last: { seat: number; cells: number[] } | null; log: string[]; tick: number; over: boolean }
+export const SIZES: Record<number, number> = { 2: 14, 3: 20, 4: 20 };
+export interface PaperState { size: number; board: number[]; /** 색마다 남은 블록. 셋이 하면 네 번째 색은 함께 쓴다 */ left: number[][]; out: boolean[]; /** 지금 놓는 색과 그 색을 맡은 사람 */ color: number; turn: number; shared: number; bonus: number[]; players: number; last: { seat: number; cells: number[] } | null; log: string[]; tick: number; over: boolean }
 export type PaperAction = { t: 'place'; piece: number; o: number; x: number; y: number };
-/** 자리마다 시작하는 귀퉁이. 둘이면 마주 본다 */
-export const corner = (n: number, size: number, p: number) => { const e = size - 1, c = [[0, e], [0, 0], [e, 0], [e, e]]; const [x, y] = n === 2 ? c[p * 2] : c[p]; return y * size + x; };
+/** 색마다 시작하는 칸. 네 색이면 네 귀퉁이, 둘이면 안쪽 두 점 */
+export const corner = (n: number, size: number, p: number) => { const e = size - 1, c = [[0, e], [0, 0], [e, 0], [e, e]]; const [x, y] = n === 2 ? [[4, 9], [9, 4]][p] : c[p]; return y * size + x; };
 type B = Pick<PaperState, 'size' | 'board' | 'left'>;
 const at = (s: B, x: number, y: number) => (x < 0 || y < 0 || x >= s.size || y >= s.size ? -2 : s.board[y * s.size + x]);
 export function placeError(s: B, p: number, piece: number, o: number, x: number, y: number): string | null {
@@ -26,7 +26,7 @@ export function placeError(s: B, p: number, piece: number, o: number, x: number,
     if (at(s, X + 1, Y) === p || at(s, X - 1, Y) === p || at(s, X, Y + 1) === p || at(s, X, Y - 1) === p) return '내 블록과 변이 닿으면 안 돼요.';
     if (first ? Y * s.size + X === home : at(s, X + 1, Y + 1) === p || at(s, X - 1, Y - 1) === p || at(s, X + 1, Y - 1) === p || at(s, X - 1, Y + 1) === p) touch = true;
   }
-  return touch ? null : first ? '첫 블록은 내 귀퉁이 칸을 덮어야 해요.' : '내 블록과 모서리가 닿아야 해요.';
+  return touch ? null : first ? '첫 블록은 색 점이 있는 칸을 덮어야 해요.' : '내 블록과 모서리가 닿아야 해요.';
 }
 /** 이어 붙일 수 있는 귀퉁이 칸 */
 export function anchors(s: B, p: number): Cell[] {
@@ -41,25 +41,31 @@ export function eachMove(s: B, p: number, pieces: number[], f: (m: { piece: numb
   for (const piece of pieces) for (const o of ORIENT[piece]) { const seen = new Set<number>(); for (const [ax, ay] of as) for (const [a, b] of SHAPES[piece][o]) { const x = ax - a, y = ay - b, k = (y + 5) * 64 + x + 5; if (seen.has(k)) continue; seen.add(k); if (!placeError(s, p, piece, o, x, y) && f({ piece, o, x, y })) return; } }
 }
 export const canMove = (s: B, p: number) => { let ok = false; eachMove(s, p, s.left[p], () => (ok = true)); return ok; };
-export const covered = (left: number[]) => 89 - left.reduce((a, i) => a + PIECES[i].length, 0);
+/** 남은 칸마다 1점을 잃고, 다 놓으면 15점(마지막이 한 칸짜리면 20점) */
+export const scoreOf = (s: { left: number[][]; bonus: number[] }, p: number) => s.bonus[p] - s.left[p].reduce((a, i) => a + PIECES[i].length, 0);
+/** 색 c를 놓을 사람 */
+const holder = (s: PaperState, c: number) => (c < s.players ? c : s.shared % s.players);
 const say = (s: PaperState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 export const paper: GameEngine<PaperState, PaperAction, PaperState> = {
-  create: (n) => ({ size: SIZES[n], board: Array(SIZES[n] ** 2).fill(-1), left: Array.from({ length: n }, () => PIECES.map((_, i) => i)), out: Array(n).fill(false), turn: 0, last: null, log: [], tick: 0, over: false }),
+  create: (n) => ({ size: SIZES[n], board: Array(SIZES[n] ** 2).fill(-1), left: Array.from({ length: n === 3 ? 4 : n }, () => PIECES.map((_, i) => i)), out: Array(n === 3 ? 4 : n).fill(false), color: 0, turn: 0, shared: 0, bonus: Array(n === 3 ? 4 : n).fill(0), players: n, last: null, log: [], tick: 0, over: false }),
   actors: (s) => (s.over ? [] : [s.turn]),
-  act(s, p, a) {
+  act(s, who, a) {
+    const p = s.color;
     if (a.t !== 'place' || !s.left[p].includes(a.piece) || !isInt(a.o, 0, 7) || !isInt(a.x, 0, s.size) || !isInt(a.y, 0, s.size)) return '놓을 블록을 골라 주세요.';
     const e = placeError(s, p, a.piece, a.o, a.x, a.y); if (e) return e;
     const cells = SHAPES[a.piece][a.o].map(([x, y]) => (a.y + y) * s.size + a.x + x);
     for (const c of cells) s.board[c] = p;
-    s.left[p] = s.left[p].filter((x) => x !== a.piece); s.last = { seat: p, cells }; say(s, `{${p}} ${cells.length}칸 블록을 놓았어요.`);
+    s.left[p] = s.left[p].filter((x) => x !== a.piece); s.last = { seat: p, cells }; say(s, `{${who}} ${p >= s.players ? '함께 쓰는 색으로 ' : ''}${cells.length}칸 블록을 놓았어요.`);
+    if (!s.left[p].length) { s.bonus[p] = cells.length === 1 ? 20 : 15; say(s, `{${who}} 블록을 모두 놓았어요! +${s.bonus[p]}점`); }
+    if (p >= s.players) s.shared++;
     const n = s.left.length; let q = p;
-    for (let k = 0; k < n; k++) { q = (q + 1) % n; if (s.out[q]) continue; if (canMove(s, q)) { s.turn = q; s.tick++; return null; } s.out[q] = true; say(s, `{${q}} 더 놓을 자리가 없어 마쳤어요.`); }
+    for (let k = 0; k < n; k++) { q = (q + 1) % n; if (s.out[q]) continue; if (canMove(s, q)) { s.color = q; s.turn = holder(s, q); s.tick++; return null; } s.out[q] = true; say(s, q < s.players ? `{${q}} ${s.left[q].length ? '더 놓을 자리가 없어 ' : ''}마쳤어요.` : '함께 쓰는 색은 더 놓을 자리가 없어요.'); }
     s.over = true; s.tick++;
     return null;
   },
   view: (s) => s,
-  bot(v, p, rng) {
-    let best: PaperAction | null = null, top = -Infinity; const mid = (v.size - 1) / 2, early = v.left[p].length > 14, big = [...v.left[p]].sort((a, b) => PIECES[b].length - PIECES[a].length);
+  bot(v, _seat, rng) {
+    const p = v.color; let best: PaperAction | null = null, top = -Infinity; const mid = (v.size - 1) / 2, early = v.left[p].length > 14, big = [...v.left[p]].sort((a, b) => PIECES[b].length - PIECES[a].length);
     // 큰 것부터 보고, 놓을 수 있는 크기가 나오면 그 크기 안에서 고른다
     for (const len of [5, 4, 3, 2, 1]) {
       const pool = big.filter((i) => PIECES[i].length === len); if (!pool.length) continue; let seen = 0;
@@ -73,6 +79,6 @@ export const paper: GameEngine<PaperState, PaperAction, PaperState> = {
     }
     return best!;
   },
-  result(s) { if (!s.over) return null; const n = s.left.map(covered), top = Math.max(...n); return { winners: n.flatMap((x, i) => (x === top ? [i] : [])), notes: n.map((x) => `${x}칸`) }; },
+  result(s) { if (!s.over) return null; const n = s.left.slice(0, s.players).map((_, i) => scoreOf(s, i)), top = Math.max(...n); return { winners: n.flatMap((x, i) => (x === top ? [i] : [])), notes: n.map((x) => `${x}점`) }; },
   botDelay: () => 1500,
 };

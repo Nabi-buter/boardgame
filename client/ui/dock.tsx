@@ -1,5 +1,5 @@
 /** 게임판 옆에 붙는 작은 창: 내 직업·능력은 늘 보이고, 도움과 전체 기록은 눌러서 편다 */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { GameSnapshot } from '../../shared/protocol.ts';
 import { gameInfo } from '../../shared/catalog.ts';
@@ -14,6 +14,8 @@ import { COURT, counts } from '../../shared/games/letter.ts';
 import type { LetterView } from '../../shared/games/letter.ts';
 import { SIDE_GOAL, SIDE_ICON, SIDE_NAME } from '../../shared/games/quest.ts';
 import type { QuestView } from '../../shared/games/quest.ts';
+import { DEV } from '../../shared/games/isle.ts';
+import type { IsleView } from '../../shared/games/isle.ts';
 import { TICKETS, TOWNS, linked } from '../../shared/games/rail.ts';
 import type { RailView } from '../../shared/games/rail.ts';
 import { DISHES } from '../../shared/games/snack.ts';
@@ -25,7 +27,8 @@ import { YUT } from '../../shared/games/yut.ts';
 import { openBox } from '../state.ts';
 import { HANJA } from '../three/hanja.ts';
 import { ROLE_ICON } from '../three/views/cards.ts';
-import { Ic, named } from './prompts.tsx';
+import { LogList } from './log.tsx';
+import { Ic } from './prompts.tsx';
 import { useInset } from './stage-link.ts';
 
 /** 늘 보이는 내 정보 한 줄 */
@@ -41,7 +44,7 @@ const HELP: Record<string, (v: any, g: GameSnapshot) => Help> = {
     return {
       mine: [...(r ? [{ icon: ROLE_ICON(r), name: ROLE_NAME[r], text: ROLE_GOAL[r] }] : []), ...(h ? [{ icon: h.icon, name: h.name, text: h.text }] : [])],
       title: '모두의 능력과 장비',
-      body: g.seats.map((s, i) => <Item icon={HEROES[v.heroes[i]].icon} dim={!v.hp[i]} name={<>{i === me ? '나' : s.name} · {HEROES[v.heroes[i]].name}</>}>{HEROES[v.heroes[i]].text}{v.gear[i].map((c) => <i>[{CARDS[cardKind(c)].name}] {CARDS[cardKind(c)].text.replace(/^(장비|총)\. /, '')}</i>)}</Item>),
+      body: g.seats.map((s, i) => <Item icon={HEROES[v.heroes[i]].icon} dim={!v.hp[i]} name={<>{i === me ? '나' : s.name} · {HEROES[v.heroes[i]].name}</>}>{HEROES[v.heroes[i]].text}{!!v.hp[i] && !v.gear[i].some((c) => CARDS[cardKind(c)].range !== undefined) && <i>[기본 권총] 사거리 1</i>}{v.gear[i].map((c) => <i>[{CARDS[cardKind(c)].name}] {CARDS[cardKind(c)].text.replace(/^(장비|총)\. /, '')}</i>)}</Item>),
     };
   },
   quest(v: QuestView, g) {
@@ -58,6 +61,7 @@ const HELP: Record<string, (v: any, g: GameSnapshot) => Help> = {
     const seen = Array(9).fill(0) as number[], n = g.seats.length; for (const p of v.played) for (const c of p) seen[c]++;
     return { title: '카드 설명과 나온 장수', body: COURT.map((c, k) => k > 0 && <Item icon={c.icon} name={`${k} ${c.name} · ${seen[k]}/${counts(n)[k]}장 나옴`}>{c.text}</Item>) };
   },
+  isle: (v: IsleView, g) => ({ mine: g.mySeat === null ? [] : DEV.flatMap((d, k) => (v.cards[k] ? [{ name: `${d.name}${v.cards[k] > 1 ? ` ×${v.cards[k]}` : ''}`, text: d.text }] : [])), title: '발전 카드 25장', body: DEV.map((d) => <Item name={`${d.name} · ${d.n}장`}>{d.text}</Item>) }),
   rail: (v: RailView, g) => ({ mine: g.mySeat === null ? [] : v.mine.map((t) => { const k = TICKETS[t], done = linked(v.owner, g.mySeat!, k); return { name: `${TOWNS[k.a][0]} → ${TOWNS[k.b][0]}`, text: done ? `완성! +${k.points}점` : `이으면 ${k.points}점`, done }; }) }),
   snack: () => ({ title: '접시마다 받는 점수', body: DISHES.map((d) => <Item name={d.name}>{d.text}</Item>) }),
   clue(v: ClueView, g) {
@@ -79,9 +83,8 @@ const HELP: Record<string, (v: any, g: GameSnapshot) => Help> = {
 function Drawer({ label, children }: { label: string; children: ComponentChildren }) { return <section class="drawer" ref={useInset<HTMLElement>('left', null)} aria-label={label}>{children}</section>; }
 
 export function Dock({ g }: { g: GameSnapshot }) {
-  const [tab, setTab] = useState<'' | 'help' | 'log'>(''), [full, setFull] = useState(false), end = useRef<HTMLLIElement>(null);
+  const [tab, setTab] = useState<'' | 'help' | 'log'>(''), [full, setFull] = useState(false);
   const h = HELP[g.id]?.(g.view, g) ?? {}, info = gameInfo(g.id)!, log = (g.view.log ?? []) as string[], flip = (t: 'help' | 'log') => () => setTab(tab === t ? '' : t);
-  useEffect(() => { if (tab === 'log') end.current?.scrollIntoView({ block: 'end' }); }, [tab, log.length, log[log.length - 1]]);
   return (
     <aside class={`dock ${full ? 'full' : ''}`} aria-label="내 정보와 기록">
       {!!h.mine?.length && <button class="facts" aria-expanded={full} onClick={() => setFull(!full)}>{h.mine.map((f) => <span class={f.done ? 'fact done' : 'fact'}>{f.icon && <Ic n={f.icon} s={30} />}<span><b>{f.name}</b><small>{f.text}</small></span></span>)}</button>}
@@ -89,7 +92,7 @@ export function Dock({ g }: { g: GameSnapshot }) {
       {tab !== '' && <Drawer label={tab === 'log' ? '전체 기록' : '도움'}>
         <header><h2>{tab === 'log' ? '전체 기록' : h.title ?? '이렇게 해요'}</h2><button class="link" onClick={() => setTab('')}>닫기</button></header>
         {tab === 'log'
-          ? <ol class="logs">{log.length ? log.map((l, i) => <li key={i} ref={i === log.length - 1 ? end : undefined}>{named(g, l)}</li>) : <li>아직 기록이 없어요.</li>}</ol>
+          ? <LogList g={g} log={log} />
           : <ul>{h.body ?? <><Item name="이기는 방법">{info.goal}</Item>{info.how.map((x, i) => <Item name={`${i + 1}`}>{x}</Item>)}</>}<li><button class="link" onClick={() => (openBox.value = g.id)}>자세한 규칙 보기</button></li></ul>}
       </Drawer>}
     </aside>

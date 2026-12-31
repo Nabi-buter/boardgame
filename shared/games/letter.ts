@@ -14,9 +14,9 @@ export const COURT = [
   { name: '공주', icon: 'p_princess', text: '내거나 버리면 바로 탈락해요. 끝까지 지키세요!' },
 ];
 const deckFor = (n: number) => (n <= 4 ? [0, 5, 2, 2, 2, 2, 1, 1, 1] : [0, 7, 3, 3, 3, 2, 1, 1, 1]).flatMap((k, i) => Array(k).fill(i) as number[]);
-export const goalFor = (n: number) => (n <= 3 ? 3 : 2);
+export const goalFor = (n: number) => (n === 2 ? 7 : n === 3 ? 5 : n === 4 ? 4 : 3);
 export const counts = (n: number) => { const c = Array(9).fill(0); for (const x of deckFor(n)) c[x]++; return c as number[]; };
-export interface LetterState { hands: number[][]; deck: number[]; hidden: number; played: number[][]; out: boolean[]; safe: boolean[]; wins: number[]; /** know[a][b]: a가 알고 있는 b의 카드 */ know: (number | null)[][]; turn: number; phase: 'play' | 'end'; round: number; shown: (number | null)[]; best: number[]; last: { seat: number; card: number; target: number | null } | null; log: string[]; tick: number; over: boolean }
+export interface LetterState { hands: number[][]; deck: number[]; hidden: number; /** 둘이서 할 때 앞면으로 빼 둔 세 장 */ aside: number[]; played: number[][]; out: boolean[]; safe: boolean[]; wins: number[]; /** know[a][b]: a가 알고 있는 b의 카드 */ know: (number | null)[][]; turn: number; phase: 'play' | 'end'; round: number; shown: (number | null)[]; best: number[]; last: { seat: number; card: number; target: number | null } | null; log: string[]; tick: number; over: boolean }
 export interface LetterView extends Omit<LetterState, 'hands' | 'deck' | 'hidden' | 'know'> { hand: number[]; counts: number[]; deck: number; know: (number | null)[] }
 export type LetterAction = { t: 'play'; card: number; target?: number; guess?: number } | { t: 'next' };
 export const aims = (k: number) => k === 1 || k === 2 || k === 3 || k === 5 || k === 6;
@@ -25,7 +25,7 @@ export const mustCountess = (hand: number[]) => hand.includes(7) && (hand.includ
 const say = (s: LetterState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 const forget = (s: LetterState, p: number) => { for (const k of s.know) k[p] = null; };
 function deal(s: LetterState, first: number, rng: Rng) {
-  const n = s.wins.length; s.deck = shuffle(deckFor(n), rng); s.hidden = s.deck.pop()!; s.hands = s.wins.map(() => [s.deck.pop()!]); s.played = s.wins.map(() => []);
+  const n = s.wins.length; s.deck = shuffle(deckFor(n), rng); s.hidden = s.deck.pop()!; s.aside = n === 2 ? s.deck.splice(-3) : []; s.hands = s.wins.map(() => [s.deck.pop()!]); s.played = s.wins.map(() => []);
   s.out = Array(n).fill(false); s.safe = Array(n).fill(false); s.know = s.wins.map(() => Array(n).fill(null)); s.shown = Array(n).fill(null); s.best = []; s.last = null; s.phase = 'play'; s.turn = first; s.hands[first].push(s.deck.pop()!);
 }
 function kick(s: LetterState, p: number) { s.played[p].push(...s.hands[p].splice(0)); s.out[p] = true; forget(s, p); say(s, `{${p}} 탈락!`); }
@@ -67,7 +67,7 @@ export const letter: GameEngine<LetterState, LetterAction, LetterView> = {
   bot(v, p, rng) {
     if (v.phase === 'end') return { t: 'next' };
     if (mustCountess(v.hand)) return { t: 'play', card: 7 };
-    const left = counts(v.out.length); for (const x of [...v.played.flat(), ...v.hand]) left[x]--;
+    const left = counts(v.out.length); for (const x of [...v.played.flat(), ...v.hand, ...v.aside]) left[x]--;
     const play = (k: number): { score: number; a: LetterAction } => {
       const keep = v.hand[v.hand.indexOf(k) ? 0 : 1], can = aims(k) ? targets(v, p, k) : [], base = 3 - k * 0.45 + rng() * 0.6;
       if (k === 8) return { score: -99, a: { t: 'play', card: 8 } };

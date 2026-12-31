@@ -1,7 +1,7 @@
 /** 성벽과 길, 괴수 대격돌, 가면 궁정, 황금 유적, 작은 왕국, 정상을 향해 */
 import * as THREE from 'three';
 import type { GameSnapshot } from '../../../shared/protocol.ts';
-import { MEN, TILES, fits, openFeats, places } from '../../../shared/games/castle.ts';
+import { FARM, FIELDS, MEN, TILES, fits, openFeats, places } from '../../../shared/games/castle.ts';
 import type { CastleView } from '../../../shared/games/castle.ts';
 import { COLS, LEN, options } from '../../../shared/games/climb.ts';
 import type { ClimbState } from '../../../shared/games/climb.ts';
@@ -37,6 +37,10 @@ const tent = (color: string) => sculpt('tent', color, 0.24);
 const EDGE: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 /** 타일 안에서 일꾼이 설 자리 (타일 한 변 1, 가운데가 0) */
 function anchor(t: number, r: number, f: number): [number, number] {
+  if (f >= FARM) { // 들판: 귀퉁이가 비었으면 거기, 아니면 변 쪽
+    const h = FIELDS[t][f - FARM].h, a = h.find((x) => x % 2 && h.includes((x + 1) % 8)), b = a ?? h.find((x) => x % 2 === 0 && h.includes(x + 1)), one = (x: number): [number, number] => { const q = ((x + r * 2) % 8), [ex, ey] = EDGE[q >> 1], s = q % 2 ? 0.27 : -0.27; return [ex * 0.36 - ey * s, ey * 0.36 + ex * s]; };
+    if (b === undefined) return one(h[0]); const [p, q] = [one(b), one((b + 1) % 8)]; return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  }
   const e = TILES[t].f[f].e, k = e.length === 1 ? 0.33 : e.length === 2 ? (TILES[t].f[f].k === 'R' ? 0.14 : 0.24) : 0.1; let x = 0, y = 0;
   for (const q of e) { const [a, b] = EDGE[(q + r) % 4]; x += a * k; y += b * k; } return [x, y];
 }
@@ -48,7 +52,7 @@ export class CastleTable extends TableView<CastleView> {
     const at = (x: number, y: number, h = 0.1): P3 => [(x - (x0 + x1) / 2) * F, h, (y - (y0 + y1) / 2) * F - 0.72], rot = (r: number): P3 => [LIE, 0, (-r * Math.PI) / 2], hold = this.near(v.turn, 4.35, 0, 0.13), last = v.board.length - 1;
     v.board.forEach((q, i) => {
       out.push({ id: `t${i}`, look: `${q.t}`, make: () => slab(texture(`tiles/c${q.t}`)), pos: at(q.x, q.y), rot: rot(q.r), scale: F, from: this.near(v.turn, 4.35, 0, 0.6), lit: i === last && i > 0 && LIT });
-      if (q.man) { const [a, b] = anchor(q.t, q.r, q.man.f), p = at(q.x + a, q.y + b, 0.1 + 0.07 * F); out.push({ id: `m${i}`, look: `${q.man.seat}`, make: () => meeple(this.color(q.man!.seat)), pos: p, scale: F * 0.92, from: this.near(q.man.seat, 4.8) }); }
+      if (q.man) { const [a, b] = anchor(q.t, q.r, q.man.f), p = at(q.x + a, q.y + b, 0.1 + 0.07 * F); out.push({ id: `m${i}`, look: `${q.man.seat}`, make: () => meeple(this.color(q.man!.seat)), pos: q.man.f >= FARM ? [p[0], p[1] + 0.05 * F, p[2] + 0.1 * F] : p, rot: q.man.f >= FARM ? [LIE, 0, 0.35] : undefined, scale: F * (q.man.f >= FARM ? 0.8 : 0.92), from: this.near(q.man.seat, 4.8) }); }
       else if (i === last && this.my && v.phase === 'man') for (const f of openFeats(v.board, q)) { const [a, b] = anchor(q.t, q.r, f); out.push({ id: `a${f}`, look: 'a', still: true, make: () => spot(0.2), pos: at(q.x + a, q.y + b, 0.1 + 0.1 * F), scale: Math.max(0.75, F), tap: () => this.act({ t: 'man', f }) }); }
     });
     v.men.forEach((n, i) => { for (let k = 0; k < n; k++) out.push({ id: `s${i}-${k}`, look: 's', make: () => meeple(this.color(i)), pos: this.near(i, i === this.snap.mySeat ? 5.35 : 5.2, i === this.snap.mySeat ? (k - (MEN - 1) / 2) * 0.3 : 0.6 + k * 0.26, 0.04), scale: 0.56 }); });

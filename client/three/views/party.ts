@@ -39,7 +39,10 @@ export class BellTable extends TableView<BellView> {
   protected override onState(v: BellView, first: boolean) { if (!first && v.rang && v.tick !== this.rung) sfx.bell(); this.rung = v.tick; }
   layout(v: BellView): Piece[] {
     const out: Piece[] = [], back = backTex('bell', '#2ac494', '#0a5a48', 'bell'), me = this.snap.mySeat;
-    out.push({ id: 'bell', look: 'b', make: counterBell, pos: [0, 0.04, 0], scale: 1.15, tap: this.my ? () => this.act({ t: 'bell', tick: v.tick }) : undefined });
+    // 잘못 친 뒤 모인 카드는 종 밑에 부챗살처럼 깔아 둔다
+    v.pot.forEach((c, k) => { const q = k * 2.4, e = 0.42 + (k % 3) * 0.1; out.push({ id: `pot${c}`, look: 'f', make: () => flat(fruitFace(c), back), pos: [Math.cos(q) * e, 0.05 + k * 0.004, Math.sin(q) * e], rot: [LIE, Math.PI / 2 - q, 0], scale: 0.72, from: [Math.cos(q) * 2.6, 0.7, Math.sin(q) * 2.6] }); });
+    if (v.pot.length) out.push({ id: 'potn', look: `${v.pot.length}`, still: true, make: plaque('', 1.5, 0.34, (c, W, H) => { c.fillStyle = '#ffe9a0'; c.fillRect(0, 0, W, H); label(c, `종 아래 ${v.pot.length}장`, W / 2, H / 2 + 2, 28); }), pos: [0, 0.3, 1.45], rot: [LIE, 0, 0] });
+    out.push({ id: 'bell', look: 'b', make: counterBell, pos: [0, 0.04 + v.pot.length * 0.004, 0], scale: 1.15, tap: this.my ? () => this.act({ t: 'bell', tick: v.tick }) : undefined });
     v.down.forEach((n, i) => {
       const r = i === me ? 3.05 : 3.0, k = i === me ? 1.25 : 1, turn = this.my && v.turn === i && i === me;
       if (n) out.push({ id: `d${i}`, look: `${Math.ceil(n / 4)}`, still: true, make: () => { const g = flat(null, back); for (let q = 1; q < Math.ceil(n / 4); q++) { const c = flat(null, back); c.position.z = -q * 0.035; g.add(c); } return g; }, pos: this.near(i, r, -0.62 * k, 0.06 + Math.ceil(n / 4) * 0.035 * k), rot: [LIE, this.face(i), 0], scale: k, lit: turn && LIT, tap: turn ? () => this.act({ t: 'flip' }) : undefined });
@@ -57,6 +60,7 @@ export class LetterTable extends TableView<LetterView> {
   constructor(s: Snap, send: Send) { super(s, send); this.frame = { half: 5.1, tilt: 0.62, lookY: 0.1 }; this.mySpot = V(-4.4, 0, 3.5); this.group.add(...cloth(4.5, '#8a2a5a')); }
   layout(v: LetterView): Piece[] {
     const out: Piece[] = [], back = backTex('letter', '#e8648a', '#7a1a4a', 'letter'), me = this.snap.mySeat, s = sel.value as { card?: number; target?: number } | null, pick = this.my && s?.card !== undefined && aims(s.card) ? targets(v, me!, s.card) : [];
+    v.aside.forEach((c, k) => out.push({ id: `a${v.round}-${k}`, look: `${c}`, make: () => flat(courtFace(c), back), pos: [1.35 + k * 0.72, 0.05, 0], rot: [LIE, 0, 0], scale: 0.7 }));
     if (v.deck) out.push({ id: 'deck', look: `${v.deck}`, still: true, make: () => flat(null, back), pos: [0, 0.09, 0], rot: [LIE, 0, 0] });
     out.push({ id: 'left', look: `${v.deck}`, still: true, make: plaque('', 1.0, 0.3, (c, W, H) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, W, H); label(c, `남은 카드 ${v.deck}`, W / 2, H / 2 + 2, 30); }), pos: [0, 0.06, 0.86], rot: [LIE, 0, 0] });
     this.snap.seats.forEach((_, i) => {
@@ -79,20 +83,23 @@ const cells3 = (cells: [number, number][], F: number, color: string, ghost = fal
   m.count = cells.length; cells.forEach(([x, z], i) => m.setMatrixAt(i, q.makeTranslation(x, 0, z))); m.castShadow = !ghost; m.receiveShadow = !ghost; m.frustumCulled = false; const g = new THREE.Group(); g.add(m); g.userData.free = () => m.dispose(); return g;
 };
 /** 내 귀퉁이가 화면 왼쪽 아래에 오도록 판을 돌리는 횟수(90도씩) */
-export const paperTurn = (v: PaperState, seat: number | null) => (seat === null ? 0 : v.left.length === 2 ? seat * 2 : seat);
+export const SHARED = '#8a8f9c';
+export const paperTurn = (v: PaperState, seat: number | null) => (seat === null ? 0 : v.players === 2 ? seat * 2 : seat);
 export class PaperTable extends TableView<PaperState> {
   private turnBy: number; private F: number;
   constructor(s: Snap, send: Send) {
     super(s, send); const v = s.view as PaperState, n = v.size; this.frame = { half: 5.0, tilt: 0.42, lookY: 0 }; this.mySpot = V(-3.7, 0, 4.8); this.F = PW / n; this.turnBy = (paperTurn(v, s.mySeat) * Math.PI) / 2; this.group.rotation.y = this.turnBy;
-    const map = cardTex(`paper${n}:${v.left.length}:${s.seats.map((_, i) => this.color(i))}`, 4, 4, (c, W) => { c.fillStyle = '#f4ecd8'; c.fillRect(0, 0, W, W); const u = W / n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { c.fillStyle = (x + y) % 2 ? '#fffaf0' : '#efe5cc'; c.beginPath(); c.roundRect(x * u + 0.4, y * u + 0.4, u - 0.8, u - 0.8, 1.2); c.fill(); } v.left.forEach((_, p) => { const k = corner(v.left.length, n, p), x = (k % n) * u + u / 2, y = Math.floor(k / n) * u + u / 2; c.fillStyle = this.color(p); c.beginPath(); c.arc(x, y, u * 0.36, 0, 7); c.fill(); }); });
+    const map = cardTex(`paper${n}:${v.left.length}:${v.left.map((_, i) => this.hue(i))}`, 4, 4, (c, W) => { c.fillStyle = '#f4ecd8'; c.fillRect(0, 0, W, W); const u = W / n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { c.fillStyle = (x + y) % 2 ? '#fffaf0' : '#efe5cc'; c.beginPath(); c.roundRect(x * u + 0.4, y * u + 0.4, u - 0.8, u - 0.8, 1.2); c.fill(); } v.left.forEach((_, p) => { const k = corner(v.left.length, n, p), x = (k % n) * u + u / 2, y = Math.floor(k / n) * u + u / 2; c.fillStyle = this.hue(p); c.beginPath(); c.arc(x, y, u * 0.36, 0, 7); c.fill(); }); });
     this.group.add(mesh(rbox(PW + 0.3, 0.16, PW + 0.3, 0.06), paint('#b5743c', 0.6), 0, 0.08, 0), mesh(new THREE.PlaneGeometry(PW, PW).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map, roughness: 0.8 }), 0, 0.163, 0));
   }
+  /** 셋이 할 때 함께 쓰는 네 번째 색 */
+  private hue(p: number) { return p < this.snap.seats.length ? this.color(p) : SHARED; }
   private xz(x: number, y: number): [number, number] { return [(x + 0.5) * this.F - PW / 2, (y + 0.5) * this.F - PW / 2]; }
   layout(v: PaperState): Piece[] {
     const out: Piece[] = [], s = sel.value as { piece: number; o: number; x?: number; y?: number } | null, last = new Set(v.last?.cells);
-    v.left.forEach((_, p) => { const cells = v.board.flatMap((q, i): [number, number][] => (q === p && !last.has(i) ? [this.xz(i % v.size, Math.floor(i / v.size))] : [])); if (cells.length) out.push({ id: `p${p}`, look: `${cells.length}`, still: true, make: () => cells3(cells, this.F, this.color(p)), pos: [0, 0.23, 0] }); });
-    if (v.last) { const l = v.last; out.push({ id: `l${v.tick}`, look: 'l', make: () => cells3(l.cells.map((i) => this.xz(i % v.size, Math.floor(i / v.size))), this.F, this.color(l.seat)), pos: [0, 0.23, 0], from: [0, 1.6, 0] }); }
-    if (this.my && s && s.x !== undefined) { const no = !!placeError(v, this.snap.mySeat!, s.piece, s.o, s.x, s.y!); out.push({ id: 'ghost', look: `${s.piece},${s.o},${s.x},${s.y},${no}`, still: true, make: () => cells3(shape(s.piece, s.o).map(([a, b]) => this.xz(s.x! + a, s.y! + b)), this.F, no ? BAD : '#2fd07a', true), pos: [0, 0.33, 0] }); }
+    v.left.forEach((_, p) => { const cells = v.board.flatMap((q, i): [number, number][] => (q === p && !last.has(i) ? [this.xz(i % v.size, Math.floor(i / v.size))] : [])); if (cells.length) out.push({ id: `p${p}`, look: `${cells.length}`, still: true, make: () => cells3(cells, this.F, this.hue(p)), pos: [0, 0.23, 0] }); });
+    if (v.last) { const l = v.last; out.push({ id: `l${v.tick}`, look: 'l', make: () => cells3(l.cells.map((i) => this.xz(i % v.size, Math.floor(i / v.size))), this.F, this.hue(l.seat)), pos: [0, 0.23, 0], from: [0, 1.6, 0] }); }
+    if (this.my && s && s.x !== undefined) { const no = !!placeError(v, v.color, s.piece, s.o, s.x, s.y!); out.push({ id: 'ghost', look: `${s.piece},${s.o},${s.x},${s.y},${no}`, still: true, make: () => cells3(shape(s.piece, s.o).map(([a, b]) => this.xz(s.x! + a, s.y! + b)), this.F, no ? BAD : '#2fd07a', true), pos: [0, 0.33, 0] }); }
     return out;
   }
   protected override tapAt(px: number, pz: number) {
@@ -164,7 +171,7 @@ export class ShapesTable extends TableView<ShapesView> {
 
 // ── 번쩍 찾기 ───────────────────────────────────
 const discGeo = new THREE.CylinderGeometry(1.75, 1.75, 0.08, 72), picGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-const place = (card: number, k: number): [number, number, number, number] => { const h = (card * 37 + k * 101) % 97, a = card * 1.3 + (k * Math.PI * 2) / 5, r = k === 5 ? 0 : 1.14, order = (k * 7 + card) % 6; return [Math.cos(a) * r, Math.sin(a) * r, (h / 97) * Math.PI * 2, [0.94, 1.08, 1.18, 1.0, 1.12, 0.9][order]]; };
+const place = (card: number, k: number): [number, number, number, number] => { const h = (card * 37 + k * 101) % 97, mid = (card * 5) % 8, q = (k - mid + 8) % 8, a = card * 1.3 + (q * Math.PI * 2) / 7, r = q ? 1.19 : 0; return [Math.cos(a) * r, Math.sin(a) * r, (h / 97) * Math.PI * 2, q ? [0.82, 0.94, 0.78, 0.98, 0.86, 0.9, 0.8][q - 1] : 1.12]; };
 const plate = (color: string) => () => { const g = new THREE.Group(); g.add(mesh(discGeo, gloss('#fffdf6', 0.5)), mesh(new THREE.TorusGeometry(1.75, 0.05, 10, 72).rotateX(Math.PI / 2), gloss(color), 0, 0.02, 0)); return g; };
 const pic = (i: number) => () => { const g = new THREE.Group(), m = mesh(picGeo, new THREE.MeshStandardMaterial({ map: cardTex(`pic${i}`, 0.9, 0.9, (c, W) => icon(c, PICTURES[i], W / 2, W / 2, W * 0.96, false)), transparent: true, roughness: 0.6 })); m.castShadow = false; g.add(m); return g; };
 export class SpotTable extends TableView<SpotView> {

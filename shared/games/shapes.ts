@@ -47,7 +47,8 @@ export function bestMove(board: Laid[], hand: number[], rng: () => number): { ti
 }
 const say = (s: ShapesState, t: string) => { s.log = [...s.log.slice(-299), t]; };
 export const shapes: GameEngine<ShapesState, ShapesAction, ShapesView> = {
-  create(n, rng) { const bag = shuffle(Array.from({ length: 108 }, (_, i) => i), rng); return { hands: Array.from({ length: n }, () => bag.splice(0, HAND)), bag, board: [], score: Array(n).fill(0), turn: 0, idle: 0, last: null, log: [], tick: 0, over: false }; },
+  create(n, rng) { const bag = shuffle(Array.from({ length: 108 }, (_, i) => i), rng); const hands = Array.from({ length: n }, () => bag.splice(0, HAND)), size = hands.map((h) => Math.max(...[toneOf, shapeOf].flatMap((f, k) => [0, 1, 2, 3, 4, 5].map((v) => new Set(h.filter((t) => f(t) === v).map(k ? toneOf : shapeOf)).size)))), first = size.indexOf(Math.max(...size));
+    return { hands, bag, board: [], score: Array(n).fill(0), turn: first, idle: 0, last: null, log: [`{${first}} 한 줄로 가장 많이(${size[first]}개) 낼 수 있어서 먼저 시작해요.`], tick: 0, over: false }; },
   actors: (s) => (s.over ? [] : [s.turn]),
   act(s, p, a, rng) {
     const hand = s.hands[p];

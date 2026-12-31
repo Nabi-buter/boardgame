@@ -8,12 +8,14 @@ import { JOKER, arrange, setValue, tileColor, tileNum } from '../../../shared/ga
 import type { RunsView } from '../../../shared/games/runs.ts';
 import type { Lock, VaultView } from '../../../shared/games/vault.ts';
 import { sfx } from '../../sound.ts';
-import { byNumber, sel } from '../../state.ts';
+import { rack, sel } from '../../state.ts';
+import { ring } from '../models.ts';
 import { dieQuat, makeDie } from '../pieces.ts';
 import { GOLD, V, gloss, mesh, paint, rbox, surface } from '../util.ts';
 import { throwDie } from './dice.ts';
 import { BAD, GOOD, INK, LIE, LIT, TableView, backTex, cardTex, flat, icon, label, plaque, sheet } from './table.ts';
 import type { Piece } from './table.ts';
+import { findUp } from './view.ts';
 
 type Snap = GameSnapshot; type Send = (a: unknown) => void;
 const cloth = (r: number, color: string) => [mesh(new THREE.CylinderGeometry(r, r, 0.04, 90), surface('velvet', { color, repeat: 3, rough: 0.95 }), 0, 0.02, 0), mesh(new THREE.TorusGeometry(r, 0.035, 10, 100).rotateX(Math.PI / 2).scale(1, 0.12, 1), GOLD(), 0, 0.041, 0)];
@@ -31,24 +33,56 @@ export function runsMove(v: RunsView, to: number) {
   const d = runsDraft(v), sets = d.sets.map((s) => s.filter((t) => !d.up.includes(t))); if (to >= 0) sets[to] = arrange([...sets[to], ...d.up]); else sets.push(arrange(d.up));
   sel.value = { sets: sets.filter((s) => s.length), up: [] };
 }
+const byHue = (t: number) => (t >= JOKER ? 999 : tileColor(t) * 20 + tileNum(t)), byNum = (t: number) => (t >= JOKER ? 999 : tileNum(t) * 10 + tileColor(t));
+const twoRows = (l: number[]): [number[], number[]] => { const k = l.length > 14 ? Math.ceil(l.length / 2) : l.length > 7 ? Math.ceil(l.length / 2) : 0; return [l.slice(0, k), l.slice(k)]; };
+export const sortRack = (hand: number[], num: boolean) => { rack.value = twoRows([...hand].sort((a, b) => (num ? byNum(a) - byNum(b) : byHue(a) - byHue(b)))); };
+/** 받침대 두 줄. 내가 옮긴 자리를 지키고, 새로 받은 타일은 짧은 줄 끝에 붙는다 */
+export function rackRows(hand: number[]): [number[], number[]] {
+  if (!rack.value) return twoRows([...hand].sort((a, b) => byHue(a) - byHue(b)));
+  const rows = rack.value.map((r) => r.filter((t) => hand.includes(t))) as [number[], number[]];
+  for (const t of hand) if (!rows[0].includes(t) && !rows[1].includes(t)) rows[rows[0].length < rows[1].length ? 0 : 1].push(t);
+  return rows;
+}
+const RACK_Z = [3.45, 4.35];
 export class RunsTable extends TableView<RunsView> {
+  /** 손가락으로 끌고 있는 타일 */
+  private held: { t: number; x: number; z: number } | null = null; private grabbed = -1;
   constructor(s: Snap, send: Send) {
-    super(s, send); this.frame = { half: 5.2, tilt: 0.46, lookY: 0 }; this.mySpot = V(-4.55, 0, 2.3); this.group.add(...cloth(5.0, '#1a7a86'));
+    super(s, send); rack.value = null; this.frame = { half: 5.2, tilt: 0.46, lookY: 0 }; this.mySpot = V(-4.55, 0, 2.3); this.group.add(...cloth(5.0, '#1a7a86'));
     for (const [z, y] of [[3.45, 0.02], [4.35, 0.02]]) { const r = mesh(rbox(8.9, 0.16, 0.5, 0.05), surface('walnut', { rough: 0.4, repeat: 2 }), 0, y + 0.08, z + 0.1); this.group.add(r); }
   }
   layout(v: RunsView): Piece[] {
-    const out: Piece[] = [], d = runsDraft(v), my = this.my, onTable = new Set(d.sets.flat()), hand = v.hand.filter((t) => !onTable.has(t));
-    const key = (t: number) => (t >= JOKER ? 999 : byNumber.value ? tileNum(t) * 10 + tileColor(t) : tileColor(t) * 20 + tileNum(t)); hand.sort((a, b) => key(a) - key(b));
+    const out: Piece[] = [], d = runsDraft(v), my = this.my, onTable = new Set(d.sets.flat());
     // 테이블: 줄바꿈하며 채우고, 많아지면 조금 줄인다
     const lay = (k: number) => { const rows: { s: number[]; i: number; w: number }[][] = [[]], max = 9.0; let x = 0; d.sets.forEach((s, i) => { const w = (s.length * (TW + 0.03) + 0.34) * k; if (x + w > max && x) { rows.push([]); x = 0; } rows[rows.length - 1].push({ s, i, w }); x += w; }); return rows; };
     let k = 1; while (k > 0.6 && lay(k).length * 0.94 * k > 6.6) k -= 0.05;
     const rows = lay(k), z0 = -0.95 - ((rows.length - 1) * 0.94 * k) / 2;
     rows.forEach((row, r) => { let x = -row.reduce((a, q) => a + q.w, 0) / 2; for (const { s, i, w } of row) { const ok = setValue(s) > 0; s.forEach((t, j) => { const up = d.up.includes(t), mine = v.hand.includes(t); out.push({ id: `t${t}`, look: 't', make: runTile(t), pos: [x + (0.17 + TW / 2 + j * (TW + 0.03)) * k, up ? 0.45 : 0.12, z0 + r * 0.94 * k], rot: [LIE, 0, 0], scale: k, from: mine ? undefined : this.near((v.turn + v.counts.length - 1) % v.counts.length, 4.6, 0, 0.6), lit: up ? LIT : !ok ? BAD : mine && GOOD, tap: my ? () => this.tapTile(t, i) : undefined }); }); x += w; } });
-    const per = Math.max(14, Math.ceil(hand.length / 2)), gap = Math.min(TW + 0.05, 8.6 / per), two = hand.length > 14 ? Math.ceil(hand.length / 2) : hand.length;
-    hand.forEach((t, i) => { const back = i >= two, n = back ? hand.length - two : two, j = back ? i - two : i, up = d.up.includes(t); out.push({ id: `t${t}`, look: 't', make: runTile(t), pos: [(j - (n - 1) / 2) * gap, 0.55 + (up ? 0.3 : 0), back ? 3.45 : 4.35], rot: [-0.62, 0, 0], from: [4.4, 0.4, 1.8], lit: up && LIT, dim: !my, tap: my ? () => this.tapTile(t, -1) : undefined }); });
+    const rowsIn = this.rowsNow(v, onTable), h = this.held;
+    rowsIn.forEach((row, r) => { const gap = this.gap(row.length); row.forEach((t, i) => { const up = d.up.includes(t), hold = h?.t === t; out.push({ id: `t${t}`, look: 't', make: runTile(t), pos: hold ? [h.x, 1.15, h.z] : [(i - (row.length - 1) / 2) * gap, 0.55 + (up ? 0.3 : 0), RACK_Z[r]], rot: [-0.62, 0, 0], still: hold, from: [4.4, 0.4, 1.8], lit: (up || hold) && LIT }); }); });
+    // 끌 수 있으니 내 차례가 아니어도 누를 수 있게 둔다
+    for (const p of out) if (my && !p.tap && p.id[0] === 't') { const t = +p.id.slice(1); p.tap = () => this.tapTile(t, -1); }
     if (v.pool) out.push({ id: 'pool', look: `${v.pool}`, still: true, pos: [4.35, 0.07, 1.75], rot: [LIE, 0, 0], make: plaque(`pool${v.pool}`, 1.1, 0.5, (c, W, H) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, W, H); label(c, `남은 타일 ${v.pool}`, W / 2, H / 2 + 1, 30); }) });
     return out;
   }
+  private gap(n: number) { return Math.min(TW + 0.05, 8.6 / Math.max(14, n)); }
+  /** 지금 보이는 두 줄. 끌고 있는 타일은 손가락이 가리키는 자리에 끼워 보여 준다 */
+  private rowsNow(v: RunsView, onTable: Set<number>): [number[], number[]] {
+    const rows = rackRows(v.hand).map((r) => r.filter((t) => !onTable.has(t))) as [number[], number[]], h = this.held; if (!h) return rows;
+    const out = rows.map((r) => r.filter((t) => t !== h.t)) as [number[], number[]], [r, i] = this.slot(out, h); out[r].splice(i, 0, h.t); return out;
+  }
+  private slot(rows: number[][], h: { x: number; z: number }): [number, number] { const r = h.z < (RACK_Z[0] + RACK_Z[1]) / 2 ? 0 : 1, n = rows[r].length + 1; return [r, Math.max(0, Math.min(n - 1, Math.round(h.x / this.gap(n) + (n - 1) / 2)))]; }
+  grab(hit: THREE.Intersection) { const id = findUp<string>(hit.object, 'piece'); if (this.snap.mySeat === null || !id || id[0] !== 't') return false; const t = +id.slice(1); if (!this.v.hand.includes(t) || runsDraft(this.v).sets.some((s) => s.includes(t))) return false; this.grabbed = t; return true; }
+  drag(p: THREE.Vector3) { if (this.grabbed < 0) return; this.held = { t: this.grabbed, x: Math.max(-4.6, Math.min(4.6, p.x)), z: Math.max(-3.8, Math.min(4.7, p.z)) }; this.redraw(); }
+  release(moved: boolean) {
+    const h = this.held; this.held = null; this.grabbed = -1; if (!h) return; if (!moved) { this.redraw(); return; }
+    const v = this.v;
+    // 테이블까지 끌고 가면 그 묶음에 붙이거나 새 묶음으로 놓는다
+    if (h.z < 2.7) { if (this.my) { let set = -1, best = 0.75; const d = runsDraft(v); d.sets.forEach((s, i) => s.forEach((t) => { const l = this.live.get(`t${t}`); if (!l) return; const q = Math.hypot(l.spec.pos[0] - h.x, l.spec.pos[2] - h.z); if (q < best) { best = q; set = i; } })); sel.value = { sets: d.sets, up: d.up.includes(h.t) ? d.up : [h.t] }; runsMove(v, set); sfx.card(); } else this.redraw(); return; }
+    const rows = rackRows(v.hand), gone = new Set(runsDraft(v).sets.flat()), seen = rows.map((r) => r.filter((t) => t !== h.t && !gone.has(t))), [r, i] = this.slot(seen, h), next = seen[r][i], all = rows.map((q) => q.filter((t) => t !== h.t)) as [number[], number[]];
+    all[r].splice(next === undefined ? all[r].length : all[r].indexOf(next), 0, h.t); rack.value = all; sfx.card();
+  }
+  override usable(hit: THREE.Intersection) { const id = findUp<string>(hit.object, 'piece'); return super.usable(hit) || (this.snap.mySeat !== null && !!id && id[0] === 't' && this.v.hand.includes(+id.slice(1))); }
   private tapTile(t: number, set: number) { const v = this.v, d = runsDraft(v); if (d.up.length && set >= 0 && !d.up.includes(t)) runsMove(v, set); else sel.value = { sets: d.sets, up: d.up.includes(t) ? d.up.filter((x) => x !== t) : [...d.up, t] }; }
 }
 
@@ -60,7 +94,7 @@ export class VaultTable extends TableView<VaultView> {
     const out: Piece[] = [], me = this.snap.mySeat, s = sel.value as { target: number; index: number } | null, seats = v.hands.length;
     v.hands.forEach((h, i) => {
       const mine = i === me, a = this.angle(i), all = i === v.turn && v.drawn ? [...h, v.drawn] : h, wide = seats > 3 && !mine ? 3.6 : seats > 2 && !mine ? 4.2 : 6.5, k = mine ? 1 : seats > 3 ? 0.78 : 0.86, gap = Math.min(0.7 * k, wide / all.length), cx = mine ? 0 : -Math.sin(a) * (seats === 3 ? 2.75 : 2.7), cz = mine ? 3.3 : Math.cos(a) * 2.6 - 0.5;
-      all.forEach((x: Lock, j) => { const isNew = j === h.length, open = x.open, can = this.my && !mine && !open && !isNew, on = s?.target === i && s.index === j, l = v.last; out.push({ id: `${i}-${isNew ? 'new' : j}-${h.length}`, look: `${x.n}${x.c}${open}`, still: true, make: () => block(0.62, 0.86, 0.24, gloss(x.c ? '#f6f0e0' : '#1c2c5e', 0.22), lockFace(x.n, x.c)), pos: [cx + (j - (all.length - 1) / 2) * gap + (isNew ? 0.16 : 0), open ? 0.17 : 0.48 * k + (isNew ? 0.16 : 0.03), cz + (open ? 0.1 : 0)], rot: [open ? LIE : -0.22, 0, 0], scale: k, lit: on ? LIT : l && !isNew && l.target === i && l.index === j && !this.my ? (l.ok ? GOOD : BAD) : false, tap: can ? () => { sel.value = on ? null : { target: i, index: j }; } : undefined }); });
+      all.forEach((x: Lock, j) => { const isNew = j === h.length, open = x.open, can = this.my && !open && !isNew && (v.phase === 'guess' ? !mine : v.phase === 'open' && mine), on = s?.target === i && s.index === j, l = v.last; out.push({ id: `${i}-${isNew ? 'new' : j}-${h.length}`, look: `${x.n}${x.c}${open}`, still: true, make: () => block(0.62, 0.86, 0.24, gloss(x.c ? '#f6f0e0' : '#1c2c5e', 0.22), lockFace(x.n, x.c)), pos: [cx + (j - (all.length - 1) / 2) * gap + (isNew ? 0.16 : 0), open ? 0.17 : 0.48 * k + (isNew ? 0.16 : 0.03), cz + (open ? 0.1 : 0)], rot: [open ? LIE : -0.22, 0, 0], scale: k, lit: on || (v.phase === 'open' && can) ? LIT : l && !isNew && l.target === i && l.index === j && !this.my ? (l.ok ? GOOD : BAD) : false, tap: can ? () => { if (v.phase === 'open') this.act({ t: 'open', index: j }); else sel.value = on ? null : { target: i, index: j }; } : undefined }); });
       out.push({ id: `name${i}`, look: `${h.filter((x) => !x.open).length}`, still: true, pos: [cx, 0.06, cz + 0.72], rot: [LIE, 0, 0], make: plaque(`vn${this.snap.seats[i].name}${this.color(i)}${h.filter((x) => !x.open).length}`, 1.9, 0.3, (c, W, H) => { c.fillStyle = this.color(i); c.fillRect(0, 0, W, H); label(c, `${this.snap.seats[i].name} · 비밀 ${h.filter((x) => !x.open).length}`, W / 2, H / 2 + 1, 19, '#fff', { max: W - 12, stroke: 'rgba(10,16,40,.6)' }); }) });
     });
     return out;
@@ -85,8 +119,8 @@ export class PearlTable extends TableView<SkullView> {
       for (let k = 0; k < v.wins[i]; k++) out.push({ id: `win${i}-${k}`, look: 'w', make: disc('rose', col), pos: this.near(i, r + 0.1, -1.0 - k * 0.5, 0.05), scale: 0.55 });
     });
     if (v.bid) out.push({ id: 'bid', look: `${v.bid}${v.bidder}`, still: true, pos: [0, 0.06, -0.2], rot: [LIE, 0, 0], make: plaque(`bid${v.bid}${this.color(v.bidder)}`, 2.0, 1.1, (c, W, H) => { sheet(c, W, H, '#fffaf0', this.color(v.bidder), '#fffaf0', 5); icon(c, 'rose', 62, H / 2, 92); label(c, `× ${v.bid}`, 142, H / 2 + 2, 58, '#fff', { stroke: INK }); }) });
-    if (me !== null) { const h = inHand({ ...v }, me), can = my && (v.phase === 'first' || v.phase === 'turn'), items = [...Array(Math.max(0, h.roses)).fill(false), ...(h.skull ? [true] : [])] as boolean[];
-      items.forEach((o, i) => out.push({ id: `h${o ? 'o' : i}`, look: 'h', make: disc(o ? 'skull' : 'rose', this.color(me)), pos: [(i - (items.length - 1) / 2) * 1.35, 0.42, 4.3], rot: [0.62, 0, 0], dim: !can, lit: can && '#ffe9a0', tap: can ? () => this.act({ t: 'place', skull: o }) : undefined })); }
+    if (me !== null) { const h = inHand({ ...v }, me), can = my && (v.phase === 'first' || v.phase === 'turn' || v.phase === 'lose'), items = v.phase === 'lose' && my ? [...Array(v.roses[me]).fill(false), true] as boolean[] : [...Array(Math.max(0, h.roses)).fill(false), ...(h.skull ? [true] : [])] as boolean[];
+      items.forEach((o, i) => out.push({ id: `h${o ? 'o' : i}`, look: 'h', make: disc(o ? 'skull' : 'rose', this.color(me)), pos: [(i - (items.length - 1) / 2) * 1.35, 0.42, 4.3], rot: [0.62, 0, 0], dim: !can, lit: can && '#ffe9a0', tap: can ? () => this.act({ t: v.phase === 'lose' ? 'lose' : 'place', skull: o }) : undefined })); }
     return out;
   }
 }
@@ -113,8 +147,8 @@ export class MineTable extends TableView<MineView> {
     v.gold.forEach((g, m) => { const [x, z] = this.site(m); g.forEach((b, i) => { const w = pay ? v.pay.filter((p) => p.mine === m)[i] : undefined, to = w ? this.near(w.seat, w.seat === this.snap.mySeat ? 3.4 : 4.3, (i - 1) * 0.4 + (m % 3) * 0.5 - 0.5, 0.14 + (m * 5 + i) * 0.006) : undefined, base = `b${v.round}-${m}-${i}`, step = Math.min(0.94, 1.46 / Math.max(1, g.length - 1)), px = x - 0.72 + i * step;
       out.push({ id: base, look: 'b', make: bill(b), pos: to ?? [px, 0.135 + i * 0.012, z - 0.33], rot: [LIE, 0, to ? 0.3 : 0], scale: to || g.length < 3 ? 1 : 0.8, delay: 500 + m * 200 }); });
       const h = Math.min(0.29, 1.15 / n); let row = 0; v.placed[m].forEach((k, seat) => { if (!k) return; const col = this.color(seat), clash = v.placed[m].some((q, j) => j !== seat && q === k), size = Math.min(0.27, h * 0.88); for (let j = 0; j < k; j++) out.push({ id: `d${v.round}-${m}-${seat}-${j}`, look: 'd', make: () => makeDie(size, col, pale(col) ? INK : '#ffffff'), pos: [x - 1.03 + j * (size + 0.02), 0.13 + size / 2, z + 0.02 + row * h], quat: dieQuat(m + 1), scale: size, from: [((j - k / 2) * 0.5), 0.6, 2.6], delay: j * 40 }); if (clash) out.push({ id: `x${v.round}-${m}-${seat}`, look: `${k}`, still: true, pos: [x + 1.02, 0.14, z + 0.02 + row * h], rot: [LIE, 0, 0], make: plaque('tie', 0.3, 0.2, (c, W, H) => { c.fillStyle = BAD; c.fillRect(0, 0, W, H); label(c, '비김', W / 2, H / 2 + 3, 86, '#fff'); }) }); row++; }); });
-    const col = this.color(v.turn), N = v.roll.length, from = this.near(v.turn, 5, 0, 1.5), fresh = this.fresh; this.fresh = false; if (fresh && N) sfx.dice();
-    v.roll.forEach((f, k) => { const x = ((k % 4) - (Math.min(4, N) - 1) / 2) * 0.8, z = 2.25 + Math.floor(k / 4) * 0.82, p = V(x, 0.31, z); out.push({ id: `r${v.rollId}-${k}`, look: 'r', still: true, scale: 0.6, quat: dieQuat(f, k), pos: [x, 0.31, z], make: () => { const d = makeDie(0.6, col, pale(col) ? INK : '#ffffff'); if (fresh) throwDie(d, f, p, V(from[0] + k * 0.2, 1.5, from[2]), k * 35); return d; }, tap: this.my ? () => this.act({ t: 'pick', face: f }) : undefined }); });
+    const face = this.my && v.phase === 'pick' ? (sel.value?.face as number | undefined) : undefined, col = this.color(v.turn), N = v.roll.length, from = this.near(v.turn, 5, 0, 1.5), fresh = this.fresh; this.fresh = false; if (fresh && N) sfx.dice();
+    v.roll.forEach((f, k) => { const x = ((k % 4) - (Math.min(4, N) - 1) / 2) * 0.8, z = 2.25 + Math.floor(k / 4) * 0.82, p = V(x, 0.31, z), on = f === face; if (on) out.push({ id: `on${v.rollId}-${k}`, look: 'o', still: true, make: () => ring(0.4), pos: [x, 0.055, z] }); out.push({ id: `r${v.rollId}-${k}`, look: 'r', still: face === undefined, scale: on ? 0.68 : 0.6, quat: dieQuat(f, k), pos: [x, on ? 0.72 : 0.31, z], make: () => { const d = makeDie(0.6, col, pale(col) ? INK : '#ffffff'); if (fresh) throwDie(d, f, p, V(from[0] + k * 0.2, 1.5, from[2]), k * 35); return d; }, tap: this.my ? () => { sel.value = on ? null : { face: f }; } : undefined }); });
     return out;
   }
 }

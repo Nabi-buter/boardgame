@@ -96,7 +96,7 @@ test('바둑: 따내기, 자살수, 패', () => {
   assert.notEqual(B.baduk.act(k, 1, { t: 'put', at: at(3, 3) }, Math.random), null);
 });
 test('바둑: 둘 다 쉬면 집을 세고 덤을 준다', () => {
-  const s = B.baduk.create(2, seeded(3)); for (let y = 0; y < 9; y++) { s.b[y * 9 + 3] = 1; s.b[y * 9 + 5] = 2; }
+  const s = B.baduk.create(2, seeded(3)); for (let y = 0; y < B.N; y++) { s.b[y * B.N + 8] = 1; s.b[y * B.N + 10] = 2; }
   B.baduk.act(s, 0, { t: 'pass' }, seeded(4)); B.baduk.act(s, 1, { t: 'pass' }, seeded(5)); const r = B.baduk.result(s)!; assert.deepEqual(r.winners, [1]);
 });
 test('도둑잡기: 남의 패와 조커 자리는 보이지 않고, 조커를 든 사람이 진다', () => {

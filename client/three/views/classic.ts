@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { effect, untracked } from '@preact/signals';
 import type { GameSnapshot } from '../../../shared/protocol.ts';
-import { canPut } from '../../../shared/games/baduk.ts';
+import { N, canPut } from '../../../shared/games/baduk.ts';
 import type { BadukState } from '../../../shared/games/baduk.ts';
 import { legal as chessMoves } from '../../../shared/games/chess.ts';
 import type { ChessState } from '../../../shared/games/chess.ts';
@@ -184,41 +184,42 @@ export class JanggiView extends DuelView<JanggiState> {
 
 // ── 바둑 ─────────────────────────────────────
 const BLACK = '#0c101c', WHITE = '#fffdf6';
-const goBoard = (w: number, lines: number, cell: number) => canvasTexture(1100, 1100, (c, W) => {
-  wood(c, W, W, '#ffcf78'); const k = W / w, P = (i: number) => W / 2 + (i - (lines - 1) / 2) * cell * k; c.strokeStyle = '#33220c'; c.lineWidth = 3.4; c.beginPath();
+const goBoard = (w: number, lines: number, cell: number) => canvasTexture(1500, 1500, (c, W) => {
+  wood(c, W, W, '#ffcf78'); const k = W / w, P = (i: number) => W / 2 + (i - (lines - 1) / 2) * cell * k; c.strokeStyle = '#33220c'; c.lineWidth = lines > 15 ? 2.4 : 3.4; c.beginPath();
   for (let i = 0; i < lines; i++) { c.moveTo(P(i), P(0)); c.lineTo(P(i), P(lines - 1)); c.moveTo(P(0), P(i)); c.lineTo(P(lines - 1), P(i)); } c.stroke();
-  c.fillStyle = '#33220c'; const a = lines === 9 ? 2 : 3, z = lines - 1 - a, m = (lines - 1) / 2; for (const [x, y] of [[a, a], [a, z], [z, a], [z, z], [m, m]]) { c.beginPath(); c.arc(P(x), P(y), 9, 0, 7); c.fill(); }
+  c.fillStyle = '#33220c'; const a = lines === 9 ? 2 : 3, z = lines - 1 - a, m = (lines - 1) / 2; for (const [x, y] of [[a, a], [a, z], [z, a], [z, z], [m, m], ...(lines > 15 ? [[a, m], [m, a], [z, m], [m, z]] : [])]) { c.beginPath(); c.arc(P(x), P(y), 9, 0, 7); c.fill(); }
 });
+const MID = (N - 1) / 2;
 export class BadukView extends GameView {
-  private C = 0.74; private stones = new Map<number, { m: THREE.Mesh; c: number }>(); private lands: THREE.Object3D[] = [];
-  private geo = new THREE.SphereGeometry(0.35, 32, 18).scale(1, 0.42, 1); private mark = ring(0.13, '#e4483b');
+  private C = 0.352; private stones = new Map<number, { m: THREE.Mesh; c: number }>(); private lands: THREE.Object3D[] = [];
+  private geo = new THREE.SphereGeometry(0.168, 24, 14).scale(1, 0.42, 1); private mark = ring(0.07, '#e4483b');
   private ghost = [BLACK, WHITE].map((c) => { const m = new THREE.Mesh(this.geo, new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: 0.6 })); m.visible = false; return m; });
   private stop: () => void; private lids: THREE.Mesh[][] = [[], []]; private lid: THREE.Vector3[] = [];
   constructor(s: Snap, send: Send) {
     super(s, send);
     this.frame = { half: 3.9, tilt: 0.55, lookY: 0.2 }; this.mySpot = V(-1.6, 0, 4.6); this.zone = [3.5, -3.5, 3.5];
-    this.group.add(slab(6.8, 0.5, 6.8, goBoard(6.8, 9, this.C), '#e0a552'), this.mark, ...this.ghost); this.mark.visible = false;
+    this.group.add(slab(6.8, 0.5, 6.8, goBoard(6.8, N, this.C), '#e0a552'), this.mark, ...this.ghost); this.mark.visible = false;
     [BLACK, WHITE].forEach((c, i) => { // 돌통과, 따낸 돌을 담는 뚜껑
       const d = i === this.base ? 1 : -1, bowl = mesh(turnedSmooth([[0.3, -0.26], [0.42, -0.25], [0.62, -0.05], [0.68, 0.14], [0.62, 0.27], [0.55, 0.27], [0.56, 0.16], [0, 0.12]], 48, 60), surface('walnut', { repeat: 2, rough: 0.3 }), d * 4.2, 0.26, d * 2.3); bowl.scale.setScalar(0.86);
-      for (let k = 0; k < 12; k++) { const st = mesh(this.geo, gloss(c, 0.3), Math.cos(k * 2.4) * 0.11 * Math.sqrt(k), 0.25 + (k % 3) * 0.06, Math.sin(k * 2.4) * 0.11 * Math.sqrt(k)); st.scale.setScalar(0.62); bowl.add(st); }
+      for (let k = 0; k < 12; k++) { const st = mesh(this.geo, gloss(c, 0.3), Math.cos(k * 2.4) * 0.11 * Math.sqrt(k), 0.25 + (k % 3) * 0.06, Math.sin(k * 2.4) * 0.11 * Math.sqrt(k)); st.scale.setScalar(1.3); bowl.add(st); }
       const lid = mesh(turnedSmooth([[0, 0.02], [0.4, 0.03], [0.5, 0.1], [0.52, 0.16], [0.57, 0.16], [0.56, 0.04], [0.4, 0], [0, 0]], 40, 40), surface('walnut', { repeat: 2, rough: 0.3, double: true }), d * 4.2, 0.01, d * 0.95); this.lid[i] = lid.position.clone();
       this.group.add(bowl, lid);
     });
     this.stop = effect(() => { const i = omokGhost.value; this.ghost.forEach((g, k) => { g.visible = i !== null && k === this.snap.mySeat && this.mine; if (i !== null) g.position.copy(this.pos(i)); }); });
   }
-  private pos(i: number) { return V(((i % 9) - 4) * this.C, 0.62, (Math.floor(i / 9) - 4) * this.C); }
-  private at9(h: THREE.Intersection) { const x = Math.round(h.point.x / this.C + 4), y = Math.round(h.point.z / this.C + 4); return x < 0 || y < 0 || x > 8 || y > 8 ? null : y * 9 + x; }
+  private pos(i: number) { return V(((i % N) - MID) * this.C, 0.56, (Math.floor(i / N) - MID) * this.C); }
+  private at9(h: THREE.Intersection) { const x = Math.round(h.point.x / this.C + MID), y = Math.round(h.point.z / this.C + MID); return x < 0 || y < 0 || x >= N || y >= N ? null : y * N + x; }
   update(s: Snap, first: boolean) {
     this.snap = s; const v = s.view as BadukState;
-    for (const [i, q] of this.stones) if (v.b[i] !== q.c) { this.stones.delete(i); if (first) q.m.removeFromParent(); else moveTo(q.m, this.lid[2 - q.c].clone().setY(0.5), 420, { arc: 0.8, scale: 0.6, delay: 260, done: () => q.m.removeFromParent() }); }
+    for (const [i, q] of this.stones) if (v.b[i] !== q.c) { this.stones.delete(i); if (first) q.m.removeFromParent(); else moveTo(q.m, this.lid[2 - q.c].clone().setY(0.5), 420, { arc: 0.8, scale: 1, delay: 260, done: () => q.m.removeFromParent() }); }
     v.b.forEach((c, i) => { if (!c || this.stones.has(i)) return; const m = mesh(this.geo, gloss(c === 1 ? BLACK : WHITE, 0.3)), p = this.pos(i); m.position.copy(p); this.stones.set(i, { m, c }); this.group.add(m); if (!first) { m.position.y += 1.5; moveTo(m, p, 240, { ease: (t) => t * t, done: sfx.stone }); } });
-    v.caught.forEach((n, p) => { const l = this.lids[p]; while (l.length > n) l.pop()!.removeFromParent(); while (l.length < n) { const k = l.length, m = mesh(this.geo, gloss(p ? BLACK : WHITE, 0.3)); m.scale.setScalar(0.55); m.position.copy(this.lid[p]).add(V(Math.cos(k * 2.4) * 0.1 * Math.sqrt(k % 12), 0.1 + Math.floor(k / 12) * 0.14 + (k % 2) * 0.03, Math.sin(k * 2.4) * 0.1 * Math.sqrt(k % 12))); l.push(m); this.group.add(m); } });
-    this.mark.visible = v.last !== null && !v.over; if (v.last !== null) this.mark.position.copy(this.pos(v.last)).y += 0.15;
+    v.caught.forEach((n, p) => { const l = this.lids[p]; while (l.length > n) l.pop()!.removeFromParent(); while (l.length < n) { const k = l.length, m = mesh(this.geo, gloss(p ? BLACK : WHITE, 0.3)); m.scale.setScalar(1.1); m.position.copy(this.lid[p]).add(V(Math.cos(k * 2.4) * 0.1 * Math.sqrt(k % 12), 0.1 + Math.floor(k / 12) * 0.14 + (k % 2) * 0.03, Math.sin(k * 2.4) * 0.1 * Math.sqrt(k % 12))); l.push(m); this.group.add(m); } });
+    this.mark.visible = v.last !== null && !v.over; if (v.last !== null) this.mark.position.copy(this.pos(v.last)).y += 0.075;
     // 끝나면 집을 작은 네모로 표시하고, 죽은 돌은 흐리게 한다
     this.lands.forEach((o) => o.removeFromParent()); this.lands = [];
     if (v.over === 'count') {
-      const g = rbox(0.2, 0.06, 0.2, 0.02), mat = [gloss(BLACK, 0.4), gloss(WHITE, 0.4)];
-      v.own.forEach((o, i) => { if (!o || (v.b[i] && !v.dead.includes(i))) return; const m = mesh(g, mat[o - 1]); m.position.copy(this.pos(i)); m.position.y = v.b[i] ? 0.8 : 0.53; this.lands.push(m); this.group.add(m); });
+      const g = rbox(0.13, 0.04, 0.13, 0.015), mat = [gloss(BLACK, 0.4), gloss(WHITE, 0.4)];
+      v.own.forEach((o, i) => { if (!o || (v.b[i] && !v.dead.includes(i))) return; const m = mesh(g, mat[o - 1]); m.position.copy(this.pos(i)); m.position.y = v.b[i] ? 0.66 : 0.52; this.lands.push(m); this.group.add(m); });
       for (const i of v.dead) { const q = this.stones.get(i); if (q) { q.m.material = new THREE.MeshStandardMaterial({ color: q.c === 1 ? '#3a4050' : '#e0dccf', transparent: true, opacity: 0.5 }); q.m.castShadow = false; } }
     }
     omokGhost.value = null;
@@ -315,7 +316,7 @@ export class FlickView extends GameView {
     super(s, send);
     const n = s.seats.length; this.turn = n === 2 ? (this.base ? Math.PI : 0) : n === 3 ? [0, 1, 2][this.base] * (Math.PI / 2) : this.base * (Math.PI / 2);
     this.frame = { half: s.seats.length > 2 ? 5.9 : 3.9, tilt: 0.6, lookY: 0.2 }; this.mySpot = V(-1.8, 0, 4.7); this.zone = [3.5, -3.5, 3.5];
-    this.group.add(slab(HALF * 2 * this.S, 0.5, HALF * 2 * this.S, goBoard(HALF * 2 * this.S, 13, 0.47), '#e0a552'));
+    this.group.add(slab(HALF * 2 * this.S, 0.5, HALF * 2 * this.S, goBoard(HALF * 2 * this.S, 19, 0.335), '#e0a552'));
     const geo = new THREE.SphereGeometry(R * this.S, 32, 18).scale(1, 0.5, 1);
     for (const q of (s.view as FlickState).stones) { const m = mesh(geo, gloss(FLICK_HEX[q.seat], 0.28)); this.stones.push(m); this.group.add(m); }
     const mat = new THREE.MeshBasicMaterial({ color: '#ff4a2a' }); this.arrow.add(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.03, 1).translate(0, 0, 0.5), mat), new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.36, 20).rotateX(Math.PI / 2), mat)); this.arrow.visible = this.pick.visible = false; this.group.add(this.arrow, this.pick);
