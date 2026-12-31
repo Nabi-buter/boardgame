@@ -140,6 +140,6 @@ export const chess: GameEngine<ChessState, ChessAction, ChessState> = {
     const slip = [130, 16, 0][how.level], r = ponder(v, [20, 220, how.free ? 1700 : 450][how.level], rng, (f, t, up) => again(f, t, up) + rng() * slip);
     return { t: 'move', from: r.from, to: r.to, ...(r.up && { up: r.up }) };
   },
-  result: (s) => (s.over ? { winners: s.winner === null ? [] : [s.winner], notes: [0, 1].map((i) => (s.winner === null ? '무승부' : s.winner === i ? OVER[s.over] : '')) } : null),
+  result: (s) => (s.over ? { winners: s.winner === null ? [] : [s.winner], notes: [0, 1].map((i) => (s.winner === null ? '무승부' : s.winner === i ? (s.over === 'resign' ? '기권승' : OVER[s.over]) : '')) } : null),
   botDelay: () => 1100,
 };

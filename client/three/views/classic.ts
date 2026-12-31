@@ -140,7 +140,7 @@ export class ChessView extends DuelView<ChessState> {
   private legal: { from: number; to: number; up?: number }[] = [];
   constructor(s: Snap, send: Send) {
     super(s, send);
-    this.frame = { half: 4.0, tilt: 0.6, lookY: 0.2 }; this.mySpot = V(-1.6, 0, 4.7); this.zone = [3.6, -3.6, 3.6];
+    this.frame = { half: 4.5, tilt: 0.6, lookY: 0.2 }; this.mySpot = V(-1.6, 0, 4.7); this.zone = [3.6, -3.6, 3.6];
     const flip = this.flip, top = canvasTexture(1200, 1200, (c, w) => {
       wood(c, w, w, '#7a4426', 'walnut'); const m = 88, g = (w - 2 * m) / 8;
       c.save(); c.beginPath(); c.rect(m, m, g * 8, g * 8); c.clip(); wood(c, w, w, '#fff0d0'); c.restore();
@@ -187,7 +187,7 @@ export class JanggiView extends DuelView<JanggiState> {
   private CX = 0.76; private CY = 0.7;
   constructor(s: Snap, send: Send) {
     super(s, send);
-    this.frame = { half: 3.95, tilt: 0.52, lookY: 0.2 }; this.mySpot = V(-1.6, 0, 4.9); this.zone = [3.6, -3.7, 3.7];
+    this.frame = { half: 4.45, tilt: 0.52, lookY: 0.2 }; this.mySpot = V(-1.6, 0, 4.9); this.zone = [3.6, -3.7, 3.7];
     const W = 7.0, D = 7.1, top = canvasTexture(1200, Math.round((1200 * D) / W), (c, w, h) => {
       wood(c, w, h, '#e8a854'); const k = w / W, X = (i: number) => w / 2 + (i - 4) * this.CX * k, Y = (i: number) => h / 2 + (i - 4.5) * this.CY * k;
       c.strokeStyle = '#3a2208'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath();
@@ -231,7 +231,7 @@ export class BadukView extends GameView {
   private stop: () => void; private lids: THREE.Mesh[][] = [[], []]; private lid: THREE.Vector3[] = [];
   constructor(s: Snap, send: Send) {
     super(s, send);
-    this.frame = { half: 3.9, tilt: 0.55, lookY: 0.2 }; this.mySpot = V(-1.6, 0, 4.6); this.zone = [3.5, -3.5, 3.5];
+    this.frame = { half: 4.4, tilt: 0.55, lookY: 0.2 }; this.mySpot = V(-1.6, 0, 4.6); this.zone = [3.5, -3.5, 3.5];
     this.group.add(slab(6.8, 0.5, 6.8, goBoard(6.8, N, this.C), '#e0a552'), this.mark, ...this.ghost, ...this.pads, ...this.bits); for (const m of [...this.pads, ...this.bits]) m.frustumCulled = false; this.mark.visible = false;
     [BLACK, WHITE].forEach((c, i) => { // 돌통과, 따낸 돌을 담는 뚜껑
       const d = i === this.base ? 1 : -1, bowl = mesh(turnedSmooth([[0.3, -0.26], [0.42, -0.25], [0.62, -0.05], [0.68, 0.14], [0.62, 0.27], [0.55, 0.27], [0.56, 0.16], [0, 0.12]], 48, 60), surface('walnut', { repeat: 2, rough: 0.3 }), d * 4.2, 0.26, d * 2.3); bowl.scale.setScalar(0.86);

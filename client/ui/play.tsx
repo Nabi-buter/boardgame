@@ -9,10 +9,10 @@ import type { SnakesState } from '../../shared/games/snakes.ts';
 import { CATS, scoreFor, total, upper } from '../../shared/games/yacht.ts';
 import type { YachtState } from '../../shared/games/yacht.ts';
 import { send } from '../net.ts';
-import { busy, myTurn, omokGhost, sevenCard, yachtKeep } from '../state.ts';
+import { busy, myTurn, omokGhost, sel, sevenCard, yachtKeep } from '../state.ts';
 import { PIPS } from '../three/covers.ts';
-import { PROMPTS, note } from './prompts.tsx';
-import { useInset } from './stage-link.ts';
+import { PROMPTS, TourInfo, note } from './prompts.tsx';
+import { useHeadroom, useInset } from './stage-link.ts';
 
 const act = (action: unknown) => send({ t: 'act', action });
 type G = { g: GameSnapshot };
@@ -32,7 +32,23 @@ export function seatNote(g: GameSnapshot, i: number): string {
   }
 }
 
+/** 판이 화면 가운데를 다 쓰는 게임. 할 일과 버튼을 오른쪽 옆에 모아 판을 가리지 않는다 */
+export const SIDE = new Set(['chess', 'janggi', 'baduk', 'omok', 'connect4', 'reversi', 'fence', 'ice', 'snakes', 'yut', 'flick', 'climb', 'castle', 'realm', 'mosaic', 'tour']);
+const About = ({ g }: G) => <div class="actions" ref={useInset<HTMLDivElement>('bottom')}><TourInfo v={g.view} g={g} /></div>;
 export function Actions({ g }: G) {
+  return SIDE.has(g.id) ? <Side g={g} /> : <Bottom g={g} />;
+}
+/** 세계 한 바퀴는 판이 네모나고 건물 버튼이 많아서 태블릿에서도 조금 내린다 */
+export const Headroom = ({ id }: { id: string }) => { useHeadroom(id === 'tour' ? 170 : 0); return null; };
+function Side({ g }: G) {
+  const New = PROMPTS[g.id], mine = myTurn.value;
+  return <>
+    <Headroom id={g.id} />
+    <aside class={`side ${g.id}`} aria-label="내가 할 일">{New ? <New g={g} v={g.view} mine={mine} /> : mine ? <Mine g={g} /> : <p class="turn">{g.actors.length > 0 && `${g.seats[g.actors[0]].name}님 차례`}{g.mySeat === null && ' · 관전 중'}</p>}</aside>
+    {g.id === 'tour' && sel.value?.info !== undefined && <About g={g} />}
+  </>;
+}
+function Bottom({ g }: G) {
   const ref = useInset<HTMLDivElement>('bottom');
   const now = g.actors[0], waiting = now === undefined ? '' : `${g.seats[now].name}님 차례`;
   const mine = myTurn.value, New = PROMPTS[g.id];

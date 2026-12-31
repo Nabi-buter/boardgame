@@ -28,6 +28,14 @@ export function useInset<T extends HTMLElement>(wide: keyof Insets, narrow: keyo
   }, []);
   return ref;
 }
+/** 휴대폰 세로 화면에서는 위쪽 창들 아래로 장면을 내린다. 창 크기가 바뀌어도 판이 흔들리지 않게 늘 같은 만큼만 */
+export function useHeadroom(tablet = 0) {
+  useLayoutEffect(() => {
+    const key = {}, fit = () => { parts.set(key, { top: innerWidth < 720 && innerHeight > innerWidth ? Math.min(250, innerHeight * 0.3) : innerHeight > innerWidth ? tablet : 0 }); push(); };
+    addEventListener('resize', fit); fit();
+    return () => { removeEventListener('resize', fit); parts.delete(key); push(); };
+  }, []);
+}
 /** 패널이 아래로 내려가는 화면. CSS의 (max-width: 719px), (orientation: portrait) 와 같은 기준 */
 const isStacked = () => innerWidth < 720 || innerHeight >= innerWidth;
 export const isNarrow = () => innerWidth < 720;

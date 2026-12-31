@@ -27,7 +27,7 @@ export class OmokView extends GameView {
   private stop: () => void;
   constructor(s: GameSnapshot, send: (a: unknown) => void) {
     super(s, send);
-    this.frame = { half: 3.75, tilt: 0.55, lookY: 0.2 }; this.mySpot = V(-1.6, 0, 4.35);
+    this.frame = { half: 4.55, tilt: 0.55, lookY: 0.2 }; this.mySpot = V(-1.6, 0, 4.35);
     const top = canvasTexture(1024, 1024, (c, w) => {
       c.drawImage(image('tex/oak'), 0, 0, w, w); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#ffcf78'; c.fillRect(0, 0, w, w); c.globalCompositeOperation = 'source-over';
       const g = w / 15.6, o = g * 0.8;
@@ -97,7 +97,7 @@ export class ReversiView extends GameView {
   private C = 0.8;
   constructor(s: GameSnapshot, send: (a: unknown) => void) {
     super(s, send);
-    this.frame = { half: 3.75, tilt: 0.6, lookY: 0.2 }; this.mySpot = V(-1.6, 0, 4.35);
+    this.frame = { half: 4.1, tilt: 0.6, lookY: 0.2 }; this.mySpot = V(-1.6, 0, 4.35);
     const top = canvasTexture(1024, 1024, (c, w) => {
       c.drawImage(image('tex/velvet'), 0, 0, w, w); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#1a9460'; c.fillRect(0, 0, w, w); c.globalCompositeOperation = 'source-over';
       c.strokeStyle = '#0d4a30'; c.lineWidth = 6;

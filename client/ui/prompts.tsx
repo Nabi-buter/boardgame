@@ -97,16 +97,16 @@ const wait = (g: GameSnapshot) => (g.actors.length === 0 ? '' : g.actors.length 
 const josa = (w: string) => ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? '을' : '를');
 
 function Tour({ v, mine, g }: P<TourView>) {
-  const i = v.pos[v.turn], x = SPACES[i], me = g.mySeat!, info = <TourInfo v={v} g={g} />, lap = <small>{Math.min(v.round, MAX_ROUNDS)}/{MAX_ROUNDS}바퀴째</small>;
-  if (!mine) return <>{info}<T>{wait(g)} {lap}</T></>;
-  if (v.phase === 'roll') return <>{info}<T>{v.stuck[me] ? <>무인도예요. 같은 눈이 나오면 탈출해요 <small>남은 차례 {v.stuck[me]}번</small></> : <>내 차례 · 내 돈 {won(v.cash[me])} {lap}</>}</T><Row><B k="red" big off={busy.value} on={() => act({ t: 'roll' })}>주사위 굴리기</B>{v.stuck[me] > 0 && v.escape[me] > 0 && <B k="blue" big on={() => act({ t: 'out' })}>탈출권 쓰기</B>}</Row></>;
+  const i = v.pos[v.turn], x = SPACES[i], me = g.mySeat!, lap = <small>{Math.min(v.round, MAX_ROUNDS)}/{MAX_ROUNDS}바퀴째</small>;
+  if (!mine) return <><T>{wait(g)} {lap}</T></>;
+  if (v.phase === 'roll') return <><T>{v.stuck[me] ? <>무인도예요. 같은 눈이 나오면 탈출해요 <small>남은 차례 {v.stuck[me]}번</small></> : <>내 차례 · 내 돈 {won(v.cash[me])} {lap}</>}</T><Row><B k="red" big off={busy.value} on={() => act({ t: 'roll' })}>주사위 굴리기</B>{v.stuck[me] > 0 && v.escape[me] > 0 && <B k="blue" big on={() => act({ t: 'out' })}>탈출권 쓰기</B>}</Row></>;
   if (v.phase === 'fly') { const to = sel.value?.to as number | undefined; return <><T>우주여행! 가고 싶은 칸을 판에서 눌러 주세요</T>{to !== undefined && <B k="red" big on={() => act({ t: 'fly', to })}>{SPACES[to].name}{v.owner[to] >= 0 && v.owner[to] !== me ? ` (통행료 ${won(toll(v, to))})` : ''} 가기</B>}</>; }
   if (v.phase === 'free') return <><T><Ic n={x.icon} s={38} /> {x.name} 통행료 {won(toll(v, i))} <small>우대권 {v.free[me]}장</small></T><Row><B k="blue" big on={() => act({ t: 'yes' })}>우대권 쓰기</B><B big on={() => act({ t: 'no' })}>돈으로 내기</B></Row></>;
   if (v.phase === 'build') { const can = builds(v, i); return <><T><Ic n={x.icon} s={38} /> 내 {x.name}에 무엇을 지을까요? <small>내 돈 {won(v.cash[me])} · 지금 통행료 {won(toll(v, i))}</small></T><Row>{can.map((l) => <B k="blue" off={busy.value} on={() => act({ t: 'build', to: l })}>{BUILD[l]} {won(buildCost(i, v.level[i], l))} <small>통행료 {won(x.rent[l])}</small></B>)}<B off={busy.value} on={() => act({ t: 'no' })}>넘어가기</B></Row></>; }
   return <><T><Ic n={x.icon} s={38} /> {x.name}{josa(x.name)} 살까요? <small>내 돈 {won(v.cash[me])} · 통행료 {won(x.rent[0])}{x.rent.length > 1 && `, 호텔을 지으면 ${won(x.rent[4])}`}</small></T><Row><B k="red" big off={busy.value} on={() => act({ t: 'yes' })}>{won(x.price)} 내고 사기</B><B big off={busy.value} on={() => act({ t: 'no' })}>넘어가기</B></Row></>;
 }
 /** 판의 칸을 눌렀을 때 아래에 뜨는 설명 */
-function TourInfo({ v, g }: { v: TourView; g: GameSnapshot }) {
+export function TourInfo({ v, g }: { v: TourView; g: GameSnapshot }) {
   const i = sel.value?.info as number | undefined; if (i === undefined) return null;
   const x = SPACES[i], o = v.owner[i], NOTE: Record<string, string> = { start: '지나거나 도착하면 월급 20만 원을 받아요.', island: '세 차례까지 갇혀요. 같은 눈이 나오거나 탈출권이 있으면 바로 나와요.', take: `지금까지 모인 기금 ${won(v.pot)}을 모두 받아요.`, give: '복지 기금으로 15만 원을 내요.', space: '다음 차례에 원하는 칸으로 가요. 우주왕복선 주인에게 20만 원을 내요.', event: '황금 열쇠 카드를 한 장 뽑아요.' };
   return <div class="about"><Ic n={x.icon} s={52} /><p><b>{x.name}</b>{x.price > 0 && ` · ${won(x.price)}`}{x.price > 0 && <small> {o < 0 ? '주인 없음' : `${g.seats[o].name}님 땅 · ${BUILD[v.level[i]]}`}</small>}<br />{x.price === 0 ? NOTE[x.kind] : x.rent.length < 2 ? `통행료 ${won(x.rent[0])}. 건물은 지을 수 없어요.` : `통행료: ${x.rent.map((r, l) => `${BUILD[l]} ${won(r)}`).join(' · ')}`}</p><button class="link" onClick={() => (sel.value = null)}>닫기</button></div>;
@@ -318,10 +318,16 @@ function Quest({ v, mine, g }: P<QuestView>) {
 }
 // ── 성벽과 길, 괴수 대격돌, 가면 궁정, 황금 유적, 작은 왕국, 정상을 향해 ──
 /** 들판 조각이 타일의 어느 쪽인지 */
-const where = (h: number[], r: number) => { const q = h.map((x) => (x + r * 2) % 8), x = q.reduce((t, k) => t + [-1, 1, 3, 3, 1, -1, -3, -3][k], 0), y = q.reduce((t, k) => t + [-3, -3, -1, 1, 3, 3, 1, -1][k], 0); return `${y < 0 ? '위' : y > 0 ? '아래' : ''}${x < 0 ? '왼쪽' : x > 0 ? '오른쪽' : ''}` || '가운데'; };
+const side8 = (h: number[], r: number) => h.map((x) => (x + r * 2) % 8).reduce(([x, y], k) => [x + [-1, 1, 3, 3, 1, -1, -3, -3][k], y + [-3, -3, -1, 1, 3, 3, 1, -1][k]], [0, 0]);
+/** 들판이 타일의 어느 쪽인지. 길 하나를 사이에 두고 방향이 같으면 모서리 쪽과 길 건너로 나눠 부른다 */
+export function where(all: { h: number[] }[], k: number, r: number): string {
+  const name = ([x, y]: number[]) => `${y < 0 ? '위' : y > 0 ? '아래' : ''}${x < 0 ? '왼쪽' : x > 0 ? '오른쪽' : y ? '쪽' : ''}` || '가운데', far = ([x, y]: number[]) => Math.abs(x) + Math.abs(y);
+  const me = side8(all[k].h, r), twin = all.map((f) => side8(f.h, r)).find((q, i) => i !== k && name(q) === name(me));
+  return name(me) + (!twin ? '' : far(me) > far(twin) ? ' 모서리' : ' 길 건너');
+}
 function Castle({ v, mine, g }: P<CastleView>) {
   const left = <small>남은 타일 {v.deck + (v.tile >= 0 ? 1 : 0)}</small>; if (!mine) return <T>{wait(g)} {left}</T>;
-  if (v.phase === 'man') { const q = v.board[v.board.length - 1]; return <><T>일꾼을 세울까요? <small>남은 일꾼 {v.men[g.mySeat!]}명</small></T><Row>{openFeats(v.board, q).map((f) => { if (f >= FARM) { const m = meadow(v.board, q, f - FARM); return <B on={() => act({ t: 'man', f })}>들판에 눕히기 <small>{FIELDS[q.t].length > 1 ? `${where(FIELDS[q.t][f - FARM].h, q.r)} · ` : ''}닿은 도시 {m.done + m.open}곳</small></B>; } const r = region(v.board, q, f); return <B k="blue" on={() => act({ t: 'man', f })}>{FEAT_NAME[TILES[q.t].f[f].k]} <small>{r.open ? `지금 ${worth(r, true)}점` : `완성! ${worth(r)}점`}</small></B>; })}<B on={() => act({ t: 'skip' })}>안 세우기</B></Row></>; }
+  if (v.phase === 'man') { const q = v.board[v.board.length - 1]; return <><T>일꾼을 세울까요? <small>남은 일꾼 {v.men[g.mySeat!]}명</small></T><Row>{openFeats(v.board, q).map((f) => { if (f >= FARM) { const m = meadow(v.board, q, f - FARM); return <B on={() => act({ t: 'man', f })}>들판에 눕히기 <small>{FIELDS[q.t].length > 1 ? `${where(FIELDS[q.t], f - FARM, q.r)} · ` : ''}닿은 도시 {m.done + m.open}곳</small></B>; } const r = region(v.board, q, f); return <B k="blue" on={() => act({ t: 'man', f })}>{FEAT_NAME[TILES[q.t].f[f].k]} <small>{r.open ? `지금 ${worth(r, true)}점` : `완성! ${worth(r)}점`}</small></B>; })}<B on={() => act({ t: 'skip' })}>안 세우기</B></Row></>; }
   const s = sel.value as { x: number; y: number; r: number } | null; if (!s) return <T>노란 칸을 눌러 타일을 놓을 자리를 골라요 {left}</T>;
   const rs = places(v.board, v.tile).find((o) => o.x === s.x && o.y === s.y)?.rs ?? [];
   return <><T>여기에 놓을까요? {left}</T><Row>{rs.length > 1 && <B on={() => (sel.value = { ...s, r: rs[(rs.indexOf(s.r) + 1) % rs.length] })}>돌리기</B>}<B k="red" big on={() => act({ t: 'lay', ...s })}>놓기</B></Row></>;

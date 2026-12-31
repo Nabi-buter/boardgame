@@ -7,7 +7,7 @@ import { DEMO, P2P, savedName, saveName, saveSort, send, saveLevel, savedLevel }
 import { isMuted, setMuted } from '../sound.ts';
 import { aiLevel, chat, connected, finding, game, isHost, me, myId, openBox, room, rooms, say, SHELF, shelfCount, shelfPage, shelfSort, toast, trouble } from '../state.ts';
 import { PLAYER_COLORS, seatColor } from '../three/util.ts';
-import { Actions, SidePanel, seatNote } from './play.tsx';
+import { Headroom, SIDE, Actions, SidePanel, seatNote } from './play.tsx';
 import { Dock } from './dock.tsx';
 import { Manual } from './manual.tsx';
 import { isNarrow, theStage, useInset } from './stage-link.ts';
@@ -277,7 +277,8 @@ function ResultCard() {
   const title = !w.length ? '무승부!' : g.mySeat !== null && w.includes(g.mySeat) ? '이겼어요!' : `${w.map((i) => g.seats[i].name).join(', ')} 승리!`;
   const again = g.seats.map((s) => s.id).filter((id) => r.members.some((m) => m.id === id));
   return (
-    <section class="result" role="dialog" aria-label="결과">
+    <section class={`result ${SIDE.has(g.id) ? 'aside' : ''}`} role="dialog" aria-label="결과">
+      {SIDE.has(g.id) && <Headroom id={g.id} />}
       <h1>{title}</h1>
       <ul>{g.seats.map((s, i) => <li class={w.includes(i) ? 'win' : ''}><Dot c={seatColor(g, i)} /><b>{s.name}</b><span>{res.notes?.[i] ?? (w.includes(i) ? '승리' : '')}</span></li>)}</ul>
       {isHost.value ? <div class="row"><button class="btn white big" onClick={() => send({ t: 'phase', phase: 'select' })}>다른 게임 고르기</button>
