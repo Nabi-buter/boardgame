@@ -36,6 +36,8 @@ export interface GameSnapshot {
   actors: number[];
   view: any;
   result: Result | null;
+  /** AI 실력. 고를 수 있는 게임에만 뜻이 있다 */
+  level?: number;
 }
 export interface RoomListing { code: string; title: string; host: string; players: number; phase: Phase; game: string | null }
 export interface ChatLine { id: number; from: string; color: number; text: string; system?: boolean }
@@ -52,7 +54,7 @@ export type ClientMsg =
   | { t: 'kick'; id: string }
   | { t: 'phase'; phase: 'lobby' | 'select' }
   | { t: 'suggest'; game: string }
-  | { t: 'start'; game: string; players: string[] }
+  | { t: 'start'; game: string; players: string[]; /** AI 실력: 0 쉬움, 1 보통, 2 어려움 */ level?: number }
   | { t: 'act'; action: unknown }
   | { t: 'chat'; text: string };
 

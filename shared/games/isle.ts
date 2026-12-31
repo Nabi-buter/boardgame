@@ -11,7 +11,7 @@ export const DEV = [
   { name: '풍년', n: 2, text: '은행에서 원하는 자원 두 개를 받아요.' },
   { name: '독점', n: 2, text: '자원 하나를 정하면 모두가 가진 그 자원을 다 가져와요.' },
 ];
-export const COST = { path: [1, 1, 0, 0, 0], hut: [1, 1, 1, 1, 0], house: [0, 0, 0, 2, 2], card: [0, 0, 1, 1, 1] };
+export const COST = { path: [1, 1, 0, 0, 0], hut: [1, 1, 1, 1, 0], house: [0, 0, 0, 2, 3], card: [0, 0, 1, 1, 1] };
 // ── 지형: 육각 19칸, 꼭짓점 54개, 변 72개 ──
 export interface Pt { x: number; y: number }
 export const HEXES: Pt[] = [];

@@ -55,7 +55,7 @@ export const letter: GameEngine<LetterState, LetterAction, LetterView> = {
     if (k === 2 && t !== null) { s.know[p][t] = s.hands[t][0]; say(s, `{${p}} → {${t}} 카드를 몰래 봤어요.`); }
     if (k === 3 && t !== null) { const x = hand[0], y = s.hands[t][0]; say(s, `{${p}} → {${t}} 결투!${x === y ? ' 비겼어요.' : ''}`); if (x !== y) kick(s, x < y ? p : t); s.know[p][t] = s.out[t] ? null : y; s.know[t][p] = s.out[p] ? null : x; }
     if (k === 4) s.safe[p] = true;
-    if (k === 5 && t !== null) { const x = s.hands[t][0]; say(s, `{${p}} → {${t}} ${COURT[x].name}을(를) 버리게 했어요.`); if (x === 8) kick(s, t); else { s.played[t].push(s.hands[t].pop()!); s.hands[t].push(s.deck.pop() ?? s.hidden); forget(s, t); } }
+    if (k === 5 && t !== null) { const x = s.hands[t][0]; say(s, `{${p}} → {${t}} ${COURT[x].name} 카드를 버리게 했어요.`); if (x === 8) kick(s, t); else { s.played[t].push(s.hands[t].pop()!); s.hands[t].push(s.deck.pop() ?? s.hidden); forget(s, t); } }
     if (k === 6 && t !== null) { const x = hand[0], y = s.hands[t][0]; s.hands[p] = [y]; s.hands[t] = [x]; forget(s, p); forget(s, t); s.know[p][t] = x; s.know[t][p] = y; say(s, `{${p}} ↔ {${t}} 카드를 바꿨어요.`); }
     if (k === 8) kick(s, p);
     if (s.out.filter((o) => !o).length < 2 || !s.deck.length) finish(s);

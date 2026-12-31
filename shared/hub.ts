@@ -5,6 +5,7 @@
 import { fits, gameInfo } from './catalog.ts';
 import type { GameEngine, Rng } from './engine.ts';
 import { shuffle } from './engine.ts';
+import type { Think } from './engine.ts';
 import { ENGINES } from './games/index.ts';
 import { MAX_PLAYERS } from './protocol.ts';
 import type { ClientMsg, Member, RoomListing, RoomView, ServerMsg } from './protocol.ts';
@@ -23,8 +24,10 @@ interface User { id: string; token: string; name: string; conn: Conn | null; roo
 interface Room {
   code: string; title: string; isPublic: boolean; phase: RoomView['phase']; hostId: string;
   members: Member[]; suggestions: Record<string, string[]>;
-  game: { id: string; session: number; engine: GameEngine; state: any; seats: { id: string; name: string; color: number; bot: boolean }[]; fails?: number } | null;
+  game: { id: string; session: number; engine: GameEngine; state: any; seats: { id: string; name: string; color: number; bot: boolean }[]; level?: number; fails?: number; /** 둔 수. 생각해 둔 수가 아직 맞는지 본다 */ step?: number; thought?: { step: number; seat: number; move: Promise<unknown> } } | null;
   timer?: Timer;
+  /** 차례를 다시 살핀 횟수. 늦게 끝난 생각을 버릴 때 쓴다 */
+  turn?: number;
 }
 type Timer = ReturnType<typeof setTimeout>;
 export interface Conn { send(m: ServerMsg): void; user: User | null }
@@ -45,6 +48,8 @@ export class Hub {
   /** 방이 바뀔 때마다 불린다. 방장 브라우저가 상태를 적어 둘 때 쓴다 */
   onChange?: () => void;
   build?: string;
+  /** 오래 생각하는 AI를 화면과 따로 돌리는 곳. 못 하면 null을 준다 */
+  brain?: (game: string, view: unknown, seat: number, how: Think) => Promise<unknown>;
   constructor(private rng: Rng = Math.random, private speed = 1) {}
 
   connect(send: (m: ServerMsg) => void): Conn { return { send, user: null }; }
@@ -54,7 +59,7 @@ export class Hub {
     const r = this.rooms.get(code);
     if (!r) return null;
     const { timer: _, game: g, ...room } = r;
-    return { seq: this.seq, room, game: g && { id: g.id, session: g.session, state: g.state, seats: g.seats }, users: [...this.users.values()].filter((u) => u.room === r).map(({ id, token, name }) => ({ id, token, name })) };
+    return { seq: this.seq, room, game: g && { id: g.id, session: g.session, state: g.state, seats: g.seats, level: g.level }, users: [...this.users.values()].filter((u) => u.room === r).map(({ id, token, name }) => ({ id, token, name })) };
   }
   restore(s: NonNullable<ReturnType<Hub['save']>>, host: Conn) {
     const room: Room = { ...s.room, game: s.game && { ...s.game, engine: ENGINES[s.game.id] } };
@@ -176,7 +181,7 @@ export class Hub {
         room.phase = msg.phase;
         return this.sync(room);
       }
-      case 'start': return this.start(room, msg.game, msg.players);
+      case 'start': return this.start(room, msg.game, msg.players, msg.level);
     }
   }
 
@@ -251,7 +256,7 @@ export class Hub {
   }
 
   // ── 게임 ────────────────────────────────────
-  private start(room: Room, gameId: string, ids: string[]): string | void {
+  private start(room: Room, gameId: string, ids: string[], level?: number): string | void {
     if (room.phase === 'lobby') return '먼저 게임 고르기로 넘어가 주세요.';
     if (room.phase === 'play' && room.game && !room.game.engine.result(room.game.state)) return '아직 게임이 진행 중이에요.';
     const info = typeof gameId === 'string' ? gameInfo(gameId) : undefined;
@@ -269,7 +274,7 @@ export class Hub {
     const engine = ENGINES[gameId];
     room.game = {
       id: gameId, session: this.seq++, engine, state: engine.create(order.length, this.rng),
-      seats: order.map(({ id, name, color, bot }) => ({ id, name, color, bot })),
+      seats: order.map(({ id, name, color, bot }) => ({ id, name, color, bot })), level: level === 0 || level === 2 ? level : 1,
     };
     room.phase = 'play';
     room.suggestions = {};
@@ -312,6 +317,7 @@ export class Hub {
       const err = g.engine.act(g.state, seat, pick(), this.rng);
       if (err) return err;
       check(g);
+      g.step = (g.step ?? 0) + 1;
       return null;
     } catch (e) {
       console.error(`게임 처리 오류 (${g.id})`, e);
@@ -330,6 +336,7 @@ export class Hub {
   /** 다음 차례가 AI(또는 자리를 비운 사람)라면 잠시 뒤 대신 둔다 */
   private schedule(room: Room) {
     clearTimeout(room.timer);
+    const turn = room.turn = (room.turn ?? 0) + 1;
     const g = room.game;
     if (!g) return;
     const isAuto = (seat: number) => g.seats[seat].bot || !room.members.find((m) => m.id === g.seats[seat].id)?.online;
@@ -338,9 +345,16 @@ export class Hub {
     if (seat === undefined) return;
     const view = g.engine.view(g.state, seat);
     const wait = Math.max(g.engine.botDelay?.(view) ?? 1000, g.seats[seat].bot ? 0 : AWAY_TURN);
-    room.timer = this.later(() => {
+    const step = g.step, how = { level: g.level ?? 1, free: false };
+    // 오래 생각하는 게임은 기다리는 동안 미리 생각해 둔다. 채팅처럼 판과 상관없는 일로는 다시 생각하지 않는다
+    if (g.engine.slow && this.brain && (g.thought?.step !== (step ?? 0) || g.thought.seat !== seat)) g.thought = { step: step ?? 0, seat, move: this.brain(g.id, view, seat, { ...how, free: true }).catch(() => null) };
+    room.timer = this.later(async () => {
+      let ready: unknown = null;
+      if (g.engine.slow && g.thought && g.thought.step === (step ?? 0) && g.thought.seat === seat) { ready = await g.thought.move; if (room.game !== g || g.step !== step || room.turn !== turn) return; }
       if (room.game !== g) return;
-      const err = this.move(g, seat, () => g.engine.bot(g.engine.view(g.state, seat), seat, this.rng));
+      // 따로 생각한 수가 어긋나면 그 자리에서 기본 AI가 대신 둔다
+      let err = ready ? this.move(g, seat, () => ready) : 'none';
+      if (err) err = this.move(g, seat, () => g.engine.bot(g.engine.view(g.state, seat), seat, this.rng, how));
       if (!err) { g.fails = 0; return this.sync(room); }
       // 한 번 어긋났다고 판이 멈추지 않게 잠시 뒤 다시 고른다
       console.error(`AI가 둘 수 없는 수를 골랐습니다 (${g.id}): ${err}`);
@@ -366,7 +380,7 @@ export class Hub {
           members: room.members, suggestions: room.suggestions, build: this.build,
           game: g && {
             id: g.id, session: g.session, seats: g.seats, mySeat, actors: g.engine.actors(g.state),
-            view: g.engine.view(g.state, mySeat), result: g.engine.result(g.state),
+            view: g.engine.view(g.state, mySeat), result: g.engine.result(g.state), level: g.level,
           },
         },
       });

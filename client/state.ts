@@ -47,3 +47,5 @@ export function say(text: string) {
   toast.value = { text, id };
   setTimeout(() => { if (toast.value?.id === id) toast.value = null; }, 3200);
 }
+/** 방장이 고른 AI 실력: 0 쉬움, 1 보통, 2 어려움 */
+export const aiLevel = signal(1);

@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { effect, untracked } from '@preact/signals';
 import type { GameSnapshot } from '../../../shared/protocol.ts';
-import { N, canPut } from '../../../shared/games/baduk.ts';
+import { N, canPut, lands } from '../../../shared/games/baduk.ts';
 import type { BadukState } from '../../../shared/games/baduk.ts';
-import { legal as chessMoves } from '../../../shared/games/chess.ts';
+import { WORTH, legal as chessMoves } from '../../../shared/games/chess.ts';
 import type { ChessState } from '../../../shared/games/chess.ts';
 import { HALF, R, roll } from '../../../shared/games/flick.ts';
 import type { FlickState } from '../../../shared/games/flick.ts';
-import { legal as janggiMoves } from '../../../shared/games/janggi.ts';
+import { POINT as JANGGI_WORTH, legal as janggiMoves } from '../../../shared/games/janggi.ts';
 import type { JanggiState } from '../../../shared/games/janggi.ts';
 import type { ThiefView } from '../../../shared/games/thief.ts';
 import { HOME, OUT, movable, route, stack } from '../../../shared/games/yut.ts';
@@ -21,7 +21,7 @@ import { ring, sculpt, spot } from '../models.ts';
 import { makeCard } from '../pieces.ts';
 import { DISPLAY, GOLD, V, cancel, canvasTexture, ease, gloss, mesh, moveTo, rbox, surface, turnedSmooth, tween } from '../util.ts';
 import type { Ctx } from '../util.ts';
-import { LIE, LIT, TableView, drawn } from './table.ts';
+import { LIE, LIT, TableView, drawn, label, plaque } from './table.ts';
 import type { P3, Piece } from './table.ts';
 import { GameView } from './view.ts';
 
@@ -34,6 +34,7 @@ interface Man { o: THREE.Object3D; k: number }
 interface Foe { b: number[]; last: { from: number; to: number } | null; taken: number[] }
 abstract class DuelView<S extends Foe> extends GameView {
   protected men = new Map<number, Man>();
+  protected all() { return [...this.men.values()].map((m) => m.o).concat(this.grave); }
   private dots: THREE.Object3D[] = [];
   private from = ring(0.36, '#ffcf2e'); private trail = [ring(0.32, '#ff8a3a'), ring(0.32, '#ff8a3a')]; protected warn = ring(0.42, '#ff3a2a');
   private grave: THREE.Object3D[] = [];
@@ -49,6 +50,9 @@ abstract class DuelView<S extends Foe> extends GameView {
   abstract make(k: number): THREE.Object3D;
   abstract moves(v: S): { from: number; to: number }[];
   abstract gravePos(k: number, n: number, p: number): THREE.Vector3;
+  /** 잡은 말의 점수 */
+  abstract worth(k: number): number;
+  private sums: THREE.Object3D[] = [];
   protected abstract canMove(v: S): boolean;
   protected get v() { return this.snap.view as S; }
   protected get flip() { return this.base === 1; }
@@ -86,6 +90,9 @@ abstract class DuelView<S extends Foe> extends GameView {
     if (this.grave.length !== g.length || first) {
       this.grave.forEach((o) => o.removeFromParent());
       this.grave = [0, 1].flatMap((p) => g.filter((q) => q.p === p).sort((a, b) => Math.abs(b.k) - Math.abs(a.k)).map((q, i) => { const o = this.make(q.k); o.scale.setScalar(0.62); o.position.copy(this.gravePos(i, n[p], p)); this.group.add(o); return o; }));
+      // 잡은 말이 모인 곳 바로 아래에 점수 합계를 적는다
+      this.sums.forEach((o) => { o.removeFromParent(); (o.userData.free as () => void)(); }); this.sums = [];
+      for (const p of [0, 1]) if (n[p]) { const t = g.reduce((a, q) => a + (q.p === p ? this.worth(q.k) : 0), 0), near = (p === 0) === this.flip, a = this.gravePos(0, n[p], p), b = this.gravePos(1, n[p], p), z = near ? a.z + 0.44 : this.gravePos(n[p] - 1, n[p], p).z + 0.44, o = plaque('', 1.05, 0.4, (c, W, H) => { c.fillStyle = near ? '#1c3f8c' : '#3a2a20'; c.fillRect(0, 0, W, H); label(c, `${t}점`, W / 2, H / 2 + 2, 52, '#fff'); })(); o.rotation.x = LIE; o.position.set((a.x + b.x) / 2, 0.05, z); this.sums.push(o); this.group.add(o); }
     }
     this.trail.forEach((r, k) => { r.visible = !!v.last; if (v.last) r.position.copy(this.pos(k ? v.last.to : v.last.from)).y += 0.012; });
     this.ready = true; this.showDots();
@@ -116,6 +123,19 @@ abstract class DuelView<S extends Foe> extends GameView {
 }
 const effectOn = (f: () => void) => effect(() => { void sel.value; untracked(f); });
 
+// 위에서 내려다볼 때는 말 대신 그림이 그려진 둥근 패를 보여 준다
+const SHAPE: [string, [number, number, number][], string?][] = [['', []],
+  ['M40 42H60L57 48C58 60 66 68 68 76H32C34 68 42 60 43 48Z', [[50, 30, 14]]],
+  ['M34 76C34 60 50 56 48 44C42 50 36 52 30 56C24 58 19 52 22 46L37 27L37 14L47 21C67 23 75 44 70 76Z', []],
+  ['M50 19C67 31 69 48 58 56H42C31 48 33 31 50 19ZM40 59H60L65 76H35Z', [[50, 14, 6]]],
+  ['M27 20H38V29H45V20H55V29H62V20H73V39L64 45V69L70 76H30L36 69V45L27 39Z', []],
+  ['M24 32L36 56L37 26L47 54L50 20L53 54L63 26L64 56L76 32L68 69L70 76H30L32 69Z', [[24, 30, 5], [37, 23, 5], [50, 17, 5], [63, 23, 5], [76, 30, 5]]],
+  ['M46 8H54V14H60V21H54V31C62 25 80 29 75 47C73 56 66 62 66 69L68 76H32L34 69C34 62 27 56 25 47C20 29 38 25 46 31V21H40V14H46Z', []]];
+const badge = (k: number) => drawn(`chess${k}`, 200, 200, (c, w) => {
+  const white = k > 0, kind = Math.abs(k), ink = white ? '#2a1a12' : '#fff3d6', paper = white ? '#fff6e0' : '#2a1d18'; c.fillStyle = paper; c.fillRect(0, 0, w, w); c.strokeStyle = white ? '#b88a48' : '#e8c078'; c.lineWidth = 9; c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 9, 0, 7); c.stroke();
+  c.translate(w * 0.11, w * 0.1); c.scale(w * 0.0078, w * 0.0078); c.fillStyle = ink; c.fill(new Path2D(SHAPE[kind][0])); for (const [x, y, r] of SHAPE[kind][1]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } c.beginPath(); c.roundRect(25, 79, 50, 10, 4); c.fill();
+  c.strokeStyle = c.fillStyle = paper; c.lineWidth = 4; if (kind === 2) { c.beginPath(); c.arc(42, 34, 3.2, 0, 7); c.fill(); } if (kind === 3) { c.beginPath(); c.moveTo(50, 28); c.lineTo(50, 46); c.moveTo(43, 37); c.lineTo(57, 37); c.stroke(); } if (kind === 5 || kind === 6) { c.beginPath(); c.moveTo(35, 67); c.lineTo(65, 67); c.stroke(); }
+});
 export class ChessView extends DuelView<ChessState> {
   private legal: { from: number; to: number; up?: number }[] = [];
   constructor(s: Snap, send: Send) {
@@ -134,7 +154,18 @@ export class ChessView extends DuelView<ChessState> {
   private C = 0.7473;
   pos(i: number) { const k = this.flip ? 63 - i : i; return V(((k % 8) - 3.5) * this.C, 0.3, ((k >> 3) - 3.5) * this.C); }
   cell(x: number, z: number) { const X = Math.floor(x / this.C + 4), Y = Math.floor(z / this.C + 4); if (X < 0 || Y < 0 || X > 7 || Y > 7) return null; const k = Y * 8 + X; return this.flip ? 63 - k : k; }
-  make(k: number) { const o = sculpt(`cm${Math.abs(k)}`, k > 0 ? '#f2dfb8' : '#33241c', 0.93); o.rotation.y = (k > 0) === !this.flip ? 0 : Math.PI; return o; }
+  private top = false;
+  private dress = (o: THREE.Object3D) => { o.children[0].visible = !this.top; o.children[1].visible = this.top; };
+  make(k: number) {
+    const o = new THREE.Group(), man = sculpt(`cm${Math.abs(k)}`, k > 0 ? '#f2dfb8' : '#33241c', 0.93), coin = new THREE.Group(), face = mesh(new THREE.CircleGeometry(0.325, 48).rotateX(LIE), new THREE.MeshStandardMaterial({ map: badge(k), roughness: 0.5 }), 0, 0.122, 0);
+    man.rotation.y = (k > 0) === !this.flip ? 0 : Math.PI; coin.add(mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.12, 48), gloss(k > 0 ? '#e8d2a0' : '#1c1410', 0.4), 0, 0.06, 0), face); o.add(man, coin); this.dress(o); return o;
+  }
+  worth(k: number) { return WORTH[Math.abs(k)]; }
+  override tick(_t: number, cam?: THREE.Camera) {
+    if (!cam) return; const up = -cam.getWorldDirection(this.look).y, top = up > (this.top ? 0.93 : 0.955); if (top === this.top) return; // 경계에서 깜빡이지 않게 문턱을 둘로 둔다
+    this.top = top; this.all().forEach(this.dress);
+  }
+  private look = V(0, 0, 0);
   moves() { return this.legal; }
   protected canMove(v: ChessState) { return !v.over; }
   gravePos(k: number, _n: number, p: number) { const near = (p === 0) === this.flip; return V((near ? 1 : -1) * (3.88 + (k % 2) * 0.4), 0.01, (near ? 1 : -1) * (2.9 - Math.floor(k / 2) * 0.42)); }
@@ -177,6 +208,7 @@ export class JanggiView extends DuelView<JanggiState> {
     g.add(m, t); return g; // 글자는 언제나 내 쪽에서 바로 보이게 둔다
   }
   moves() { return this.legal; }
+  worth(k: number) { return JANGGI_WORTH[Math.abs(k)]; }
   protected canMove(v: JanggiState) { return !v.over && v.phase === 'play'; }
   gravePos(k: number, _n: number, p: number) { const near = (p === 0) === this.flip; return V((near ? 1 : -1) * (3.86 + (k % 2) * 0.46), 0.01, (near ? 1 : -1) * (3.0 - Math.floor(k / 2) * 0.46)); }
   protected override onView(v: JanggiState) { this.legal = v.over || v.phase === 'setup' ? [] : janggiMoves(v); this.warn.visible = v.check; if (v.check) this.warn.position.copy(this.pos(v.b.indexOf(v.turn ? -7 : 7))).y += 0.02; }
@@ -192,13 +224,15 @@ const goBoard = (w: number, lines: number, cell: number) => canvasTexture(1500, 
 const MID = (N - 1) / 2;
 export class BadukView extends GameView {
   private C = 0.352; private stones = new Map<number, { m: THREE.Mesh; c: number }>(); private lands: THREE.Object3D[] = [];
+  private pads = [BLACK, WHITE].map((c, k) => { const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.352, 0.352).rotateX(LIE), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: k ? 0.62 : 0.5, depthWrite: false }), N * N); m.count = 0; return m; });
+  private bits = [BLACK, WHITE].map((c) => { const m = new THREE.InstancedMesh(rbox(0.15, 0.05, 0.15, 0.015), gloss(c, 0.4), N * N); m.count = 0; m.castShadow = true; return m; });
   private geo = new THREE.SphereGeometry(0.168, 24, 14).scale(1, 0.42, 1); private mark = ring(0.07, '#e4483b');
   private ghost = [BLACK, WHITE].map((c) => { const m = new THREE.Mesh(this.geo, new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: 0.6 })); m.visible = false; return m; });
   private stop: () => void; private lids: THREE.Mesh[][] = [[], []]; private lid: THREE.Vector3[] = [];
   constructor(s: Snap, send: Send) {
     super(s, send);
     this.frame = { half: 3.9, tilt: 0.55, lookY: 0.2 }; this.mySpot = V(-1.6, 0, 4.6); this.zone = [3.5, -3.5, 3.5];
-    this.group.add(slab(6.8, 0.5, 6.8, goBoard(6.8, N, this.C), '#e0a552'), this.mark, ...this.ghost); this.mark.visible = false;
+    this.group.add(slab(6.8, 0.5, 6.8, goBoard(6.8, N, this.C), '#e0a552'), this.mark, ...this.ghost, ...this.pads, ...this.bits); for (const m of [...this.pads, ...this.bits]) m.frustumCulled = false; this.mark.visible = false;
     [BLACK, WHITE].forEach((c, i) => { // 돌통과, 따낸 돌을 담는 뚜껑
       const d = i === this.base ? 1 : -1, bowl = mesh(turnedSmooth([[0.3, -0.26], [0.42, -0.25], [0.62, -0.05], [0.68, 0.14], [0.62, 0.27], [0.55, 0.27], [0.56, 0.16], [0, 0.12]], 48, 60), surface('walnut', { repeat: 2, rough: 0.3 }), d * 4.2, 0.26, d * 2.3); bowl.scale.setScalar(0.86);
       for (let k = 0; k < 12; k++) { const st = mesh(this.geo, gloss(c, 0.3), Math.cos(k * 2.4) * 0.11 * Math.sqrt(k), 0.25 + (k % 3) * 0.06, Math.sin(k * 2.4) * 0.11 * Math.sqrt(k)); st.scale.setScalar(1.3); bowl.add(st); }
@@ -214,22 +248,28 @@ export class BadukView extends GameView {
     for (const [i, q] of this.stones) if (v.b[i] !== q.c) { this.stones.delete(i); if (first) q.m.removeFromParent(); else moveTo(q.m, this.lid[2 - q.c].clone().setY(0.5), 420, { arc: 0.8, scale: 1, delay: 260, done: () => q.m.removeFromParent() }); }
     v.b.forEach((c, i) => { if (!c || this.stones.has(i)) return; const m = mesh(this.geo, gloss(c === 1 ? BLACK : WHITE, 0.3)), p = this.pos(i); m.position.copy(p); this.stones.set(i, { m, c }); this.group.add(m); if (!first) { m.position.y += 1.5; moveTo(m, p, 240, { ease: (t) => t * t, done: sfx.stone }); } });
     v.caught.forEach((n, p) => { const l = this.lids[p]; while (l.length > n) l.pop()!.removeFromParent(); while (l.length < n) { const k = l.length, m = mesh(this.geo, gloss(p ? BLACK : WHITE, 0.3)); m.scale.setScalar(1.1); m.position.copy(this.lid[p]).add(V(Math.cos(k * 2.4) * 0.1 * Math.sqrt(k % 12), 0.1 + Math.floor(k / 12) * 0.14 + (k % 2) * 0.03, Math.sin(k * 2.4) * 0.1 * Math.sqrt(k % 12))); l.push(m); this.group.add(m); } });
-    this.mark.visible = v.last !== null && !v.over; if (v.last !== null) this.mark.position.copy(this.pos(v.last)).y += 0.075;
-    // 끝나면 집을 작은 네모로 표시하고, 죽은 돌은 흐리게 한다
-    this.lands.forEach((o) => o.removeFromParent()); this.lands = [];
-    if (v.over === 'count') {
-      const g = rbox(0.13, 0.04, 0.13, 0.015), mat = [gloss(BLACK, 0.4), gloss(WHITE, 0.4)];
-      v.own.forEach((o, i) => { if (!o || (v.b[i] && !v.dead.includes(i))) return; const m = mesh(g, mat[o - 1]); m.position.copy(this.pos(i)); m.position.y = v.b[i] ? 0.66 : 0.52; this.lands.push(m); this.group.add(m); });
-      for (const i of v.dead) { const q = this.stones.get(i); if (q) { q.m.material = new THREE.MeshStandardMaterial({ color: q.c === 1 ? '#3a4050' : '#e0dccf', transparent: true, opacity: 0.5 }); q.m.castShadow = false; } }
+    this.mark.visible = v.last !== null && !v.over && !v.mark; if (v.last !== null) this.mark.position.copy(this.pos(v.last)).y += 0.075;
+    // 끝나면 집을 흑백으로 칠하고 덩어리마다 몇 집인지 적는다. 죽은 돌은 흐리게 한다
+    this.lands.forEach((o) => { o.removeFromParent(); (o.userData.free as () => void)(); }); this.lands = [];
+    const end = !!v.mark || v.over === 'count', n = [0, 0], M = new THREE.Matrix4(), dead = new Set(end ? v.dead : []);
+    for (const [i, q] of this.stones) { const gone = dead.has(i), old = q.m.userData.gone as boolean | undefined; if (gone !== !!old) { q.m.userData.gone = gone; q.m.material = gone ? new THREE.MeshStandardMaterial({ color: q.c === 1 ? '#3a4050' : '#e0dccf', transparent: true, opacity: 0.45 }) : gloss(q.c === 1 ? BLACK : WHITE, 0.3); q.m.castShadow = !gone; } }
+    if (end) {
+      v.own.forEach((o, i) => { if (!o) return; const p = this.pos(i), k = o - 1; this.pads[k].setMatrixAt(n[k], M.makeTranslation(p.x, 0.508, p.z)); this.bits[k].setMatrixAt(n[k]++, M.makeTranslation(p.x, dead.has(i) ? 0.66 : 0.53, p.z)); });
+      for (const { c, at } of lands(v.own, v.b, v.dead)) {
+        if (at.length < 4) continue; const cx = at.reduce((t, i) => t + (i % N), 0) / at.length, cy = at.reduce((t, i) => t + Math.floor(i / N), 0) / at.length, far = (i: number) => Math.hypot((i % N) - cx, Math.floor(i / N) - cy), i = at.reduce((a, q) => (far(q) < far(a) ? q : a));
+        const o = plaque('', 0.86, 0.36, (x, W, H) => { x.fillStyle = c === 1 ? '#10141f' : '#fffdf6'; x.fillRect(0, 0, W, H); x.strokeStyle = c === 1 ? '#ffd76a' : '#a8782c'; x.lineWidth = 8; x.strokeRect(4, 4, W - 8, H - 8); label(x, `${at.length}집`, W / 2, H / 2 + 2, 54, c === 1 ? '#fff' : '#10141f'); })();
+        o.rotation.x = LIE; o.position.copy(this.pos(i)).y = 0.8; this.lands.push(o); this.group.add(o);
+      }
     }
+    [this.pads, this.bits].forEach((l) => l.forEach((m, k) => { m.count = n[k]; m.instanceMatrix.needsUpdate = true; }));
     omokGhost.value = null;
   }
-  private ok(h: THREE.Intersection | null) { const i = h && this.mine ? this.at9(h) : null; return i !== null && canPut(this.snap.view, i, this.snap.mySeat!) ? i : null; }
-  override hover(h: THREE.Intersection | null) { omokGhost.value = this.ok(h); }
+  private ok(h: THREE.Intersection | null) { const i = h && this.mine ? this.at9(h) : null, v = this.snap.view as BadukState; if (v.mark) return i !== null && v.b[i] ? i : null; return i !== null && canPut(this.snap.view, i, this.snap.mySeat!) ? i : null; }
+  override hover(h: THREE.Intersection | null) { omokGhost.value = (this.snap.view as BadukState).mark ? null : this.ok(h); }
   override usable(h: THREE.Intersection) { return this.ok(h) !== null; }
   override tap(h: THREE.Intersection, touch: boolean) {
     const i = this.ok(h); if (i === null) return false;
-    if (touch && omokGhost.value !== i) omokGhost.value = i; else this.send({ t: 'put', at: i });
+    if ((this.snap.view as BadukState).mark) this.send({ t: 'mark', at: i }); else if (touch && omokGhost.value !== i) omokGhost.value = i; else this.send({ t: 'put', at: i });
     return true;
   }
   dispose() { this.stop(); }

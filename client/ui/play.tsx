@@ -90,7 +90,7 @@ export function SidePanel({ g }: G) {
 }
 
 // ── 라이어 다이스 ────────────────────────────────
-const Face = ({ n }: { n: number }) => <svg class="face" viewBox="-50 -50 100 100" role="img" aria-label={`${n}`}><rect x="-46" y="-46" width="92" height="92" rx="18" />{PIPS[n].map(([x, y]) => <circle cx={x * 26} cy={y * 26} r="10" />)}</svg>;
+export const Face = ({ n }: { n: number }) => <svg class="face" viewBox="-50 -50 100 100" role="img" aria-label={`${n}`}><rect x="-46" y="-46" width="92" height="92" rx="18" />{PIPS[n].map(([x, y]) => <circle cx={x * 26} cy={y * 26} r="10" />)}</svg>;
 function Liar({ g }: G) {
   const v = g.view as LiarState, max = totalDice(v), who = (i: number) => g.seats[i].name;
   const [face, setFace] = useState(2), [count, setCount] = useState(1);

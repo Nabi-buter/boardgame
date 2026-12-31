@@ -8,6 +8,9 @@ export interface Result {
   notes?: string[];
 }
 
+/** AI 실력(0 쉬움, 1 보통, 2 어려움)과, 오래 생각해도 화면이 멈추지 않는지 */
+export interface Think { level: number; free: boolean }
+
 export interface GameEngine<S = any, A = any, V = any> {
   create(players: number, rng: Rng): S;
   /** 지금 행동할 수 있는 좌석 */
@@ -16,8 +19,10 @@ export interface GameEngine<S = any, A = any, V = any> {
   act(s: S, seat: number, action: A, rng: Rng): string | null;
   /** seat이 null이면 관전자 */
   view(s: S, seat: number | null): V;
-  /** AI도 사람과 똑같이 자기 view만 보고 둔다 */
-  bot(v: V, seat: number, rng: Rng): A;
+  /** AI도 사람과 똑같이 자기 view만 보고 둔다. how는 slow인 게임에만 쓴다 */
+  bot(v: V, seat: number, rng: Rng, how?: Think): A;
+  /** AI가 오래 생각하는 게임. 실력을 고를 수 있고, 되도록 화면과 따로 돌린다 */
+  slow?: boolean;
   /** 여럿이 동시에 움직일 수 있을 때, 다음에 움직일 AI를 고른다. 없으면 맨 앞 AI */
   botSeat?(s: S, autos: number[], rng: Rng): number | undefined;
   result(s: S): Result | null;

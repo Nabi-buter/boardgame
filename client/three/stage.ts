@@ -394,7 +394,7 @@ export class Stage {
     this.adapt(t);
     stepTweens(performance.now());
     if (this.controls.enabled && !this.flying) this.controls.update();
-    this.view?.tick(t); this.holdTags();
+    this.view?.tick(t, this.camera); this.holdTags();
     if (this.marker.visible) { const s = 1 + Math.sin(t / 260) * 0.09; this.marker.scale.set(s, 1, s); }
     const r = this.renderer, { w, h } = this.free;
     r.setViewport(0, 0, w, h); r.setScissorTest(false);

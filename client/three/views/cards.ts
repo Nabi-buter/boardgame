@@ -69,7 +69,7 @@ export class WestTable extends TableView<WestView> {
 }
 
 // ── 황소 줄 세우기 ──────────────────────────────────
-const HEAD_TONE = ['', '#8fd0f0', '#8fdc8a', '#ffd25a', '#ff8a6a'];
+const HEAD_TONE: Record<number, string> = { 1: '#8fd0f0', 2: '#8fdc8a', 3: '#ffd25a', 5: '#ff8a6a', 7: '#c78af0' };
 const herdFace = (n: number) => cardTex(`herd:${n}`, 0.86, 1.15, (c, W, H) => {
   const w = heads(n); sheet(c, W, H, '#ffffff', HEAD_TONE[w]); icon(c, 'bull', W / 2, 160, 132); label(c, `${n}`, W / 2, 62, 78, INK, { stroke: '#fff' });
   for (let k = 0; k < w; k++) { const x = W / 2 + (k - (w - 1) / 2) * Math.min(30, 172 / w), y = H - 28; icon(c, 'bull', x, y, 34, false); }

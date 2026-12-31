@@ -56,6 +56,6 @@ export const mosaic: GameEngine<MosaicState, MosaicAction, MosaicView> = {
     } } });
     return best;
   },
-  result(s) { if (!s.over) return null; const top = Math.max(...s.score); return { winners: s.score.flatMap((x, i) => (x === top ? [i] : [])), notes: s.score.map((x) => `${x}점`) }; },
+  result(s) { if (!s.over) return null; const k = s.score.map((x, i) => x * 10 + s.wall[i].filter((r) => r.every(Boolean)).length), top = Math.max(...k); return { winners: k.flatMap((x, i) => (x === top ? [i] : [])), notes: s.score.map((x) => `${x}점`) }; },
   botDelay: (v) => (v.plates.every((x) => x.length) && !v.middle.length && v.round > 1 ? 3000 : 1700),
 };

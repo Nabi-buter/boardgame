@@ -34,6 +34,9 @@ export interface Piece {
 interface Live { o: THREE.Object3D; spec: Piece; key: string; halo?: THREE.Mesh }
 export const send1 = (send: (a: unknown) => void, a: unknown) => { sel.value = null; send(a); };
 
+/** 물건 하나를 만들다 오류가 나도 나머지 판은 그린다 */
+const build = (p: Piece) => { try { return p.make(); } catch (e) { console.error('물건 오류', p.id, e); return new THREE.Object3D(); } };
+
 export abstract class TableView<S = any> extends GameView {
   protected live = new Map<string, Live>();
   private stop: () => void;
@@ -58,14 +61,14 @@ export abstract class TableView<S = any> extends GameView {
       let l = this.live.get(p.id);
       const key = `${p.pos}|${p.rot ?? ''}|${p.scale ?? 1}`, scale = p.scale ?? 1, to = V(...p.pos), quat = p.quat ?? new THREE.Quaternion().setFromEuler(new THREE.Euler(...(p.rot ?? [0, 0, 0]), 'YXZ'));
       if (l && l.spec.look !== p.look) { // 뒤집히거나 바뀐 물건
-        const o = p.make(); o.position.copy(l.o.position); o.quaternion.copy(l.o.quaternion); o.scale.copy(l.o.scale); l.o.removeFromParent(); l.o.userData.free?.();
+        const o = build(p); o.position.copy(l.o.position); o.quaternion.copy(l.o.quaternion); o.scale.copy(l.o.scale); l.o.removeFromParent(); l.o.userData.free?.();
         // 가던 길에 모양이 바뀌면 새 물건이 마저 가야 한다
         const key0 = moving(l.o) || moving(l) ? '' : l.key; cancel(l.o); cancel(l);
         this.group.add(o); l = { o, spec: p, key: key0 }; this.live.set(p.id, l);
         if (!first && l.key === key && !p.still) tween(l, 320, (k) => { o.position.y = to.y + Math.sin(k * Math.PI) * 0.4; });
       }
       if (!l) {
-        const o = p.make(); this.group.add(o); l = { o, spec: p, key: '' }; this.live.set(p.id, l);
+        const o = build(p); this.group.add(o); l = { o, spec: p, key: '' }; this.live.set(p.id, l);
         if (first || !p.from) { o.position.copy(to); o.quaternion.copy(quat); o.scale.setScalar(scale); l.key = key; if (!first && !p.still) { o.scale.setScalar(0.01); moveTo(o, to, 320, { scale, ease: ease.back, delay: p.delay }); } }
         else { o.position.set(...p.from); o.quaternion.copy(quat); o.scale.setScalar(scale * 0.8); }
       }

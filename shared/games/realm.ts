@@ -80,6 +80,6 @@ export const realm: GameEngine<RealmState, RealmAction, RealmView> = {
     if (v.phase === 'lay') { const { o } = best(m, v.hold!); return o ? { t: 'lay', ...o } : { t: 'drop' }; }
     return { t: 'pick', i: v.next.map((o, i) => (o.by === null ? [best(m, o.d).top - i * 0.25 + rng() * 0.3, i] : [-Infinity, i])).sort((a, b) => b[0] - a[0])[0][1] };
   },
-  result(s) { if (!s.over) return null; const t = s.realms.map(total), hi = Math.max(...t); return { winners: t.flatMap((x, i) => (x === hi ? [i] : [])), notes: s.realms.map((m, i) => { const b = bonus(m); return `${t[i]}점${b.mid ? ' · 가운데 성 +10' : ''}${b.full ? ' · 꽉 찬 왕국 +5' : ''}`; }) }; },
+  result(s) { if (!s.over) return null; const t = s.realms.map(total), k = s.realms.map((m, i) => t[i] * 10000 + Math.max(0, ...areas(m).map((a) => a.n)) * 100 + m.reduce((a, x) => a + (x?.c ?? 0), 0)), hi = Math.max(...k); return { winners: k.flatMap((x, i) => (x === hi ? [i] : [])), notes: s.realms.map((m, i) => { const b = bonus(m); return `${t[i]}점${b.mid ? ' · 가운데 성 +10' : ''}${b.full ? ' · 꽉 찬 왕국 +5' : ''}`; }) }; },
   botDelay: () => 1500,
 };

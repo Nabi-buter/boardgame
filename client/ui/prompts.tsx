@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { GameSnapshot } from '../../shared/protocol.ts';
-import { wallError } from '../../shared/games/fence.ts';
+import { wallError, moves as fenceMoves } from '../../shared/games/fence.ts';
 import type { FenceState } from '../../shared/games/fence.ts';
 import { rowFor, rowHeads, heads } from '../../shared/games/herd.ts';
 import type { HerdView } from '../../shared/games/herd.ts';
@@ -247,6 +247,7 @@ function Mine({ v, mine, g }: P<MineView>) {
 function Fence({ v, mine, g }: P<FenceState>) {
   const s = sel.value as { o: 'h' | 'v'; i: number } | null;
   if (!mine) return <T>{wait(g)}</T>;
+  if (!s && !fenceMoves(v, g.mySeat!).length) return <><T>갈 수 있는 칸이 없어요 <small>벽을 세우거나 한 번 쉬어요. 벽 {v.left[g.mySeat!]}개</small></T><Row><B k="blue" on={() => act({ t: 'pass' })}>한 번 쉬기</B></Row></>;
   if (!s) return <T>노란 점으로 움직이거나, 칸 사이 틈을 눌러 벽을 세워요 <small>벽 {v.left[g.mySeat!]}개</small></T>;
   const e = wallError(v, g.mySeat!, s.o, s.i);
   return <><T>{e ?? '여기에 세울까요?'}</T><Row><B k="red" off={!!e} on={() => act({ t: 'wall', ...s })}>벽 세우기</B><B on={() => (sel.value = { o: s.o === 'h' ? 'v' : 'h', i: s.i })}>돌리기</B><B on={() => (sel.value = null)}>취소</B></Row></>;
@@ -455,10 +456,13 @@ function Janggi({ v, mine, g }: P<JanggiState>) {
   return <><T>{v.check ? <b class="alert">장군! 궁을 지켜야 해요. </b> : v.face ? <b class="alert">빅장! 그대로 두면 점수로 끝나요. </b> : `내 차례 · ${me ? '한(빨강)' : '초(초록)'} `}<small>{s ? `${eul(k === 7 ? '궁' : TILE[me][k])} 옮길 자리를 눌러 주세요${POINT[k] ? ` · ${POINT[k]}점` : ''}` : '움직일 말을 눌러 주세요'}</small></T><Row>{!v.check && <Sure label="한 수 쉬기" ask={v.passed ? '상대도 쉬어서 점수로 끝나요. 쉴까요?' : '움직이지 않고 쉴까요?'} yes="쉬기" on={() => act({ t: 'pass' })} />}<GiveUp /></Row></>;
 }
 function Baduk({ v, mine, g }: P<BadukState>) {
+  if (v.mark) return <><T>집을 세어 볼까요? <small>흐린 돌은 죽은 돌이에요. 잘못됐으면 그 돌을 눌러 바꿔 주세요</small></T>
+    <T>흑 {v.score[0]}집 <small>집 {v.land[0]} + 잡은 돌 {v.pris[0]}</small> · 백 {v.score[1]}집 <small>집 {v.land[1]} + 잡은 돌 {v.pris[1]} + 덤 6.5</small></T>
+    {mine ? <Row><B k="red" big on={() => act({ t: 'agree' })}>이대로 끝내기</B><B on={() => act({ t: 'resume' })}>더 두기</B></Row> : g.mySeat !== null && <T><small>상대가 확인하는 중이에요</small></T>}</>;
   if (!mine) return <T>{v.passes ? '한 수 쉬었어요. ' : ''}{wait(g)}</T>;
   const at = omokGhost.value, touch = matchMedia('(pointer: coarse)').matches;
-  return <><T>{v.passes ? <b>상대가 쉬었어요. 나도 쉬면 집을 세고 끝나요. </b> : `내 차례 · ${g.mySeat ? '백' : '흑'} `}<small>{v.ko >= 0 ? '방금 따인 패 자리에는 바로 둘 수 없어요' : '돌을 놓을 곳을 눌러 주세요'} · 따낸 돌 {v.caught[g.mySeat!]}</small></T>
-    <Row>{at !== null && touch && canPut(v, at, g.mySeat!) && <B k="red" big on={() => act({ t: 'put', at })}>여기에 놓기</B>}<Sure label="한 수 쉬기" ask={v.passes ? '집을 세고 끝낼까요?' : '두지 않고 쉴까요?'} yes="쉬기" on={() => act({ t: 'pass' })} /><GiveUp /></Row></>;
+  return <><T>{v.passes ? <b>상대가 쉬었어요. 나도 쉬면 집을 세요. </b> : `내 차례 · ${g.mySeat ? '백' : '흑'} `}<small>{v.ko >= 0 ? '방금 따인 패 자리에는 바로 둘 수 없어요' : '돌을 놓을 곳을 눌러 주세요'} · 따낸 돌 {v.caught[g.mySeat!]}</small></T>
+    <Row>{at !== null && touch && canPut(v, at, g.mySeat!) && <B k="red" big on={() => act({ t: 'put', at })}>여기에 놓기</B>}<Sure label="한 수 쉬기" ask={v.passes ? '집을 세러 갈까요?' : '두지 않고 쉴까요?'} yes="쉬기" on={() => act({ t: 'pass' })} /><GiveUp /></Row></>;
 }
 function Yut({ v, mine, g }: P<YutState>) {
   const pool = v.pool.map((x) => YUT[x]).join(', '), shown = !busy.value;

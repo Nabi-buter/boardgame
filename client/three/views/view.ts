@@ -21,7 +21,7 @@ export abstract class GameView {
   grab?(hit: THREE.Intersection): boolean;
   drag?(p: THREE.Vector3): void;
   release?(moved: boolean): void;
-  tick(_t: number): void {}
+  tick(_t: number, _cam?: THREE.Camera): void {}
   protected get base() { return this.snap.mySeat ?? 0; }
   protected get mine() { return this.snap.mySeat !== null && this.snap.actors.includes(this.snap.mySeat); }
   /** 내 자리가 항상 화면 앞쪽. 차례는 시계 방향 */

@@ -5,7 +5,7 @@ import { isInt } from '../engine.ts';
 export const N = 9;
 /** 벽 i는 8×8 교차점 번호. h는 가로(위아래를 막음), v는 세로 */
 export interface FenceState { side: number[]; pos: number[]; left: number[]; h: number[]; v: number[]; turn: number; log: string[]; tick: number; turns: number }
-export type FenceAction = { t: 'move'; to: number } | { t: 'wall'; o: 'h' | 'v'; i: number };
+export type FenceAction = { t: 'move'; to: number } | { t: 'wall'; o: 'h' | 'v'; i: number } | { t: 'pass' };
 /** 변(0 아래, 1 왼쪽, 2 위, 3 오른쪽)마다 출발칸. 도착은 맞은편 줄 */
 const START = [[4, 8], [0, 4], [4, 0], [8, 4]];
 const SIDES: Record<number, number[]> = { 2: [0, 2], 3: [0, 1, 3], 4: [0, 1, 2, 3] };
@@ -56,6 +56,7 @@ export const fence: GameEngine<FenceState, FenceAction, FenceState> = {
   act(s, p, a) {
     if (a.t === 'move') { if (!moves(s, p).includes(a.to)) return '갈 수 없는 칸이에요.'; s.pos[p] = a.to; s.log = [...s.log.slice(-299), `{${p}} 한 칸 움직였어요.`]; }
     else if (a.t === 'wall') { const e = wallError(s, p, a.o, a.i); if (e) return e; s[a.o].push(a.i); s.left[p]--; s.log = [...s.log.slice(-299), `{${p}} 벽을 세웠어요. (${s.left[p]}개 남음)`]; }
+    else if (a.t === 'pass') { if (moves(s, p).length) return '움직일 수 있는 칸이 있어요.'; s.log = [...s.log.slice(-299), `{${p}} 갈 곳이 없어 한 번 쉬었어요.`]; }
     else return '잘못된 요청이에요.';
     s.turn = (s.turn + 1) % s.pos.length; s.tick++; s.turns++;
     return null;
@@ -75,7 +76,7 @@ export const fence: GameEngine<FenceState, FenceAction, FenceState> = {
       if (best) return best;
     }
     const m = moves(v, p);
-    if (!m.length) { for (const o of ['h', 'v'] as const) for (let i = 0; i < 64; i++) if (!wallError(v, p, o, i)) return { t: 'wall', o, i }; }
+    if (!m.length) { for (const o of ['h', 'v'] as const) for (let i = 0; i < 64; i++) if (!wallError(v, p, o, i)) return { t: 'wall', o, i }; return { t: 'pass' }; }
     return { t: 'move', to: m.map((c) => [dist(v, p, c) + (c === step.step ? -0.1 : 0) + rng() * 0.05, c]).sort((a, b) => a[0] - b[0])[0][1] };
   },
   result(s) {

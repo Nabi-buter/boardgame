@@ -1,8 +1,8 @@
 /** 체스: 캐슬링, 앙파상, 승격, 스테일메이트, 50수, 세 번 반복까지 모두 다룬다 */
 import type { GameEngine } from '../engine.ts';
 import { isInt } from '../engine.ts';
-import { KING, think } from './search.ts';
-import type { Move, Rules } from './search.ts';
+import { ponder } from './chessbot.ts';
+import type { Move } from './search.ts';
 
 /** 1 폰 2 나이트 3 비숍 4 룩 5 퀸 6 킹. 백은 +, 흑은 -. 0번 칸이 a8, 63번 칸이 h1 */
 export interface ChessState {
@@ -91,30 +91,9 @@ export function legal(s: Pos): Move[] {
   const p: Pos = { b: [...s.b], turn: s.turn, castle: s.castle, ep: s.ep }, me = p.turn;
   return pseudo(p, false).filter((m) => { const undo = make(p, m), ok = !inCheck(p, me); undo(); return ok; });
 }
-const VALUE = [0, 100, 320, 330, 500, 900, KING * 2];
-const PAWN = [0, 60, 34, 18, 10, 4, 0, 0];
-function place(kind: number, x: number, y: number, end: boolean): number { // y는 상대 끝줄이 0
-  const mid = 3.5 - Math.max(Math.abs(x - 3.5), Math.abs(y - 3.5)), c = Math.abs(x - 3.5) < 2;
-  switch (kind) {
-    case 1: return PAWN[y] + (c && y < 6 && y > 2 ? 14 + (4 - Math.min(4, y)) * 4 : 0) - (y === 6 && (x === 3 || x === 4) ? 14 : 0);
-    case 2: return mid * 11 - 18;
-    case 3: return mid * 6 - 6 - (y === 7 ? 8 : 0);
-    case 4: return (y === 1 ? 18 : 0) + (x === 3 || x === 4 ? 5 : 0);
-    case 5: return mid * 2;
-    default: return end ? mid * 9 : (y === 7 ? 14 : (y - 7) * 22) + (y === 7 && (x === 6 || x === 2 || x === 1) ? 18 : 0) - (y === 7 && (x === 3 || x === 5) ? 6 : 0);
-  }
-}
-const RULES: Rules<Pos> = {
-  moves: pseudo, make,
-  gain: (s, m) => (s.b[m.to] ? VALUE[Math.abs(s.b[m.to])] * 1 + 9 - Math.abs(s.b[m.from]) : 0) + (m.up === 5 ? 800 : 0),
-  score(s) {
-    let v = 0, big = 0;
-    for (const p of s.b) if (p && Math.abs(p) > 1 && Math.abs(p) < 6) big += VALUE[Math.abs(p)];
-    const end = big < 2600;
-    for (let i = 0; i < 64; i++) { const p = s.b[i]; if (p) { const k = Math.abs(p), y = i >> 3; v += Math.sign(p) * (VALUE[k] + place(k, i % 8, p > 0 ? y : 7 - y, end)); } }
-    return v * side(s.turn);
-  },
-};
+/** 기물 점수. 킹은 세지 않는다 */
+export const WORTH = [0, 1, 3, 3, 5, 9, 0];
+const pseudoScore = (s: Pos) => s.b.reduce((t, k) => t + Math.sign(k) * WORTH[Math.abs(k)] * 100, 0) * side(s.turn);
 const key = (s: Pos) => `${s.b.join('')}${s.turn}${s.castle.map(Number).join('')}${s.ep >= 0 && pseudo(s, true).some((m) => m.to === s.ep && Math.abs(s.b[m.from]) === 1) ? s.ep : ''}`;
 function few(b: number[]) {
   const men = b.flatMap((p, i) => (p && Math.abs(p) !== 6 ? [[Math.abs(p), ((i % 8) + (i >> 3)) % 2]] : []));
@@ -153,14 +132,13 @@ export const chess: GameEngine<ChessState, ChessAction, ChessState> = {
     return null;
   },
   view: (s) => s,
-  bot(v, _seat, rng) {
-    const p: Pos = { b: [...v.b], turn: v.turn, castle: v.castle, ep: v.ep }, all = legal(p);
-    const m = think(RULES, p, all, rng, 40000, 10, (q) => { // 이기고 있으면 같은 모양을 되풀이하지 않는다
-      if (!v.half) return 0;
-      const undo = make(p, q), n = v.seen[key(p)] ?? 0, s = n ? RULES.score(p) : 0; undo();
-      return n ? (-s > 100 ? -120 * n : 0) : 0;
-    });
-    return { t: 'move', ...m };
+  slow: true,
+  bot(v, _seat, rng, how = { level: 1, free: false }) {
+    const p: Pos = { b: [...v.b], turn: v.turn, castle: v.castle, ep: v.ep }, was = pseudoScore(p);
+    // 이기고 있으면 같은 모양을 되풀이하지 않고, 지고 있으면 되풀이를 반긴다
+    const again = (from: number, to: number, up?: number) => { if (!v.half) return 0; const undo = make(p, { from, to, up }), n = v.seen[key(p)] ?? 0; undo(); return n ? Math.max(-60, Math.min(200, was)) * n : 0; };
+    const slip = [130, 16, 0][how.level], r = ponder(v, [20, 220, how.free ? 1700 : 450][how.level], rng, (f, t, up) => again(f, t, up) + rng() * slip);
+    return { t: 'move', from: r.from, to: r.to, ...(r.up && { up: r.up }) };
   },
   result: (s) => (s.over ? { winners: s.winner === null ? [] : [s.winner], notes: [0, 1].map((i) => (s.winner === null ? '무승부' : s.winner === i ? OVER[s.over] : '')) } : null),
   botDelay: () => 1100,

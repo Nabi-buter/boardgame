@@ -1,5 +1,6 @@
 import type { ClientMsg, ServerMsg } from '../shared/protocol.ts';
 import { gameInfo } from '../shared/catalog.ts';
+import { brain } from './brain.ts';
 import { BUILD, chat, connected, myId, openBox, room, rooms, say, trouble } from './state.ts';
 
 /** 체험판 빌드: 서버 없이 브라우저 안에서 방을 돌린다(AI 전용) */
@@ -13,6 +14,8 @@ const store = (s: () => Storage, k: string, v?: string): string | null => {
 export const savedName = () => store(() => localStorage, 'name') ?? '';
 export const savedSort = () => (store(() => localStorage, 'sort') === 'name' ? 'name' as const : 'popular' as const);
 export const saveSort = (s: string) => store(() => localStorage, 'sort', s);
+export const savedLevel = () => { const n = +(store(() => localStorage, 'level') ?? 1); return n === 0 || n === 2 ? n : 1; };
+export const saveLevel = (n: number) => store(() => localStorage, 'level', String(n));
 export const saveName = (n: string) => store(() => localStorage, 'name', n);
 
 // 탭마다 다른 사람으로 친다. 새로고침해도 같은 자리로 돌아온다
@@ -55,6 +58,7 @@ export async function start() {
   if (DEMO) {
     const { Hub } = await import('../shared/hub.ts');
     const hub = new Hub();
+    hub.brain = brain;
     const conn = hub.connect((m) => { const c = structuredClone(m); queueMicrotask(() => receive(c)); });
     post = (m) => hub.handle(conn, m);
     post(hello());

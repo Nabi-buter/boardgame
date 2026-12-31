@@ -8,6 +8,7 @@ const files = import.meta.glob<string>('../assets/**/*.webp', { eager: true, que
 const images = new Map<string, HTMLImageElement>();
 /** 'covers/yacht'처럼 폴더와 이름으로 찾는다 */
 export const image = (key: string) => images.get(key)!;
+export const hasIcon = (name: string) => images.has(`icons/${name}`);
 export const iconUrl = (name: string) => images.get(`icons/${name}`)!.src;
 let room: THREE.Group, props: THREE.Group;
 
@@ -16,7 +17,7 @@ const loadImage = (url: string) => new Promise<HTMLImageElement>((ok, no) => {
   i.onload = () => ok(i); i.onerror = () => no(new Error('그림을 읽지 못했어요: ' + url.slice(0, 80)));
   i.src = url;
 });
-async function bytes(url: string): Promise<ArrayBuffer> {
+export async function bytes(url: string): Promise<ArrayBuffer> {
   // 한 파일짜리 체험판에서는 모델이 주소 안에 들어 있다
   if (url.startsWith('data:')) return Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer;
   const r = await fetch(url);

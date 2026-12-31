@@ -97,7 +97,19 @@ test('바둑: 따내기, 자살수, 패', () => {
 });
 test('바둑: 둘 다 쉬면 집을 세고 덤을 준다', () => {
   const s = B.baduk.create(2, seeded(3)); for (let y = 0; y < B.N; y++) { s.b[y * B.N + 8] = 1; s.b[y * B.N + 10] = 2; }
-  B.baduk.act(s, 0, { t: 'pass' }, seeded(4)); B.baduk.act(s, 1, { t: 'pass' }, seeded(5)); const r = B.baduk.result(s)!; assert.deepEqual(r.winners, [1]);
+  const act = (p: number, a: B.BadukAction) => B.baduk.act(s, p, a, seeded(5));
+  act(0, { t: 'pass' }); act(1, { t: 'pass' });
+  assert.equal(B.baduk.result(s), null); assert.ok(s.mark); assert.deepEqual(B.baduk.actors(s), [0, 1]);
+  assert.equal(act(0, { t: 'agree' }), null); assert.deepEqual(B.baduk.actors(s), [1]);
+  // 죽은 돌을 바꾸면 둘 다 다시 확인한다
+  assert.equal(act(1, { t: 'mark', at: 8 }), null); assert.equal(s.dead.length, B.N); assert.equal(act(1, { t: 'mark', at: 8 }), null); assert.equal(s.dead.length, 0); assert.deepEqual(B.baduk.actors(s), [0, 1]);
+  act(0, { t: 'agree' }); act(1, { t: 'agree' });
+  assert.deepEqual(s.land, [B.N * 8, B.N * 8]); assert.deepEqual(B.baduk.result(s)!.winners, [1]);
+});
+test('바둑: 집을 세다가 더 두기로 돌아갈 수 있다', () => {
+  const s = B.baduk.create(2, seeded(3)); s.b[60] = 1; s.b[300] = 2; const act = (p: number, a: B.BadukAction) => B.baduk.act(s, p, a, seeded(5));
+  act(0, { t: 'pass' }); act(1, { t: 'pass' }); assert.equal(act(1, { t: 'resume' }), null); assert.equal(s.mark, null); assert.equal(B.baduk.actors(s).length, 1); assert.deepEqual(s.dead, []);
+  assert.equal(act(B.baduk.actors(s)[0], { t: 'put', at: 0 }), null);
 });
 test('도둑잡기: 남의 패와 조커 자리는 보이지 않고, 조커를 든 사람이 진다', () => {
   const rng = seeded(8), s = thief.create(4, rng); let n = 0;

@@ -40,7 +40,8 @@ export const pearl: GameEngine<SkullState, SkullAction, SkullView> = {
   act(s, p, a, rng) {
     if (s.phase === 'end') {
       if (a.t !== 'next') return '다음 라운드를 시작해 주세요.';
-      s.starter = held(s, s.bidder) ? s.bidder : (s.turn = s.bidder, step(s, () => true), s.turn);
+      // 탈락했다면 해골의 주인이, 자기 해골이었다면 다음 사람이 시작한다
+      s.starter = held(s, s.bidder) ? s.bidder : s.outcome && s.outcome.skullOf !== s.bidder && s.outcome.skullOf >= 0 && held(s, s.outcome.skullOf) ? s.outcome.skullOf : (s.turn = s.bidder, step(s, () => true), s.turn);
       s.stacks = s.stacks.map(() => []); s.flipped.fill(0); s.passed.fill(false); s.bid = 0; s.bidder = -1; s.outcome = null; s.phase = 'first'; s.round++;
     } else if (s.phase === 'lose') {
       if (a.t !== 'lose' || (a.skull ? !s.skull[p] : !s.roses[p])) return '버릴 원판을 골라 주세요.';

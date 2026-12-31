@@ -171,3 +171,26 @@ test('적어 둔 판을 새 버전이 읽지 못해도 방은 되살아난다', 
   const h2 = new Hub(); let got: RoomView | null = null; h2.restore(s, h2.connect((m) => { if (m.t === 'room') got = m.room; }));
   assert.equal(got!.phase, 'select'); assert.equal(got!.game, null); h2.close();
 });
+
+test('AI가 따로 생각하는 동안에도 방이 움직이고, 생각이 실패하면 기본 수를 둔다', async () => {
+  const hub = new Hub(Math.random, 0.01), asked: number[] = [];
+  let answer: () => unknown = () => ({ t: 'move', from: -1, to: 999 });
+  hub.brain = async (_id, _v, _s, how) => { asked.push(how.level); await wait(60); return answer(); };
+  const a = player(hub, '방장');
+  a.say({ t: 'create', title: '', isPublic: false }); a.say({ t: 'addBot' }); a.say({ t: 'phase', phase: 'select' });
+  a.say({ t: 'start', game: 'chess', players: a.room!.members.map((m) => m.id), level: 2 } as ClientMsg);
+  assert.equal(a.room!.game!.level, 2);
+  const { ENGINES } = await import('../shared/games/index.ts');
+  for (const bad of [() => ({ t: 'move', from: -1, to: 999 }), () => null, () => { throw new Error('고장'); }]) {
+    answer = bad;
+    for (let i = 0; i < 100 && !a.room!.game!.actors.includes(a.room!.game!.mySeat!); i++) await wait(30);
+    const g = a.room!.game!; assert.ok(g.actors.includes(g.mySeat!), '내 차례가 돌아와야 한다');
+    const before = asked.length;
+    a.say({ t: 'act', action: ENGINES.chess.bot(g.view as never, g.mySeat!, Math.random, { level: 0, free: false }) });
+    a.say({ t: 'chat', text: '안녕' } as ClientMsg); a.say({ t: 'chat', text: '생각 중?' } as ClientMsg);
+    for (let i = 0; i < 100 && !a.room!.game!.actors.includes(g.mySeat!); i++) await wait(30);
+    assert.ok(a.room!.game!.actors.includes(g.mySeat!)); assert.equal(asked.length - before, 1, '한 수에 한 번만 생각한다');
+  }
+  assert.ok(asked.every((x) => x === 2));
+  hub.disconnect?.(a.conn);
+});

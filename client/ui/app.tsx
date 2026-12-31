@@ -1,15 +1,15 @@
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { RULES } from '../../shared/rules.ts';
 import { CATALOG, LEVELS, fits, gameInfo, rangeText } from '../../shared/catalog.ts';
 import type { GameInfo, ShelfSort } from '../../shared/catalog.ts';
 import type { Member, Phase } from '../../shared/protocol.ts';
-import { DEMO, P2P, savedName, saveName, saveSort, send } from '../net.ts';
+import { DEMO, P2P, savedName, saveName, saveSort, send, saveLevel, savedLevel } from '../net.ts';
 import { isMuted, setMuted } from '../sound.ts';
-import { chat, connected, finding, game, isHost, me, myId, openBox, room, rooms, say, SHELF, shelfCount, shelfPage, shelfSort, toast, trouble } from '../state.ts';
+import { aiLevel, chat, connected, finding, game, isHost, me, myId, openBox, room, rooms, say, SHELF, shelfCount, shelfPage, shelfSort, toast, trouble } from '../state.ts';
 import { PLAYER_COLORS, seatColor } from '../three/util.ts';
 import { Actions, SidePanel, seatNote } from './play.tsx';
 import { Dock } from './dock.tsx';
+import { Manual } from './manual.tsx';
 import { isNarrow, theStage, useInset } from './stage-link.ts';
 
 export const resultReady = signal(false);
@@ -206,9 +206,13 @@ function Select() {
     </>
   );
 }
+/** AI 실력을 고를 수 있는 게임 */
+const SMART = ['chess', 'janggi', 'baduk'];
+aiLevel.value = savedLevel();
+const setLevel = (n: number) => { aiLevel.value = n; saveLevel(n); };
 function BoxPanel({ g }: { g: GameInfo }) {
   const r = room.value, ref = useRef<HTMLElement>(null);
-  const picking = r?.phase === 'select';
+  const picking = r?.phase === 'select', [tall, setTall] = useState(false);
   const players = r?.members.filter((m) => !m.spectator) ?? [];
   // 자리가 모자라면 사람 먼저 앉힌다
   const [seated, setSeated] = useState<string[]>(() => {
@@ -230,26 +234,26 @@ function BoxPanel({ g }: { g: GameInfo }) {
     ref.current!.focus({ preventScroll: true });
     return () => { ro.disconnect(); removeEventListener('resize', place); removeEventListener('keydown', esc); };
   }, []);
+  const smart = SMART.includes(g.id) && picking && isHost.value && players.some((p) => p.bot && here.includes(p.id));
   const mineRec = r?.suggestions[g.id]?.includes(myId.value);
   const ok = fits(g, here.length);
   return (
-    <section class="panel boxinfo" ref={ref} tabIndex={-1} role="dialog" aria-label={g.name}>
+    <section class={`panel boxinfo ${tall ? 'tall' : ''}`} ref={ref} tabIndex={-1} role="dialog" aria-label={g.name}>
       <div class="scroll">
+        <button class="grow" onClick={() => setTall(!tall)}>{tall ? '상자 보기' : '설명 크게'}</button>
         <h1>{g.name}</h1>
         <p class="lead">{g.blurb}</p>
         {g.like && <p class="like"><b>{g.like.slice(0, -1)} 방식</b> {g.like} 좋아한다면 잘 맞아요</p>}
         <dl><div><dt>인원</dt><dd>{rangeText(g)}</dd></div><div><dt>난이도</dt><dd><span class="pips" aria-hidden="true">{[1, 2, 3, 4, 5].map((i) => <i class={i <= g.level ? 'on' : ''} />)}</span>{LEVELS[g.level]}</dd></div><div><dt>시간</dt><dd>{g.minutes}</dd></div><div><dt>종류</dt><dd>{g.genre}</dd></div></dl>
-        <h2>이기는 방법</h2><p>{g.goal}</p>
-        <h2>한눈에 보기</h2><ol>{g.how.map((h) => <li>{h}</li>)}</ol>
-        {g.tip && <p class="tip"><b>알아두면 좋아요</b> {g.tip}</p>}
-        {RULES[g.id].map(([title, lines]) => <section class="rule"><h2>{title}</h2><ul>{lines.map((x) => { const k = x.indexOf(': '); return <li>{k > 0 && k < 16 ? <><b>{x.slice(0, k)}</b> {x.slice(k + 2)}</> : x}</li>; })}</ul></section>)}
         {picking && isHost.value && <>
           <h2>누가 앉을까요 <span>{here.length}/{g.max}</span></h2>
           <div class="pick">{players.map((m) => { const on = here.includes(m.id); return <button aria-pressed={on} onClick={() => setSeated(on ? here.filter((x) => x !== m.id) : [...here, m.id])}><Dot c={m.color} />{m.name}</button>; })}</div>
+          {smart && <><h2>AI 실력</h2><div class="seg small" role="group" aria-label="AI 실력">{['쉬움', '보통', '어려움'].map((x, i) => <button aria-pressed={aiLevel.value === i} onClick={() => setLevel(i)}>{x}</button>)}</div></>}
         </>}
+        <Manual g={g} />
       </div>
       <footer>
-        {picking && isHost.value && <button class="btn red big" disabled={!ok} onClick={() => send({ t: 'start', game: g.id, players: here })}>{ok ? `${here.length}명이서 시작하기` : here.length < g.min ? `${g.min}명부터 할 수 있어요` : `${g.max}명까지만 앉을 수 있어요`}</button>}
+        {picking && isHost.value && <button class="btn red big" disabled={!ok} onClick={() => send({ t: 'start', game: g.id, players: here, level: aiLevel.value })}>{ok ? `${here.length}명이서 시작하기` : here.length < g.min ? `${g.min}명부터 할 수 있어요` : `${g.max}명까지만 앉을 수 있어요`}</button>}
         {picking && !isHost.value && !me.value?.spectator && <button class={`btn big ${mineRec ? 'white' : 'red'}`} onClick={() => send({ t: 'suggest', game: g.id })}>{mineRec ? '추천 취소' : '이 게임 추천하기'}</button>}
         <button class="btn white" onClick={() => (openBox.value = null)}>{picking ? '책장에 꽂기' : '닫기'}</button>
       </footer>
@@ -277,7 +281,7 @@ function ResultCard() {
       <h1>{title}</h1>
       <ul>{g.seats.map((s, i) => <li class={w.includes(i) ? 'win' : ''}><Dot c={seatColor(g, i)} /><b>{s.name}</b><span>{res.notes?.[i] ?? (w.includes(i) ? '승리' : '')}</span></li>)}</ul>
       {isHost.value ? <div class="row"><button class="btn white big" onClick={() => send({ t: 'phase', phase: 'select' })}>다른 게임 고르기</button>
-        {fits(gameInfo(g.id)!, again.length) && <button class="btn red big" onClick={() => send({ t: 'start', game: g.id, players: again })}>한 판 더</button>}</div>
+        {fits(gameInfo(g.id)!, again.length) && <button class="btn red big" onClick={() => send({ t: 'start', game: g.id, players: again, level: g.level })}>한 판 더</button>}</div>
         : <p class="wait">방장이 다음 게임을 고르고 있어요.</p>}
     </section>
   );

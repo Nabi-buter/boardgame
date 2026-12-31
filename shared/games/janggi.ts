@@ -155,12 +155,13 @@ export const janggi: GameEngine<JanggiState, JanggiAction, JanggiState> = {
     return null;
   },
   view: (s) => s,
-  bot(v, seat, rng) {
+  slow: true,
+  bot(v, seat, rng, how = { level: 1, free: false }) {
     if (v.phase === 'setup') return { t: 'form', form: Math.floor(rng() * 4) };
     const p: Pos = { b: [...v.b], turn: v.turn }, all = legal(p);
     if (!all.length) return { t: 'pass' };
     const ahead = points(v.b, seat) > points(v.b, 1 - seat);
-    const m = think(RULES, p, all, rng, 34000, 12, (q) => {
+    const m = think(RULES, p, all, rng, [6000, 34000, how.free ? 260000 : 60000][how.level], [45, 12, 6][how.level], (q) => {
       const undo = make(p, q), f = facing(p.b), n = v.seen[key(p)] ?? 0; undo();
       return (f ? (ahead ? (v.face ? 400 : 0) : v.face ? -1500 : -60) : 0) - (ahead ? 0 : n * 150);
     });

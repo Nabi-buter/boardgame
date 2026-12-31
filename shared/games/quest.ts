@@ -48,7 +48,7 @@ export const quest: GameEngine<QuestState, QuestAction, QuestView> = {
       }
     } else {
       if (a.t !== 'hunt' || !Number.isInteger(a.seat) || !s.roles[a.seat] || bad(s.roles[a.seat])) return '멀린으로 의심되는 사람을 골라 주세요.';
-      s.hunted = a.seat; const hit = s.roles[a.seat] === 'merlin'; say(s, `암살자가 {${a.seat}}을(를) 지목했어요. ${hit ? '멀린이 맞았어요!' : '멀린이 아니었어요!'}`); end(hit ? 'bad' : 'good');
+      s.hunted = a.seat; const hit = s.roles[a.seat] === 'merlin'; say(s, `{${p}} → {${a.seat}} 멀린으로 지목했어요. ${hit ? '멀린이 맞았어요!' : '멀린이 아니었어요!'}`); end(hit ? 'bad' : 'good');
     }
     s.tick++;
     return null;
