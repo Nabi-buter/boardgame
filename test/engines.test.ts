@@ -157,3 +157,34 @@ test('다섯 탐험대와 사양할게요 점수', async () => {
   const { worth } = await import('../shared/games/trek.ts'), { pain } = await import('../shared/games/nope.ts'); assert.equal(worth([]), 0); assert.equal(pain([24, 25, 26]), 24); assert.equal(pain([24, 26]), 50);
   const { numOf } = await import('../shared/games/trek.ts'), suit = Array.from({ length: 12 }, (_, c) => c), inv = suit.filter((c) => !numOf(c)), num = suit.filter((c) => numOf(c)); assert.equal(inv.length, 3); assert.equal(worth(num), 54 - 20 + 20); assert.equal(worth([inv[0], num[8]]), (10 - 20) * 2);
 });
+
+test('책장 그림, 표지, 설명 사진이 모든 게임에 있다', async () => {
+  const { existsSync } = await import('node:fs'), at = (p: string) => existsSync(new URL(`../client/${p}`, import.meta.url));
+  for (const { id } of CATALOG) for (const p of [`assets/box/${id}.webp`, `assets/covers/${id}.webp`, `assets/covers/${id}_logo.webp`, `guide/${id}.webp`]) assert.ok(at(p), p);
+});
+test('칩 걸기: 올인한 만큼만 겨루고, 따라오지 않은 칩은 돌려준다', async () => {
+  const { newBets, openHand, pay, share, move } = await import('../shared/games/bets.ts'), b = newBets(3); b.stack = [10, 50, 100]; openHand(b, 2); pay(b, 0, 10); pay(b, 1, 50); pay(b, 2, 80);
+  assert.deepEqual(share(b, (w) => [w[0]]), [30, 80, 0]); assert.deepEqual(b.stack, [30, 80, 50]);
+  const c = newBets(2); openHand(c, 2); assert.equal(move(c, 0, { t: 'raise', to: 10 }), null); assert.match(move(c, 1, { t: 'raise', to: 15 })!, /20개에서 100개/); assert.equal(move(c, 1, { t: 'raise', to: 20 }), null);
+});
+test('홀덤, 섯다, 인디언 포커, 블랙잭: 칩은 사라지거나 생기지 않는다', () => {
+  for (const id of ['holdem', 'seotda', 'indian']) for (const n of [2, 5]) { const e = ENGINES[id], s = e.create(n, Math.random); for (let k = 0; k < 250 && !e.result(s); k++) { const p = e.actors(s)[0]; assert.equal(e.act(s, p, e.bot(e.view(s, p), p, Math.random), Math.random), null); assert.equal(s.b.stack.reduce((a: number, x: number) => a + x, 0) + (s.phase === 'end' ? 0 : s.b.put.reduce((a: number, x: number) => a + x, 0)), 100 * n, id); } }
+  const e = ENGINES.indian, s = e.create(3, Math.random); assert.equal(e.view(s, 1).card[1], null); assert.ok(e.view(s, 1).card[0] >= 0); assert.ok(e.view(s, null).card.every((c: number | null) => c === null));
+  const j = ENGINES.blackjack, t = j.create(2, Math.random); j.act(t, 0, { t: 'bet', n: 10 }, Math.random); j.act(t, 1, { t: 'bet', n: 10 }, Math.random); if (t.phase === 'play') assert.equal(j.view(t, 0).dealer[1], -1);
+});
+test('홀덤 족보와 섯다 족보', async () => {
+  const { bestHand, cmp, handName, rank7 } = await import('../shared/games/holdem.ts'), name = (c: number[]) => handName(bestHand(c).rank);
+  for (let k = 0; k < 3000; k++) { const d = Array.from({ length: k % 2 ? 52 : 16 }, (_, i) => i).sort(() => Math.random() - 0.5).slice(0, 7); assert.equal(rank7(d).join(), bestHand(d).rank.join(), d.join()); }
+  assert.equal(name([0, 9, 10, 11, 12, 20, 30]), '로열 플러시'); assert.equal(name([0, 14, 2, 3, 4, 20, 35]), '5 스트레이트'); assert.equal(name([0, 13, 26, 12, 25, 5, 6]), 'A·K 풀하우스'); assert.equal(cmp(bestHand([0, 13, 1, 2, 7]).rank, bestHand([26, 39, 14, 15, 20]).rank), 0);
+  const { seotdaHand, settle } = await import('../shared/games/seotda.ts'); assert.equal(seotdaHand(4, 14).name, '38광땡'); assert.equal(seotdaHand(5, 14).name, '1끗'); assert.equal(seotdaHand(1, 2).name, '알리');
+  const judge = seotdaHand(6, 12), catcher = seotdaHand(4, 12), g18 = seotdaHand(0, 14), nine = seotdaHand(7, 16), t9 = seotdaHand(16, 17), t10 = seotdaHand(18, 19);
+  const win = (a: number[] | null) => a!.indexOf(Math.max(...a!)); assert.equal(win(settle([g18, judge])), 1); assert.equal(win(settle([t9, catcher])), 1); assert.equal(win(settle([t10, catcher])), 0); assert.equal(settle([nine, seotdaHand(1, 2)]), null); assert.equal(win(settle([nine, t9])), 1);
+});
+test('훌라: 묶음과 7, 등록 전에는 붙일 수 없다', async () => {
+  const { isMeld, melds } = await import('../shared/games/hula.ts'); assert.ok(isMeld([6])); assert.ok(isMeld([6, 7])); assert.ok(!isMeld([0, 13])); assert.ok(isMeld([0, 13, 26])); assert.ok(!isMeld([11, 12, 0])); assert.deepEqual(melds([1, 2, 3, 19]), [[1, 2, 3], [19]]);
+  const e = ENGINES.hula, s = e.create(2, Math.random); s.turn = 0; s.phase = 'play'; s.hands[0] = [4, 9]; s.melds = [{ cards: [1, 2, 3], seat: 1 }]; assert.match(e.act(s, 0, { t: 'add', card: 4, meld: 0 }, Math.random)!, /등록을 먼저/); s.reg[0] = true; assert.equal(e.act(s, 0, { t: 'add', card: 4, meld: 0 }, Math.random), null);
+});
+test('도미노: 타일을 이어도 겹치지 않는다', async () => {
+  const { layout } = await import('../shared/games/domino.ts'), e = ENGINES.domino;
+  for (let g = 0; g < 60; g++) { const s = e.create(2 + (g % 3), Math.random); while (s.phase === 'play') e.act(s, s.turn, e.bot(e.view(s, s.turn), s.turn, Math.random), Math.random); for (let i = 1; i < s.chain.length; i++) assert.equal(s.chain[i - 1].b, s.chain[i].a); const r = layout(s.chain, s.mid).map((q) => (q.turn % 2 ? [q.x, q.y, 0.49, 0.99] : [q.x, q.y, 0.99, 0.49])); r.forEach((a, i) => r.slice(0, i).forEach((b) => assert.ok(Math.abs(a[0] - b[0]) >= a[2] + b[2] || Math.abs(a[1] - b[1]) >= a[3] + b[3]))); }
+});

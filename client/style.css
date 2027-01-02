@@ -184,7 +184,7 @@ input:focus { border-color: var(--blue); outline: 0; } input.code { font: 30px v
 @media (orientation: landscape) { .side.broad.paper .btns:has(.btn:nth-child(4)) { grid-template-columns: 1fr 1fr; } }
 @media (orientation: portrait) and (min-width: 720px) { .side.isle { width: 400px; } .side.isle .btns:has(.btn:nth-child(4)):not(.five) { grid-template-columns: repeat(4, 1fr); } .dock.many:not(.full) .fact small { display: none; } .dock.many:not(.full) .facts { width: auto; } }
 @media (max-width: 719px) and (orientation: portrait) { #ui:has(.side.hand, .result.aside.hand, .actions.picked) .views { left: auto; right: 8px; top: calc(100% + 47px); flex-direction: row; } #ui:has(.side.hand, .result.aside.hand, .actions.picked) .views button { padding: 0 9px; min-height: 40px; } #ui:has(.dock .fact):has(.side.hand, .result.aside.hand, .actions.picked) .views { top: calc(100% + 92px); } }
-@media (min-width: 720px) and (orientation: portrait) { .strip:has(li:nth-child(5)) { gap: 4px; } .strip:has(li:nth-child(5)) li { padding: 4px 8px; gap: 5px; font-size: 14px; } .strip:has(li:nth-child(7)) { flex-wrap: wrap; } }
+@media (min-width: 720px) and (orientation: portrait) { .strip:has(li:nth-child(5)) { gap: 4px; } .strip:has(li:nth-child(5)) li { padding: 4px 8px; gap: 5px; font-size: 14px; } .strip:has(li:nth-child(6)) li { padding: 4px 7px; font-size: 13px; } .strip:has(li:nth-child(6)) small { font-size: 12px; } .strip:has(li:nth-child(7)) { flex-wrap: wrap; } }
 @media (min-width: 720px) and (orientation: portrait) { #ui:has(.strip li:nth-child(7)) :is(.dock, .side:not(.hand)) { top: calc(142px + var(--sat)); } }
 .result li { flex-wrap: wrap; gap: 1px 9px; } .result li span { text-align: right; }
 @media (max-width: 719px) and (orientation: portrait) { #ui:has(.dock .fact:nth-child(2)):has(.side.hand, .result.aside.hand, .actions.picked) .views { top: calc(100% + 130px); } #ui:has(.dock .fact:nth-child(3)):has(.side.hand, .result.aside.hand, .actions.picked) .views { top: calc(100% + 138px); } }
@@ -192,5 +192,6 @@ input:focus { border-color: var(--blue); outline: 0; } input.code { font: 30px v
 /* 몸짓 단추 세 개는 한 줄에 */
 .btns.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; } .btns.three .btn { padding-inline: 4px; font-size: 15px; gap: 3px; min-width: 0; }
 
-.fetching { position: fixed; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 14px 22px; border-radius: 16px; background: var(--paper, #fffdf6); font: 20px var(--show); }
+.fetching { position: fixed; left: 50%; top: calc(76px + var(--sat)); translate: -50% 0; margin: 0; padding: 14px 22px; border-radius: 16px; background: var(--paper, #fffdf6); font: 20px var(--show); }
 .opening { position: fixed; right: 16px; top: calc(14px + var(--sat)); margin: 0; padding: 8px 16px; border-radius: 99px; background: var(--paper); font: 17px var(--show); pointer-events: none; }
+.stake { display: flex; align-items: center; gap: 8px; margin: 2px 0 6px; } .stake .btn { min-width: 46px; padding: 6px 0; font-size: 22px; } .stake input { flex: 1; min-width: 90px; height: 40px; accent-color: var(--red); touch-action: none; }

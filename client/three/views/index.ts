@@ -12,6 +12,7 @@ import { BellTable, IceTable, LetterTable, MosaicTable, PaperTable, QuestTable, 
 import { CastleTable, ClimbTable, CoupTable, KaijuTable, RealmTable, RuinsTable } from './more.ts';
 import { BadukView, ChessView, FlickView, JanggiView, ThiefTable, YutTable } from './classic.ts';
 import { GostopTable, LineTable, MancalaTable, NopeTable, PirateTable, SeaTable, SeqTable, SlapTable, StarTable, TrekTable } from './famous.ts';
+import { BlackjackTable, DominoTable, HoldemTable, HulaTable, IndianTable, SeotdaTable } from './casino.ts';
 import type { GameView } from './view.ts';
 
 export type Views = Record<string, new (s: GameSnapshot, send: (a: unknown) => void) => GameView>;
@@ -23,4 +24,5 @@ export const VIEWS: Views = {
   ranks: RanksTable, colors: ColorsTable, lobo: LoboTable, bugs: BugsTable, clue: ClueTable, dig: DigTable,
   chess: ChessView, janggi: JanggiView, baduk: BadukView, yut: YutTable, flick: FlickView, thief: ThiefTable,
   nope: NopeTable, line: LineTable, pirate: PirateTable, mancala: MancalaTable, star: StarTable, trek: TrekTable, slap: SlapTable, sea: SeaTable, seq: SeqTable, gostop: GostopTable,
+  blackjack: BlackjackTable, holdem: HoldemTable, indian: IndianTable, seotda: SeotdaTable, hula: HulaTable, domino: DominoTable,
 };

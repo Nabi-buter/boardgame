@@ -22,7 +22,10 @@ export const saveName = (n: string) => store(() => localStorage, 'name', n);
 const token = store(() => sessionStorage, 'token') ?? Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, '0')).join('');
 store(() => sessionStorage, 'token', token);
 
-let post: (m: ClientMsg) => void = () => {};
+// 메뉴가 연결보다 먼저 뜨므로, 그사이 누른 것은 모아 두었다가 이어지면 보낸다
+let early: ClientMsg[] = [];
+let post: (m: ClientMsg) => void = (m) => { early.push(m); };
+const flush = () => { const q = early; early = []; q.forEach((m) => post(m)); };
 export const send = (m: ClientMsg) => post(m);
 
 
@@ -61,7 +64,7 @@ export async function start() {
     hub.brain = brain;
     const conn = hub.connect((m) => { const c = structuredClone(m); queueMicrotask(() => receive(c)); });
     post = (m) => hub.handle(conn, m);
-    post(hello());
+    post(hello()); flush();
     return;
   }
   if (P2P) {
@@ -74,15 +77,16 @@ export async function start() {
     }
     try { sessionStorage.removeItem('again'); } catch { /* 저장이 막힌 브라우저 */ }
     post = p2p(receive, savedName, (on) => { connected.value = on; });
+    flush();
     return;
   }
   let wait = 500;
   const open = () => {
     const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
-    ws.onopen = () => { wait = 500; ws.send(JSON.stringify(hello())); };
+    ws.onopen = () => { wait = 500; ws.send(JSON.stringify(hello())); flush(); };
     ws.onmessage = (e) => receive(JSON.parse(e.data));
     ws.onclose = () => { connected.value = false; setTimeout(open, wait); wait = Math.min(wait * 1.7, 8000); };
-    post = (m) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m)); else say('서버에 다시 연결하고 있어요.'); };
+    post = (m) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m)); else if (!connected.value && ws.readyState === ws.CONNECTING && early.length < 5) early.push(m); else say('서버에 다시 연결하고 있어요.'); };
   };
   open();
 }

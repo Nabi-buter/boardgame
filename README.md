@@ -73,6 +73,12 @@ GitHub Pages는 파일만 내어 주므로, 이 버전(`npm run build:pages`)에
 | 윷놀이, 알까기 | 2~4 | |
 | 도둑잡기 | 2~8 | |
 | 고스톱 | 2~3 | |
+| 블랙잭 | 2~7 | |
+| 홀덤 | 2~8 | 텍사스 홀덤 |
+| 인디언 포커 | 2~6 | |
+| 섯다 | 2~6 | |
+| 훌라 | 2~6 | |
+| 도미노 | 2~4 | |
 | 해적왕 | 2~8 | 스컬킹 |
 | 사양할게요 | 3~7 | 노 땡스! |
 | 김밥 고양이 만두 | 3~8 | 타코 캣 고트 치즈 피자 |
@@ -109,8 +115,9 @@ GitHub Pages는 파일만 내어 주므로, 이 버전(`npm run build:pages`)에
 ### 게임 추가하기
 
 1. `shared/games/`에 `GameEngine`을 구현하고 `games/index.ts`에 등록한다. 숨겨야 할 정보는 `view()`에서 뺀다.
-2. `client/three/views/`에 `TableView`를 상속해 '지금 있어야 할 물건 목록'을 돌려주는 `layout()`을 만들고 `stage.ts`의 `VIEWS`에 등록한다.
-3. 안내와 버튼은 `client/ui/prompts.tsx`에, 소개는 `catalog.ts`에, 자세한 규칙은 `rules.ts`에 적는다. 표지는 `client/assets/covers/`에 둔다.
+2. `client/three/views/`에 `TableView`를 상속해 '지금 있어야 할 물건 목록'을 돌려주는 `layout()`을 만들고 `views/index.ts`의 `VIEWS`에 등록한다.
+3. 안내와 버튼은 `client/ui/prompts.tsx`에, 소개는 `catalog.ts`에, 자세한 규칙은 `rules.ts`에 적는다. 표지는 `client/assets/covers/`에 두고, `npx vite --port 5199`를 켠 채 `node art/boxes.cjs <게임>`으로 책장용 작은 그림(`client/assets/box/`)을 만든다. 이름, 인원, 시간을 바꿨을 때도 다시 만든다.
+4. 그 게임만 쓰는 큰 그림은 `client/three/assets.ts`의 `EXTRA`에 적는다. 나머지 그림은 첫 화면이 뜬 뒤에 저절로 받는다.
 
 ## 표지와 글꼴
 

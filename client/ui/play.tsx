@@ -34,7 +34,7 @@ export function seatNote(g: GameSnapshot, i: number): string {
 
 // 창의 자리: 왼쪽은 정보(도움·기록), 오른쪽은 할 일과 버튼, 아래는 내가 누른 카드나 칸의 정보
 /** 판을 쓰는 게임. 나머지는 손에 패를 들어서, 세로 화면에서는 할 일을 오른쪽 아래 빈 바닥에 둔다 */
-const BOARD = new Set(['chess', 'janggi', 'baduk', 'omok', 'connect4', 'reversi', 'fence', 'ice', 'snakes', 'yut', 'flick', 'climb', 'castle', 'realm', 'mosaic', 'tour', 'yacht', 'nope', 'line', 'mancala', 'star', 'sea']);
+const BOARD = new Set(['chess', 'janggi', 'baduk', 'omok', 'connect4', 'reversi', 'fence', 'ice', 'snakes', 'yut', 'flick', 'climb', 'castle', 'realm', 'mosaic', 'tour', 'yacht', 'nope', 'line', 'mancala', 'star', 'sea', 'blackjack']);
 export const spotOf = (id: string) => (BOARD.has(id) ? id : `hand ${id}`);
 /** 누른 카드의 설명이 아래에 뜨는 게임 */
 const CARD = new Set(['west', 'letter', 'snack', 'herd', 'lobo', 'gems', 'dig', 'kaiju', 'rail']);

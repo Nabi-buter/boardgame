@@ -590,9 +590,62 @@ def gostop():
     for i, c in enumerate((4, 12, 29, 1, 5, 9, 21, 33, 37, 41, 47, 16, 24, 32)): pcard(hw(c), (-3.0 + (i % 7) * 1.0 + R.uniform(-.1, .1), -3.0 + (i // 7) * 1.15, -1.5 + .03 * (i % 3)), (0, 0, R.uniform(-28, 28)), 1.25, .65, th=.05)
     light('AREA', (-4, -6, 6), 900, '#fff4e0', 2, (0, 0, .6)); light('AREA', (5, 1, 4), 500, '#ffd080', 3, (0, 0, .8))
 
+# ── 카드 게임방 표지 여섯 장 ──
+def hanjang(c, loc, rot, h=2.5):
+    A = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../client/assets/tex/hwatu.webp')); q = A.crop((c // 4 * 200, c % 4 * 308, c // 4 * 200 + 200, c % 4 * 308 + 308)).resize((400, 616), Image.LANCZOS); return pcard(pic(f'hw{c}', 400, 616, lambda d, im: im.paste(q)), loc, rot, h, .65, th=.06)
+def stack(c, x, y, n, z=-1.5, r=.42): [chip(c, (x + R.uniform(-.03, .03), y + R.uniform(-.03, .03), z + .06 + k * .11), (0, 0, R.uniform(0, 60)), r) for k in range(n)]
+def blackjack():
+    sky('studio_small_09', .7, 60, '#0c4a30'); cam((0, -10, 3.0), (0, 0, .85), 46); back(rays('#1f8a54', '#0c4a30', 16, .9, 0, -.3), 13, 34); box(60, 40, .1, mat('#12633c', .95, sheen=.7, noise=40), (0, 8, -1.56), r=0)
+    card('A', 0, (-.85, -.9, .95), (80, -13, 0), 2.1); card('K', 1, (.95, -1.25, 1.05), (80, 12, 0), 2.1)
+    for i in range(6): card('5', 0, (2.4 - i * .05, 2.2 - i * .1, -1.3 + i * .05), (0, 0, 18 + i * 3), 1.5, back=True)
+    for c, x, y, n in (('#1c1c28', -2.3, -1.6, 7), ('#1f9a4a', -1.5, -2.6, 5), ('#d8281c', 1.5, -2.7, 6), ('#1c5ad8', 2.35, -1.9, 9), ('#d8281c', -2.75, -.3, 4), ('#1f9a4a', 2.9, -.6, 5)): stack(c, x, y, n)
+    for c, x, y, z, a, b in (('#f0b01c', -2.3, .2, 2.7, 60, 30), ('#d8281c', 2.5, .4, 2.5, 50, -40), ('#1c5ad8', .1, -3.1, -.75, 64, 14)): chip(c, (x, y, z), (a, b, 0), .46)
+    light('AREA', (-4, -6, 6), 900, '#fff4e0', 2, (0, 0, .6)); light('AREA', (5, 1, 4), 500, '#8affc0', 3, (0, 0, .8))
+def holdem():
+    sky('studio_small_09', .65, 60, '#101a3c'); cam((0, -10, 3.4), (0, 0, .7), 46); back(rays('#2c4ab0', '#101a44', 16, .95, 0, -.3), 13, 34); box(60, 40, .1, mat('#16307a', .95, sheen=.7, noise=40), (0, 8, -1.56), r=0)
+    for i, (a, b) in enumerate((('10', 1), ('J', 1), ('Q', 1), ('K', 1), ('A', 1))): t = (i - 2) * 15; card(a, b, (math.sin(math.radians(t)) * 3.3, .4 - i * .09, -1.95 + math.cos(math.radians(t)) * 3.2), (84, t, 0), 1.75)
+    for c, x, y, n in (('#d8281c', -1.9, -2.0, 6), ('#1c1c28', -1.0, -2.7, 9), ('#f0b01c', 0, -2.2, 5), ('#1f9a4a', .95, -2.75, 7), ('#fbf6ea', 1.85, -2.1, 10), ('#1c5ad8', -2.75, -1.2, 9), ('#d8281c', 2.7, -1.3, 7)): stack(c, x, y, n)
+    for c, x, y, z, a, b in (('#d8281c', -2.7, .6, 2.3, 60, 30), ('#1f9a4a', 2.8, .5, 2.2, 50, -40)): chip(c, (x, y, z), (a, b, 0), .46)
+    light('AREA', (-4, -6, 6), 950, '#fff4e0', 2, (0, 0, .6)); light('AREA', (5, 1, 4), 520, '#a0b4ff', 3, (0, 0, .8))
+def indian():
+    sky('studio_small_09', .8, 60, '#6a1c5a'); cam((0, -9.8, 1.9), (0, 0, 1.05), 46); back(rays('#d8408a', '#6a1454', 16, .95, 0, -.3), 13, 34); box(60, 40, .1, mat('#4a1048', .95, sheen=.7), (0, 8, -1.56), r=0)
+    for n, x, y, s in (('p_gambler', -1.55, .6, 1.5), ('p_lady', 1.55, .4, 1.5)): put(n, (x, y, -1.3), (0, 0, 0), s)
+    def num(n, c): return pic(f'ind{n}', 420, 600, lambda d, im: (d.rounded_rectangle((16, 16, 404, 584), 34, outline=c, width=14), d.text((210, 296), str(n), font=F_(270 if n < 10 else 220), fill=c, anchor='mm'), d.text((66, 74), str(n), font=F_(76), fill=c, anchor='mm'), d.text((354, 526), str(n), font=F_(76), fill=c, anchor='mm')))
+    pcard(num(10, '#c81c3a'), (-1.6, -.55, 1.95), (80, -7, 0), 1.45, back_='#6a1454'); pcard(num(3, '#1c62b8'), (1.6, -.75, 1.95), (80, 7, 0), 1.45, back_='#6a1454')
+    for c, x, y, n in (('#d8281c', -.45, -2.6, 5), ('#1c5ad8', .5, -2.5, 7), ('#f0b01c', -1.5, -2.9, 3), ('#1f9a4a', 1.5, -2.9, 4)): stack(c, x, y, n)
+    light('AREA', (-4, -6, 5), 950, '#fff0e0', 2, (0, 0, .6)); light('AREA', (5, 1, 4), 520, '#ff9ae0', 3, (0, 0, .8))
+def seotda():
+    sky('studio_small_09', .75, 60, '#14283c'); cam((0, -9.8, 2.7), (0, 0, .85), 46); back(rays('#1c6a8a', '#0c2c44', 18, 1.0, 0, -.3), 13, 34); box(60, 40, .1, mat('#8a1a20', .95, sheen=.8, noise=40), (0, 8, -1.6), r=0)
+    hanjang(8, (-.98, -.7, .95), (82, -9, 0), 3.0); hanjang(28, (1.0, -1.0, 1.0), (82, 9, 0), 3.0)
+    for i, c in enumerate((0, 4, 12, 16, 20, 24, 32, 36)): hanjang(c, (-3.1 + (i % 4) * 2.05 + R.uniform(-.1, .1), -1.3 + (i // 4) * 2.3, -1.5 + .03 * (i % 3)), (0, 0, R.uniform(-28, 28)), 1.5)
+    for i in range(16): coin((R.uniform(-2.9, 2.9), R.uniform(-3.3, -2.3), -1.48 + R.uniform(0, .2)), (R.uniform(-12, 12), R.uniform(-12, 12), 0), .3)
+    for x, y, z in ((-2.7, -.6, 1.9), (2.75, -.5, 2.2), (-2.6, -1.6, .3), (2.6, -1.8, .2)): coin((x, y, z), (R.uniform(50, 80), R.uniform(-50, 50), 0), .34)
+    light('AREA', (-4, -6, 6), 900, '#fff4e0', 2, (0, 0, .6)); light('AREA', (5, 1, 4), 500, '#80d8ff', 3, (0, 0, .8))
+def hula():
+    sky('studio_small_09', .9, 60, '#f0a02c'); cam((0, -10, 2.6), (0, 0, .85), 46); back(rays('#ffb43a', '#f0701c', 16, 1.0, 0, -.3), 13, 34); box(60, 40, .1, mat('#1f8a7a', .95, sheen=.7, noise=40), (0, 8, -1.56), r=0)
+    for i, s_ in enumerate((0, 1, 2, 3)): t = (i - 1.5) * 17; card('7', s_, (math.sin(math.radians(t)) * 3.1, .2 - i * .1, -1.75 + math.cos(math.radians(t)) * 3.1), (84, t, 0), 1.9)
+    F = ('#ff5a8a', '#ffd23a', '#ff7a2c', '#fff6f0', '#e8407a')
+    for i in range(17):
+        a = -2.9 + i * .363; x, z = a, -.95 + .07 * a * a; c = mat(F[i % 5], .55, sss=.25)
+        for k in range(5): t = k * 72; ball(.17, c, (x + math.sin(math.radians(t)) * .17, -2.5 + abs(a) * .2, z + math.cos(math.radians(t)) * .17), (1, .45, 1))
+        ball(.09, mat('#ffe04a', .5), (x, -2.6 + abs(a) * .2, z))
+    for i, r_ in enumerate(('4', '5', '6')): card(r_, 1, (-2.2 + i * .5, 2.4 - i * .1, -1.45 + i * .03), (0, 0, 8), 1.4)
+    light('AREA', (-4, -6, 6), 900, '#fff4e0', 2, (0, 0, .6)); light('AREA', (5, 1, 4), 500, '#ffd0a0', 3, (0, 0, .8))
+def domino():
+    sky('studio_small_09', .7, 60, '#16323c'); cam((0, -10, 3.4), (0, 0, .7), 46); back(rays('#2c8a94', '#103c4a', 16, .95, 0, -.3), 13, 34); box(60, 40, .1, mat(tex='oak_veneer_01', scale=.2, tint='#a8703a'), (0, 8, -1.56), r=0)
+    G = {0: [], 1: [(0, 0)], 2: [(-1, 1), (1, -1)], 3: [(-1, 1), (0, 0), (1, -1)], 4: [(-1, 1), (1, 1), (-1, -1), (1, -1)], 5: [(-1, 1), (1, 1), (0, 0), (-1, -1), (1, -1)], 6: [(-1, 1), (1, 1), (-1, 0), (1, 0), (-1, -1), (1, -1)]}; iv, bk = mat('#fff8e8', .2, coat=1, sss=.2), mat('#14161e', .2, coat=1)
+    def tile(a, b, loc, rot, s=1):
+        o = [box(1, 2, .3, iv, r=.1), box(.86, .035, .02, bk, (0, 0, .15), r=.005), ball(.07, mat('#e2a736', .24, 1), (0, 0, .15), (1, 1, .4))]
+        for n, y0 in ((a, .5), (b, -.5)): o += [ball(.095, bk, (x * .27, y0 + y * .27, .145), (1, 1, .28)) for x, y in G[n]]
+        g = G_(o); g.location = loc; g.rotation_euler = [math.radians(v) for v in rot]; g.scale = (s,) * 3; return g
+    tile(6, 6, (0, -1.1, 1.0), (80, 0, 0), 1.35); tile(5, 3, (-1.75, -.5, .85), (80, -14, 8), 1.25); tile(4, 1, (1.75, -.5, .85), (80, 14, -8), 1.25)
+    for i in range(9): a = -1.25 + i * .31; tile((i * 3) % 7, (i * 5) % 7, (math.sin(a) * 3.3, 4.2 - math.cos(a) * 1.4, -.5), (90 - 14 - i * 1.2, 0, math.degrees(-a) * .6), .98)
+    for a, b, x, y, r_ in ((3, 2, -2.3, -2.7, 80), (2, 2, -.95, -2.85, 4), (2, 6, .35, -2.75, 94), (6, 1, 2.2, -2.75, 86)): tile(a, b, (x, y, -1.34), (0, 0, r_), .86)
+    light('AREA', (-4, -6, 6), 900, '#fff4e0', 2, (0, 0, .6)); light('AREA', (5, 1, 4), 500, '#9af0ff', 3, (0, 0, .8))
+
 if __name__ == '__main__':
     out, w, spp, *ids = sys.argv[1:]; os.makedirs(out, exist_ok=True)
-    for i in ids or 'yacht liar onecard snakes omok connect4 reversi tour runs west isle gems rail herd vault pearl snack mine fence bell letter paper mosaic shapes spot ice quest castle kaiju coup ruins realm climb ranks colors lobo bugs clue dig chess janggi baduk yut flick thief nope line pirate mancala star trek slap sea seq gostop'.split():
+    for i in ids or 'yacht liar onecard snakes omok connect4 reversi tour runs west isle gems rail herd vault pearl snack mine fence bell letter paper mosaic shapes spot ice quest castle kaiju coup ruins realm climb ranks colors lobo bugs clue dig chess janggi baduk yut flick thief nope line pirate mancala star trek slap sea seq gostop blackjack holdem indian seotda hula domino'.split():
         s = reset(); R.seed(4)
         _die = globals().get('_die', {}); import kit; kit._die.clear()
         try: globals()[i]()

@@ -37,8 +37,8 @@ type Snap = GameSnapshot; type Send = (a: unknown) => void;
 const glass = new Map<string, THREE.MeshPhysicalMaterial>();
 /** 유리구슬처럼 맑게 비치는 재질 */
 const clear = (c: string) => { let m = glass.get(c); if (!m) glass.set(c, (m = new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.04, emissive: c, emissiveIntensity: 0.14, envMapIntensity: 1.3 }))); return m; };
-const disc = (c: string, r = 0.3, h = 0.09) => mesh(new THREE.LatheGeometry([[0, 0], [r * 0.86, 0], [r, h * 0.3], [r, h * 0.7], [r * 0.86, h], [r * 0.6, h * 0.86], [0, h * 0.86]].map(([x, y]) => new THREE.Vector2(x, y)), 40), clear(c));
-const panel = (c: Ctx, W: number, H: number, color: string) => { c.fillStyle = color; c.fillRect(0, 0, 7, H); void W; };
+export const disc = (c: string, r = 0.3, h = 0.09) => mesh(new THREE.LatheGeometry([[0, 0], [r * 0.86, 0], [r, h * 0.3], [r, h * 0.7], [r * 0.86, h], [r * 0.6, h * 0.86], [0, h * 0.86]].map(([x, y]) => new THREE.Vector2(x, y)), 40), clear(c));
+export const panel = (c: Ctx, W: number, H: number, color: string) => { c.fillStyle = color; c.fillRect(0, 0, 7, H); void W; };
 
 // ── 사양할게요 ──────────────────────────────────
 const tone = (n: number) => `hsl(${128 - ((n - 3) / 32) * 128} 68% ${44 - (n > 12 && n < 24 ? 4 : 0)}%)`, deep = (n: number) => `hsl(${128 - ((n - 3) / 32) * 128} 80% 24%)`;
@@ -317,9 +317,9 @@ export class SeqTable extends TableView<SeqView> {
 
 // ── 고스톱 ─────────────────────────────────────
 const HW = 0.84, HH = 1.29, hwa = new Map<number, THREE.Texture>();
-const hwatuMap = (c: number) => { let t = hwa.get(c); if (!t) { t = twin(texture('tex/hwatu')); t.repeat.set(1 / 12, 1 / 5); const [x, y] = c < 0 ? [0, 4] : [monthOf(c), c % 4]; t.offset.set(x / 12, 1 - (y + 1) / 5); hwa.set(c, t); } return t; };
+export const hwatuMap = (c: number) => { let t = hwa.get(c); if (!t) { t = twin(texture('tex/hwatu')); t.repeat.set(1 / 12, 1 / 5); const [x, y] = c < 0 ? [0, 4] : [monthOf(c), c % 4]; t.offset.set(x / 12, 1 - (y + 1) / 5); hwa.set(c, t); } return t; };
 /** 화투는 트럼프보다 두껍고 모서리가 각지다 */
-const hwatu = (c: number) => { const g = flat(hwatuMap(c), hwatuMap(-1), HW, HH), e = mesh(rbox(HW * 0.995, HH * 0.995, 0.03, 0.012), paint('#a81814', 0.45), 0, 0, -0.019); (g.children[1] as THREE.Mesh).position.z = -0.038; g.add(e); return g; };
+export const hwatu = (c: number) => { const g = flat(hwatuMap(c), hwatuMap(-1), HW, HH), e = mesh(rbox(HW * 0.995, HH * 0.995, 0.03, 0.012), paint('#a81814', 0.45), 0, 0, -0.019); (g.children[1] as THREE.Mesh).position.z = -0.038; g.add(e); return g; };
 const SORTS = ['gwang', 'yeol', 'tti', 'pi'] as const;
 export class GostopTable extends TableView<GoView> {
   private slots: number[] = Array(12).fill(-1); private deal = 0; private seen = -1; private fresh = false; private held = new Map<number, P3>();

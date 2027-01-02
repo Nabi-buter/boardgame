@@ -104,6 +104,20 @@ import { cardName as trekName, fitsRow, landOf, numOf, worth as trekWorth } from
 import type { TrekView } from '../../shared/games/trek.ts';
 import { HUE, digSpots } from '../three/views/korea.ts';
 import type { DigSel } from '../three/views/korea.ts';
+import { options as betOptions, potOf } from '../../shared/games/bets.ts';
+import type { Bets } from '../../shared/games/bets.ts';
+import { MIN as JACKMIN, ROUNDS as JACKR, canDouble, canSplit, count, natural } from '../../shared/games/blackjack.ts';
+import type { JackView } from '../../shared/games/blackjack.ts';
+import { GOAL as DOMG, spots as domSpots } from '../../shared/games/domino.ts';
+import type { DominoView } from '../../shared/games/domino.ts';
+import { HANDS as HOLD } from '../../shared/games/holdem.ts';
+import type { HoldemView } from '../../shared/games/holdem.ts';
+import { HANDS as HULAH, fits as meldFits, hulaName, isMeld, melds, sumOf } from '../../shared/games/hula.ts';
+import type { HulaView } from '../../shared/games/hula.ts';
+import { HANDS as INDH, numOf as indNum } from '../../shared/games/indian.ts';
+import type { IndianView } from '../../shared/games/indian.ts';
+import { HANDS as SEOH, mon as seoMon, seotdaHand } from '../../shared/games/seotda.ts';
+import type { SeotdaView } from '../../shared/games/seotda.ts';
 import { GEM_ICON, ROLE_ICON } from '../three/views/cards.ts';
 import { runsDraft, runsMove, sortRack } from '../three/views/tiles.ts';
 
@@ -578,7 +592,66 @@ function Gostop({ v, mine, g }: P<GoView>) {
   const bomb = c !== undefined && v.hand.filter((x) => monthOf(x) === monthOf(c)).length === 3 && v.floor.filter((x) => monthOf(x) === monthOf(c)).length === 1, ch = c === undefined ? null : choice(v.floor, c), f = c === undefined ? 0 : v.floor.filter((x) => monthOf(x) === monthOf(c)).length;
   return <><T>{c === undefined ? <>낼 카드를 골라 주세요 <small>초록 테두리는 맞는 짝이 있어요</small></> : ch ? `${hwaName(c)}: 바닥에서 가져갈 카드를 골라 주세요` : `${hwaName(c)}${f ? '' : ' · 맞는 짝이 없어 바닥에 놓여요'}`} {s}</T>{(c !== undefined || v.skip[me!] > 0) && <Row>{bomb && <B k="red" big on={() => act({ t: 'bomb', month: monthOf(c!) })}>폭탄!</B>}{ch ? ch.map((x) => <B on={() => act({ t: 'play', card: c, take: x })}>{hwaName(x)} 먹기</B>) : c !== undefined && <B k={bomb ? 'white' : 'red'} big on={() => act({ t: 'play', card: c })}>{f ? '먹기' : '내기'}</B>}{v.skip[me!] > 0 && <B big on={() => act({ t: 'turn' })}>더미만 뒤집기</B>}</Row>}</>;
 }
-export const PROMPTS: Record<string, (p: P<any>) => ComponentChildren> = { tour: Tour, runs: Runs, west: West, isle: Isle, gems: Gems, rail: Rail, herd: Herd, snack: Snack, vault: Vault, pearl: Pearl, mine: Mine, fence: Fence, bell: Bell, letter: Letter, paper: Paper, mosaic: Mosaic, shapes: Shapes, spot: Spot, ice: Ice, quest: Quest, castle: Castle, kaiju: Kaiju, coup: Coup, ruins: Ruins, realm: Realm, climb: Climb, ranks: Ranks, colors: Colors, lobo: Lobo, bugs: Bugs, clue: Clue, dig: Dig, chess: Chess, janggi: Janggi, baduk: Baduk, yut: Yut, flick: Flick, thief: Thief, nope: Nope, line: LineP, pirate: Pirate, mancala: Mancala, star: Star, trek: Trek, slap: Slap, sea: Sea, seq: Seq, gostop: Gostop };
+/** 홀덤, 섯다, 인디언 포커가 함께 쓰는 걸기 버튼 */
+function BetRow({ b, me }: { b: Bets; me: number }) {
+  const o = betOptions(b, me), to = Math.max(o.min, Math.min(o.max, (sel.value?.to as number | undefined) ?? o.min)), set = (n: number) => { sel.value = { to: Math.max(o.min, Math.min(o.max, Math.round(n))) }; }, pot = potOf(b), all = to === b.bet[me] + b.stack[me];
+  return <>
+    {o.can && <div class="stake"><button class="btn white" aria-label="하나 줄이기" disabled={to <= o.min} onClick={() => set(to - 1)}>−</button><input type="range" aria-label="걸 칩" min={o.min} max={o.max} value={to} onInput={(e) => set(+e.currentTarget.value)} /><button class="btn white" aria-label="하나 늘리기" disabled={to >= o.max} onClick={() => set(to + 1)}>+</button></div>}
+    {o.can && o.max - o.min > 3 && <span class="sorts"><button class="link" onClick={() => set(b.high + pot / 2)}>판돈의 반</button><button class="link" onClick={() => set(b.high + pot)}>판돈만큼</button><button class="link" onClick={() => set(o.max)}>최대</button></span>}
+    {o.can && <B k="red" big on={() => act({ t: 'raise', to })}>{all ? `올인 ${to}개` : b.high ? `${to}개로 올리기` : `${to}개 걸기`}</B>}
+    <Row><B k="blue" big on={() => act({ t: 'call' })}>{o.call ? (o.call === b.stack[me] ? `올인 콜 ${o.call}개` : `콜 ${o.call}개`) : '체크'}</B><B big on={() => act({ t: 'fold' })}>다이</B></Row>
+  </>;
+}
+const potWin = (g: GameSnapshot, won: number[], seats: number[], names: (string | null)[] | null) => { const nm = (i: number) => (i === g.mySeat ? '나' : g.seats[i].name); return seats.map((i) => `${nm(i)}${names?.[i] ? ` ${names[i]}` : ''} +${won[i]}개`).join(', '); };
+function Holdem({ v, mine, g }: P<HoldemView>) {
+  const me = g.mySeat, r = <small>{v.hand}/{HOLD}판 · 판돈 {potOf(v.b)}개</small>;
+  if (v.phase === 'end') return <><T>{potWin(g, v.win!.won, v.win!.seats, v.win!.names)} <small>{v.hand}/{HOLD}판</small></T>{mine && <B k="red" big on={() => act({ t: 'next' })}>다음 판</B>}</>;
+  if (!mine) return <T>{me !== null && v.b.fold[me] && v.b.put[me] > 0 ? '이번 판은 접었어요. ' : ''}{wait(g)} {r}</T>;
+  return <><T>{['첫 두 장을 보고 정해요', '플롭! 카드 세 장이 나왔어요', '턴! 네 번째 카드예요', '리버! 마지막 카드예요'][v.street]} {r}</T><BetRow b={v.b} me={me!} /></>;
+}
+function Indian({ v, mine, g }: P<IndianView>) {
+  const me = g.mySeat, r = <small>{v.hand}/{INDH}판 · 판돈 {potOf(v.b)}개</small>;
+  if (v.phase === 'end') { const c = me === null ? -1 : v.card[me]; return <><T>{potWin(g, v.win!.won, v.win!.seats, null)} {c !== null && c >= 0 && <small>내 숫자는 {indNum(c)}였어요{v.win!.fine[me!] ? `. 10을 들고 접어서 벌칙 ${v.win!.fine[me!]}개!` : ''}</small>}</T>{mine && <B k="red" big on={() => act({ t: 'next' })}>다음 판</B>}</>; }
+  if (!mine) return <T>{me !== null && v.b.fold[me] && v.b.put[me] > 0 ? '이번 판은 접었어요. ' : ''}{wait(g)} {r}</T>;
+  const top = Math.max(...v.card.map((c, i) => (i !== me && c !== null && c >= 0 && !v.b.fold[i] ? indNum(c) : 0)));
+  return <><T>상대 가운데 가장 큰 수는 {top}. 내 수는 더 클까요? {r}</T><BetRow b={v.b} me={me!} /></>;
+}
+function Seotda({ v, mine, g }: P<SeotdaView>) {
+  const me = g.mySeat, my = me === null ? null : v.cards[me], r = <small>{v.hand}/{SEOH}판 · 판돈 {potOf(v.b)}개</small>;
+  if (v.phase === 'end') return <><T>{potWin(g, v.win!.won, v.win!.seats, v.win!.names)} <small>{v.hand}/{SEOH}판</small></T>{mine && <B k="red" big on={() => act({ t: 'next' })}>다음 판</B>}</>;
+  if (!mine) return <T>{me !== null && v.b.fold[me] && v.b.put[me] > 0 ? '이번 판은 죽었어요. ' : ''}{wait(g)} {r}</T>;
+  return <><T>{my!.length === 2 ? <>내 패는 <b>{seotdaHand(my![0], my![1]).name}</b></> : `첫 장은 ${seoMon(my![0])}월. 한 장 더 받기 전에 걸어요`} {r}</T><BetRow b={v.b} me={me!} /></>;
+}
+function Blackjack({ v, mine, g }: P<JackView>) {
+  const me = g.mySeat, r = <small>{v.round}/{JACKR}판</small>;
+  if (v.phase === 'end') { const q = me === null ? 0 : v.gain[me], d = count(v.dealer).n; return <><T>딜러 {natural(v.dealer) ? '블랙잭' : d > 21 ? `${d}, 버스트!` : d} · {me !== null && v.boxes[me].length > 0 && <b>{q > 0 ? `칩 +${q}개!` : q ? `칩 ${q}개` : '비겼어요'}</b>} {r}</T>{mine && <B k="red" big on={() => act({ t: 'next' })}>다음 판</B>}</>; }
+  if (!mine) return <T>{v.phase === 'bet' ? (me !== null && v.bets[me] ? `칩 ${v.bets[me]}개를 걸었어요. ` : '') + '다른 사람들이 거는 중이에요' : wait(g)} {r}</T>;
+  if (v.phase === 'bet') { const x = v.stack[me!], lo = Math.min(JACKMIN, x), n = Math.max(lo, Math.min(x, (sel.value?.n as number | undefined) ?? Math.min(10, x))), set = (k: number) => { sel.value = { n: Math.max(lo, Math.min(x, k)) }; }; return <><T>칩을 얼마나 걸까요? {r}</T><div class="stake"><button class="btn white" aria-label="다섯 개 줄이기" disabled={n <= lo} onClick={() => set(n - 5)}>−</button><input type="range" aria-label="걸 칩" min={lo} max={x} value={n} onInput={(e) => set(+e.currentTarget.value)} /><button class="btn white" aria-label="다섯 개 늘리기" disabled={n >= x} onClick={() => set(n + 5)}>+</button></div><B k="red" big on={() => act({ t: 'bet', n })}>칩 {n}개 걸기 <small>가진 칩 {x}개</small></B></>; }
+  const b = v.boxes[me!][v.at], c = count(b.cards);
+  return <><T>{v.boxes[me!].length > 1 && `${v.at + 1}번째 묶음 · `}내 합은 <b>{c.n}</b>{c.soft && <small> A를 1로 바꿀 수 있어요</small>}. 더 받을까요?</T><Row><B k="red" big on={() => act({ t: 'hit' })}>한 장 더 (히트)</B><B k="blue" big on={() => act({ t: 'stand' })}>그만 (스탠드)</B>{canDouble(v, me!, b) && <B on={() => act({ t: 'double' })}>더블 <small>{b.bet}개 더 걸고 딱 한 장</small></B>}{canSplit(v, me!, b) && <B on={() => act({ t: 'split' })}>나누기 (스플릿)</B>}</Row></>;
+}
+function Hula({ v, mine, g }: P<HulaView>) {
+  const me = g.mySeat, nm = (i: number) => (i === me ? '나' : g.seats[i].name), at = (sel.value?.cards ?? []) as number[], r = <small>{v.round}/{HULAH}판{me !== null && ` · 내 패 합 ${sumOf(v.hand)}`}</small>;
+  if (v.phase === 'end') { const e = v.end!; return <><T>{e.kind === 'hula' ? `${nm(e.seat!)} 훌라! 벌점이 두 배예요` : e.kind === 'out' ? `${e.seat === me ? '내가' : `${nm(e.seat!)}님이`} 손을 다 비웠어요!` : e.kind === 'deck' ? '더미가 떨어졌어요' : e.trap ? `${nm(e.seat!)} 스톱 실패, 바가지!` : `${nm(e.seat!)} 스톱 성공!`} <small>{e.gain.map((x, i) => `${nm(i)} +${x}`).join(' · ')}</small></T>{mine && <B k="red" big on={() => act({ t: 'next' })}>다음 판</B>}</>; }
+  if (!mine) return <T>{wait(g)} {r}</T>;
+  const top = v.drop[v.drop.length - 1], reg = v.reg[me!];
+  if (v.phase === 'draw') {
+    const ok = top !== undefined && at.length > 0 && isMeld([...at, top]), on = top !== undefined && reg ? v.melds.flatMap((m, i) => (meldFits(m, top) ? [i] : [])) : [], all = top === undefined ? undefined : melds([...v.hand, top]).find((m) => m.includes(top) && m.length > 1);
+    return <><T>{at.length ? (ok ? '버린 카드와 묶음이 돼요!' : '고른 카드는 버린 카드와 묶음이 안 돼요') : '카드를 가져와 주세요'} {r}</T><Row><B k={ok ? 'white' : 'red'} big on={() => act({ t: 'draw' })}>더미에서 가져오기</B>{ok ? <B k="red" big on={() => act({ t: 'thanks', cards: at })}>땡큐로 등록</B> : all && <B k="blue" on={() => (sel.value = { cards: all.filter((c) => c !== top) })}>땡큐할 카드 고르기</B>}{on.map((i) => <B k="blue" on={() => act({ t: 'thanks', cards: [], meld: i })}>{hulaName(top)} 땡큐로 붙이기</B>)}{reg && <B on={() => act({ t: 'stop' })}>스톱 <small>내 합이 가장 작으면 승리</small></B>}</Row></>;
+  }
+  const good = isMeld(at), one = at.length === 1 ? at[0] : undefined, on = one !== undefined && reg ? v.melds.flatMap((m, i) => (meldFits(m, one) ? [i] : [])) : [], can = melds(v.hand)[0];
+  return <><T>{!at.length ? '등록하거나, 한 장을 버리면 차례가 끝나요' : good ? `${[...at].sort((a, b) => a - b).map(hulaName).join(' ')}: 등록할 수 있어요` : on.length ? `${hulaName(one!)}: 깔린 묶음에 붙일 수 있어요` : one !== undefined ? `${hulaName(one)} 버릴까요?` : '같은 숫자나 같은 무늬 연속으로 3장을 모아요'} {r}</T><Row>{good && <B k="red" big on={() => act({ t: 'meld', cards: at })}>등록하기</B>}{on.map((i) => <B k="blue" big on={() => act({ t: 'add', card: one, meld: i })}>{v.melds[i].cards.slice(0, 2).map(hulaName).join(' ')}… 에 붙이기</B>)}{one !== undefined && <B k={good || on.length ? 'white' : 'red'} big on={() => act({ t: 'drop', card: one })}>버리기</B>}{!at.length && can && <B k="blue" on={() => (sel.value = { cards: can })}>등록할 묶음 찾기</B>}</Row></>;
+}
+function Domino({ v, mine, g }: P<DominoView>) {
+  const me = g.mySeat, who = (i: number) => (i === me ? '내가' : `${g.seats[i].name}님이`), at = sel.value?.tile as number | undefined, r = <small>{v.round}번째 판 · {DOMG}점 먼저</small>;
+  if (v.phase === 'end') { const w = v.win!; return <><T>{w.seat === null ? '모두 막히고 눈도 같아서 비겼어요' : `${who(w.seat)} ${w.blocked ? '남은 눈이 가장 적어요!' : '손을 비웠어요!'} +${w.points}점`}</T>{mine && <B k="red" big on={() => act({ t: 'next' })}>다음 판</B>}</>; }
+  if (!mine) return <T>{wait(g)} {r}</T>;
+  const can = v.hand.some((t) => domSpots(v.chain, t).length);
+  if (!can) return <><T>{v.pool ? '놓을 타일이 없어요. 놓을 수 있을 때까지 가져와요' : '놓을 타일도, 가져올 타일도 없어요'} {r}</T>{v.pool ? <B k="red" big on={() => act({ t: 'draw' })}>한 장 가져오기 <small>남은 타일 {v.pool}</small></B> : <B k="red" big on={() => act({ t: 'pass' })}>패스</B>}</>;
+  const sp = at === undefined ? [] : domSpots(v.chain, at);
+  return <><T>{at === undefined ? (v.chain.length ? `양 끝의 눈은 ${v.chain[0].a}과 ${v.chain[v.chain.length - 1].b}. 같은 눈이 있는 타일을 골라요`.replace(/([2459])과/, '$1와') : '처음 놓을 타일을 골라 주세요') : !v.chain.length ? '이 타일로 시작할까요?' : '어느 끝에 붙일까요?'} {r}</T>{at !== undefined && <Row>{sp.map((e) => <B k="red" big on={() => act({ t: 'play', tile: at, end: e })}>{!v.chain.length ? '놓기' : `${e === 'l' ? v.chain[0].a : v.chain[v.chain.length - 1].b} 쪽에 놓기${sp.length > 1 && v.chain[0].a === v.chain[v.chain.length - 1].b ? (e === 'l' ? ' (처음)' : ' (끝)') : ''}`}</B>)}</Row>}</>;
+}
+export const PROMPTS: Record<string, (p: P<any>) => ComponentChildren> = { tour: Tour, runs: Runs, west: West, isle: Isle, gems: Gems, rail: Rail, herd: Herd, snack: Snack, vault: Vault, pearl: Pearl, mine: Mine, fence: Fence, bell: Bell, letter: Letter, paper: Paper, mosaic: Mosaic, shapes: Shapes, spot: Spot, ice: Ice, quest: Quest, castle: Castle, kaiju: Kaiju, coup: Coup, ruins: Ruins, realm: Realm, climb: Climb, ranks: Ranks, colors: Colors, lobo: Lobo, bugs: Bugs, clue: Clue, dig: Dig, chess: Chess, janggi: Janggi, baduk: Baduk, yut: Yut, flick: Flick, thief: Thief, nope: Nope, line: LineP, pirate: Pirate, mancala: Mancala, star: Star, trek: Trek, slap: Slap, sea: Sea, seq: Seq, gostop: Gostop, blackjack: Blackjack, holdem: Holdem, indian: Indian, seotda: Seotda, hula: Hula, domino: Domino };
 export function note(g: GameSnapshot, i: number): string | null {
   const v = g.view;
   switch (g.id) {
@@ -627,6 +700,10 @@ export function note(g: GameSnapshot, i: number): string | null {
     case 'slap': return v.down[i] ? `${v.down[i]}장` : '0장!';
     case 'sea': return v.ready[i] ? `남은 배 ${5 - v.sunk[i].length}` : '배치 중';
     case 'seq': return `${'파빨초'[teamOf(i, v.counts.length)]}${teamOf(i, v.counts.length) === 1 ? '강' : teamOf(i, v.counts.length) ? '록' : '랑'} ${v.rows.filter((r: { team: number }) => r.team === teamOf(i, v.counts.length)).length}줄`;
+    case 'blackjack': return v.stack[i] || v.boxes[i].length ? `칩 ${v.stack[i]}` : '탈락';
+    case 'holdem': case 'indian': case 'seotda': return v.b.stack[i] || v.b.put[i] ? `칩 ${v.b.stack[i]}` : '탈락';
+    case 'hula': return `벌점 ${v.score[i]}`;
+    case 'domino': return `${v.score[i]}점`;
     case 'gostop': return `${v.score[i]}점`;
     case 'thief': return v.out.includes(i) ? `${v.out.indexOf(i) + 1}등` : `${v.counts[i]}장`;
     default: return null;
