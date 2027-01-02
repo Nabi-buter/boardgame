@@ -40,6 +40,8 @@ export const sel = signal<any>(null);
 export const rack = signal<[number[], number[]] | null>(null);
 /** 주사위 굴림 등 연출이 끝날 때까지 true */
 export const busy = signal(false);
+/** 결과 창을 띄울 때가 됐는지 */
+export const resultReady = signal(false);
 
 let n = 0;
 export function say(text: string) {

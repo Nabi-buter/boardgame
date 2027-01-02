@@ -1,33 +1,33 @@
 import { effect, untracked } from '@preact/signals';
 import { render } from 'preact';
 import { gameInfo, fits, CATALOG, sortGames } from '../shared/catalog.ts';
-import { ENGINES } from '../shared/games/index.ts';
+import { loadRest, opening, pack, prepare, readyFor } from './load.ts';
 import { savedSort, send, start } from './net.ts';
 import { sfx } from './sound.ts';
-import { SHELF, busy, myTurn, omokGhost, openBox, room, say, sel, sevenCard, shelfCount, shelfPage, shelfSort, trouble } from './state.ts';
+import { SHELF, busy, myTurn, omokGhost, openBox, rack, resultReady, room, say, sel, sevenCard, shelfCount, shelfPage, shelfSort, trouble, yachtKeep } from './state.ts';
 import './style.css';
 import { preload } from './three/assets.ts';
 import { Stage } from './three/stage.ts';
-import { App, resultReady } from './ui/app.tsx';
+import { touch } from './three/util.ts';
+import { App } from './ui/app.tsx';
 import { bindStage } from './ui/stage-link.ts';
 
 async function boot() {
-  const root = document.getElementById('ui')!, bar = root.querySelector('.loading');
-  // 표지를 그리기 전에 그림과 글꼴이 있어야 한다
-  const art = preload((k) => { if (bar) bar.textContent = `보드게임을 꺼내는 중… ${Math.round(k * 100)}%`; });
-  await Promise.race([document.fonts.load('40px "Black Han Sans"', '보드게임방'), new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
+  const root = document.getElementById('ui')!;
+  shelfSort.value = savedSort();
+  // 메뉴부터 띄우고 방에도 바로 들어갈 수 있게 한다. 3D 방은 그사이 꾸민다
+  try { sessionStorage.removeItem('boot'); } catch { /* 저장이 막힌 브라우저 */ }
+  root.textContent = '';
+  render(<App />, root);
+  void start();
+  const font = Promise.race([document.fonts.load('40px "Black Han Sans"', '보드게임방'), new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
+  const fail = (text: string, e: unknown) => { console.error(e); opening.value = null; trouble.value = text; };
   let stage: Stage;
-  try { await art; } catch (e) {
-    console.error(e);
-    root.innerHTML = '<p class="loading">그림을 다 받지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p>';
-    return;
-  }
+  try { await Promise.all([font, preload(sortGames(CATALOG, shelfSort.value).slice(0, SHELF).map((g) => g.id), (k) => { opening.value = k; })]); }
+  catch (e) { return fail('그림을 다 받지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.', e); }
   try { stage = new Stage(document.getElementById('stage') as HTMLCanvasElement); }
-  catch (e) {
-    console.error(e);
-    root.innerHTML = '<p class="loading">이 브라우저에서는 3D 화면(WebGL)을 켤 수 없어요. 다른 브라우저로 열어 주세요.</p>';
-    return;
-  }
+  catch (e) { return fail('이 브라우저에서는 3D 화면(WebGL)을 켤 수 없어요. 다른 브라우저로 열어 주세요.', e); }
+  opening.value = null;
   bindStage(stage);
   // 아이패드는 다른 앱에 오래 있으면 3D 화면을 거두어 간다. 스스로 돌아오지 않으면 알려 준다
   const canvas = document.getElementById('stage')!;
@@ -43,7 +43,9 @@ async function boot() {
   // 방 상태 → 3D 장면
   let session = 0, resultTimer = 0, phase = '';
   effect(() => {
-    const r = room.value, g = r?.game ?? null;
+    const r = room.value, P = pack.value, held = !!r?.game && (!P || !readyFor.value.has(r.game.id)), g = held ? null : r?.game ?? null;
+    if (held) void prepare(r!.game!.id);
+    if (P) stage.views = P.VIEWS;
     if (phase !== (r?.phase ?? '')) { phase = r?.phase ?? ''; openBox.value = null; }
     stage.setMode(!r ? 'home' : r.phase);
     // 화면 쪽에서 읽는 '고르는 중' 값 때문에 장면이 통째로 다시 맞춰지지 않게 한다
@@ -53,11 +55,10 @@ async function boot() {
     stage.setMembers(r?.members ?? []);
     if ((g?.session ?? 0) !== session) { session = g?.session ?? 0; clearTimeout(resultTimer); resultReady.value = false; busy.value = false; omokGhost.value = null; sevenCard.value = null; }
     if (g?.result && !resultTimer) {
-      const wait = ENGINES[g.id].botDelay?.(g.view) ?? 1700;
+      const wait = P!.ENGINES[g.id].botDelay?.(g.view) ?? 1700;
       resultTimer = window.setTimeout(() => { resultReady.value = true; g.mySeat === null || g.result!.winners.includes(g.mySeat) ? sfx.win() : sfx.lose(); }, Math.max(1500, wait));
     } else if (!g?.result) { clearTimeout(resultTimer); resultTimer = 0; }
   });
-  shelfSort.value = savedSort();
   // 책장에는 고른 인원에 맞는 게임만
   effect(() => {
     const r = room.value;
@@ -73,7 +74,7 @@ async function boot() {
   });
   effect(() => {
     const id = openBox.value;
-    if (id) stage.showBox(id); else stage.closeBox();
+    if (id) { stage.showBox(id); void prepare(id, false); } else stage.closeBox();
   });
   // 주사위가 구르는 동안에는 다음 행동을 잠근다
   let roll = '', busyTimer = 0;
@@ -86,7 +87,7 @@ async function boot() {
     if (!key || fresh) return;
     busy.value = true;
     clearTimeout(busyTimer);
-    busyTimer = window.setTimeout(() => { busy.value = false; }, ['yacht', 'mine', 'kaiju', 'climb', 'clue'].includes(g!.id) ? 1050 : g!.id === 'tour' ? 2400 : ENGINES.snakes.botDelay!(g!.view) - 300);
+    busyTimer = window.setTimeout(() => { busy.value = false; }, ['yacht', 'mine', 'kaiju', 'climb', 'clue'].includes(g!.id) ? 1050 : g!.id === 'tour' ? 2400 : (pack.value?.ENGINES.snakes.botDelay?.(g!.view) ?? 2300) - 300);
   });
   // 차례나 단계가 바뀌면 고르던 것을 비운다
   let step = '';
@@ -94,6 +95,8 @@ async function boot() {
     const g = room.value?.game, key = g ? `${g.session}|${g.mySeat !== null && g.actors.includes(g.mySeat)}|${g.view.phase ?? ''}|${g.view.turn ?? ''}|${g.view.round ?? g.view.deal ?? ''}` : '';
     if (key !== step) { step = key; if (sel.peek()) sel.value = null; }
   });
+  // 고르는 값이 바뀌면 바로 그린다
+  effect(() => { void sel.value; void omokGhost.value; void yachtKeep.value; void sevenCard.value; void rack.value; void busy.value; touch(); });
   let mine = false;
   effect(() => { const t = myTurn.value; if (t && !mine && room.value?.game?.seats.length) sfx.turn(); mine = t; });
   let suggested = 0;
@@ -103,9 +106,7 @@ async function boot() {
     suggested = all.length;
   });
 
-  try { sessionStorage.removeItem('boot'); } catch { /* 저장이 막힌 브라우저 */ }
-  root.textContent = '';
-  render(<App />, root);
-  void start();
+  // 첫 화면이 그려진 다음 나머지를 받는다. 실패하면 게임을 열 때 다시 받는다
+  setTimeout(() => { loadRest().then(() => stage.warm(), (e) => console.error(e)); }, 300);
 }
 void boot();

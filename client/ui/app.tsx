@@ -7,22 +7,21 @@ import { DEMO, P2P, savedName, saveName, saveSort, send, saveLevel, savedLevel }
 import { isMuted, setMuted } from '../sound.ts';
 import { aiLevel, chat, connected, finding, game, isHost, me, myId, openBox, room, rooms, say, SHELF, shelfCount, shelfPage, shelfSort, toast, trouble } from '../state.ts';
 import { PLAYER_COLORS, seatColor } from '../three/util.ts';
-import { Room, spotOf, Actions, SidePanel, seatNote } from './play.tsx';
-import { Dock } from './dock.tsx';
-import { Manual } from './manual.tsx';
-import { isNarrow, theStage, useInset } from './stage-link.ts';
+import { Dot } from './dot.tsx';
+import { opening, pack, readyFor } from '../load.ts';
+import { handRect, isNarrow, theStage, useInset } from './stage-link.ts';
 
-export const resultReady = signal(false);
 const muted = signal(isMuted());
 const chatOpen = signal(false);
 
 export function App() {
-  const r = room.value;
+  const r = room.value, P = pack.value;
   return (
     <>
-      {!r ? <Home /> : <><TopBar />{r.phase === 'lobby' && <Lobby />}{r.phase === 'select' && <Select />}{r.phase === 'play' && <Play />}</>}
+      {!r ? <Home /> : <><TopBar />{r.phase === 'lobby' && <Lobby />}{r.phase === 'select' && <Select />}{r.phase === 'play' && (P && readyFor.value.has(r.game!.id) ? <P.Play /> : <p class="fetching" role="status">게임을 꺼내는 중…</p>)}</>}
       {openBox.value && <BoxPanel key={openBox.value} g={gameInfo(openBox.value)!} />}
       {r && chatOpen.value && <Chat />}
+      {opening.value !== null && <p class="opening" role="status">책장을 꾸미는 중… {Math.round(opening.value * 100)}%</p>}
       {toast.value && <div class="toast" role="status" key={toast.value.id}>{toast.value.text}</div>}
       {trouble.value && <div class="trouble" role="alert"><p>{trouble.value}</p><button class="btn red" onClick={() => location.reload()}>새로고침</button><button class="btn" onClick={() => (trouble.value = '')}>닫기</button></div>}
       {finding.value && !toast.value && <div class="toast" role="status">{finding.value}</div>}
@@ -108,7 +107,6 @@ function Find({ go }: Go) {
 function Seg<T>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label?: string }) {
   return <div class="seg" role="group" aria-label={label}>{options.map(([v, t]) => <button type="button" aria-pressed={v === value} onClick={() => onChange(v)}>{t}</button>)}</div>;
 }
-const Dot = ({ c }: { c: number | string }) => <i class="dot" style={{ background: typeof c === 'string' ? c : PLAYER_COLORS[c] }} />;
 function copyInvite() {
   const code = room.value!.code, text = DEMO ? code : `${location.origin}${location.pathname}#${code}`;
   // 휴대폰·아이패드에서는 이 화면을 떠나지 않고 바로 보낼 수 있는 공유 창을 연다. 방장이 다른 앱으로 넘어가면 방이 멈추기 때문이다
@@ -130,7 +128,7 @@ function TopBar() {
         <button class="chip code" onClick={copyInvite} title="초대 링크 복사">코드 {r.code}</button></div>
       <div class="bar-tools">
         {r.phase === 'play' && !openBox.value && <div class="seg small views" role="group" aria-label="시점">
-          <button onClick={() => theStage().setView('seat')}>내 자리</button><button onClick={() => theStage().setView('top')}>위에서</button><button onClick={() => theStage().setView('side')}>낮게</button></div>}
+          <button onClick={() => theStage()?.setView('seat')}>내 자리</button><button onClick={() => theStage()?.setView('top')}>위에서</button><button onClick={() => theStage()?.setView('side')}>낮게</button></div>}
         {g && <button class="tool" onClick={() => (openBox.value = openBox.value ? null : g.id)}>규칙</button>}
         {!DEMO && <button class="tool" aria-expanded={chatOpen.value} onClick={() => (chatOpen.value = !chatOpen.value)}>채팅{unread.value > 0 && <em>{unread.value}</em>}</button>}
         <button class="tool" aria-expanded={menu} onClick={() => setMenu(!menu)}>메뉴</button>
@@ -224,8 +222,8 @@ function BoxPanel({ g }: { g: GameInfo }) {
     const place = () => {
       if (!ref.current) return;
       const b = ref.current.getBoundingClientRect(), t = 64;
-      if (isNarrow()) theStage().setHandRect(0, t, innerWidth, b.top - t);
-      else theStage().setHandRect(0, t, b.left, innerHeight - t);
+      if (isNarrow()) handRect(0, t, innerWidth, b.top - t);
+      else handRect(0, t, b.left, innerHeight - t);
     };
     place();
     const ro = new ResizeObserver(place); ro.observe(ref.current!); addEventListener('resize', place);
@@ -250,42 +248,13 @@ function BoxPanel({ g }: { g: GameInfo }) {
           <div class="pick">{players.map((m) => { const on = here.includes(m.id); return <button aria-pressed={on} onClick={() => setSeated(on ? here.filter((x) => x !== m.id) : [...here, m.id])}><Dot c={m.color} />{m.name}</button>; })}</div>
           {smart && <><h2>AI 실력</h2><div class="seg small" role="group" aria-label="AI 실력">{['쉬움', '보통', '어려움'].map((x, i) => <button aria-pressed={aiLevel.value === i} onClick={() => setLevel(i)}>{x}</button>)}</div></>}
         </>}
-        <Manual g={g} />
+        {pack.value ? <pack.value.Manual g={g} /> : <p>설명서를 펴는 중…</p>}
       </div>
       <footer>
         {picking && isHost.value && <button class="btn red big" disabled={!ok} onClick={() => send({ t: 'start', game: g.id, players: here, level: aiLevel.value })}>{ok ? `${here.length}명이서 시작하기` : here.length < g.min ? `${g.min}명부터 할 수 있어요` : `${g.max}명까지만 앉을 수 있어요`}</button>}
         {picking && !isHost.value && !me.value?.spectator && <button class={`btn big ${mineRec ? 'white' : 'red'}`} onClick={() => send({ t: 'suggest', game: g.id })}>{mineRec ? '추천 취소' : '이 게임 추천하기'}</button>}
         <button class="btn white" onClick={() => (openBox.value = null)}>{picking ? '책장에 꽂기' : '닫기'}</button>
       </footer>
-    </section>
-  );
-}
-// ── 3단계: 플레이 ─────────────────────────────────
-function Play() {
-  const g = game.value!, strip = useInset<HTMLUListElement>('top');
-  // 이름표가 넘치면 지금 차례인 사람이 보이게 민다
-  useEffect(() => { const ul = strip.current, li = ul?.querySelector<HTMLElement>('.now'); if (ul && li && ul.scrollWidth > ul.clientWidth + 2) ul.scrollTo({ left: li.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2, behavior: 'smooth' }); }, [g.actors[0]]);
-  return (
-    <>
-      <ul class="strip" ref={strip}>{g.seats.map((s, i) => <li key={i} class={g.actors.includes(i) ? 'now' : ''}><Dot c={seatColor(g, i)} /><b>{s.name}</b><small>{seatNote(g, i)}</small></li>)}</ul>
-      {!openBox.value && <Dock key={g.session} g={g} />}
-      {g.id === 'yacht' && <SidePanel g={g} />}
-      {!openBox.value && (resultReady.value && g.result ? <ResultCard /> : <Actions g={g} />)}
-    </>
-  );
-}
-function ResultCard() {
-  const g = game.value!, res = g.result!, w = res.winners, r = room.value!;
-  const title = !w.length ? '무승부!' : g.mySeat !== null && w.includes(g.mySeat) ? '이겼어요!' : `${w.map((i) => g.seats[i].name).join(', ')} 승리!`;
-  const again = g.seats.map((s) => s.id).filter((id) => r.members.some((m) => m.id === id));
-  return (
-    <section class={`result aside ${spotOf(g.id)}`} role="dialog" aria-label="결과">
-      <Room key={g.id} id={g.id} />
-      <h1>{title}</h1>
-      <ul>{g.seats.map((s, i) => <li class={w.includes(i) ? 'win' : ''}><Dot c={seatColor(g, i)} /><b>{s.name}</b><span>{res.notes?.[i] ?? (w.includes(i) ? '승리' : '')}</span></li>)}</ul>
-      {isHost.value ? <div class="row"><button class="btn white big" onClick={() => send({ t: 'phase', phase: 'select' })}>다른 게임 고르기</button>
-        {fits(gameInfo(g.id)!, again.length) && <button class="btn red big" onClick={() => send({ t: 'start', game: g.id, players: again, level: g.level })}>한 판 더</button>}</div>
-        : <p class="wait">방장이 다음 게임을 고르고 있어요.</p>}
     </section>
   );
 }

@@ -7,8 +7,8 @@ import * as THREE from 'three';
 import { CATALOG } from '../../shared/catalog.ts';
 import { ENGINES } from '../../shared/games/index.ts';
 import { sel } from '../../client/state.ts';
-import { preload } from '../../client/three/assets.ts';
-import { VIEWS } from '../../client/three/stage.ts';
+import { ensureGame, preload, preloadRest } from '../../client/three/assets.ts';
+import { VIEWS } from '../../client/three/views/index.ts';
 import { stepTweens } from '../../client/three/util.ts';
 
 type Tri = { p: THREE.Vector3[]; n: THREE.Vector3; d: number; mesh: number; box: THREE.Box3 };
@@ -47,7 +47,7 @@ function fights(root: THREE.Object3D) {
 }
 
 const out = document.getElementById('out')!, lines: string[] = [], q = new URLSearchParams(location.search), ids = q.get('ids')?.split(',') ?? CATALOG.map((g) => g.id), log = (s: string) => { lines.push(s); out.textContent = lines.join('\n'); };
-await preload(() => {});
+await preload([], () => {}); await preloadRest(); for (const g of CATALOG) await ensureGame(g.id);
 const R = Math.random;
 for (const id of ids) {
   const g = CATALOG.find((x) => x.id === id)!, e = ENGINES[id], seen = new Map<string, string>(); let states = 0;

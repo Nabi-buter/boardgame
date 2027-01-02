@@ -1,15 +1,18 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { Insets, Stage } from '../three/stage.ts';
 
-let stage: Stage;
-export const bindStage = (s: Stage) => { stage = s; };
+/** 메뉴가 먼저 뜨고 3D 장면은 조금 뒤에 붙는다 */
+let stage: Stage | null = null;
+let hand: [number, number, number, number] | null = null;
+export const bindStage = (s: Stage) => { stage = s; push(); if (hand) s.setHandRect(...hand); };
 export const theStage = () => stage;
+export const handRect = (...r: [number, number, number, number]) => { hand = r; stage?.setHandRect(...r); };
 
 const parts = new Map<object, Partial<Insets>>();
 const push = () => {
   const sum: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
   for (const p of parts.values()) for (const k of Object.keys(p) as (keyof Insets)[]) sum[k] = Math.max(sum[k], p[k]!);
-  stage.setInsets(sum);
+  stage?.setInsets(sum);
 };
 /** 이 요소가 가리는 만큼 3D 장면을 비켜 준다. 넓은 화면과 좁은 화면에서 붙는 쪽이 다를 수 있다 */
 export function useInset<T extends HTMLElement>(wide: keyof Insets | null, narrow: keyof Insets | null = wide, phone: keyof Insets | null = narrow) {

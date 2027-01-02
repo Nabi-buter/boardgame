@@ -4,8 +4,9 @@ import type { GameSnapshot } from '../../../shared/protocol.ts';
 import { sfx } from '../../sound.ts';
 import { rack, sel } from '../../state.ts';
 import { image, texture } from '../assets.ts';
+import { drawn } from '../drawn.ts';
 import { cardShape } from '../pieces.ts';
-import { BODY, DISPLAY, FAN, INK, V, cancel, canvasTexture, ease, fanned, mesh, moveTo, moving, tween } from '../util.ts';
+import { BODY, DISPLAY, FAN, INK, V, cancel, canvasTexture, ease, fanned, mesh, moveTo, moving, touch, tween } from '../util.ts';
 import type { Ctx } from '../util.ts';
 import { GameView, findUp } from './view.ts';
 
@@ -55,6 +56,7 @@ export abstract class TableView<S = any> extends GameView {
   update(s: GameSnapshot, first: boolean) { untracked(() => { this.snap = s; this.onState(s.view as S, first); this.ready = true; this.sync(first); }); }
   protected redraw() { if (this.ready) this.sync(false); }
   private sync(first: boolean) {
+    touch();
     const want = this.layout(this.v), ids = new Set(want.map((p) => p.id));
     let moved = 0;
     for (const p of want) {
@@ -137,12 +139,7 @@ function haloGeo([w, h, kind]: [number, number, string?]) {
 }
 
 // ── 카드·판 그리기 ──────────────────────────────
-const maps = new Map<string, THREE.Texture>();
-export function drawn(key: string, w: number, h: number, draw: (c: Ctx, w: number, h: number) => void): THREE.Texture {
-  let t = maps.get(key);
-  if (!t) maps.set(key, (t = canvasTexture(w, h, draw)));
-  return t;
-}
+export { drawn };
 const PX = 230;
 /** 앞면은 +z. front가 null이면 양쪽 모두 뒷면 */
 export function flat(front: THREE.Texture | null, back: THREE.Texture, w = 0.92, h = 1.29): THREE.Group {

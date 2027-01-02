@@ -26,6 +26,10 @@ export const ease = {
   },
   back: (t: number) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2,
 };
+/** 이 시각까지는 화면을 매번 새로 그린다. 그 뒤로는 쉬엄쉬엄 그려 기기가 뜨거워지지 않게 한다 */
+export const pulse = { until: 0, shadow: true };
+export const touch = (ms = 350, shadow = true) => { pulse.until = Math.max(pulse.until, performance.now() + ms); if (shadow) pulse.shadow = true; };
+export const animating = (now: number) => tweens.some((t) => now >= t.start);
 interface Tween { start: number; dur: number; fn: (k: number) => void; ez: (t: number) => number; done?: () => void; key: unknown }
 let tweens: Tween[] = [];
 /** key가 같은 이전 움직임은 취소된다 */
@@ -37,6 +41,7 @@ export function tween(key: unknown, dur: number, fn: (k: number) => void, o: { e
 export const moving = (key: unknown) => tweens.some((t) => t.key === key);
 export const cancel = (key: unknown) => { tweens = tweens.filter((t) => t.key !== key); };
 export function stepTweens(now: number) {
+  if (!tweens.length) return;
   for (const t of [...tweens]) {
     if (now < t.start || !tweens.includes(t)) continue;
     const k = Math.min(1, (now - t.start) / t.dur);

@@ -23,7 +23,7 @@ import { LANDS, fitsRow, landOf, numOf, worth } from '../../../shared/games/trek
 import type { TrekView } from '../../../shared/games/trek.ts';
 import { sfx } from '../../sound.ts';
 import { sel } from '../../state.ts';
-import { texture } from '../assets.ts';
+import { texture, twin } from '../assets.ts';
 import { ring, sculpt, spot } from '../models.ts';
 import { makeCard } from '../pieces.ts';
 import { GOLD, TEAMS, V, canvasTexture, gloss, mesh, paint, rbox, surface } from '../util.ts';
@@ -317,7 +317,7 @@ export class SeqTable extends TableView<SeqView> {
 
 // ── 고스톱 ─────────────────────────────────────
 const HW = 0.84, HH = 1.29, hwa = new Map<number, THREE.Texture>();
-const hwatuMap = (c: number) => { let t = hwa.get(c); if (!t) { t = texture('tex/hwatu').clone(); t.repeat.set(1 / 12, 1 / 5); const [x, y] = c < 0 ? [0, 4] : [monthOf(c), c % 4]; t.offset.set(x / 12, 1 - (y + 1) / 5); hwa.set(c, t); } return t; };
+const hwatuMap = (c: number) => { let t = hwa.get(c); if (!t) { t = twin(texture('tex/hwatu')); t.repeat.set(1 / 12, 1 / 5); const [x, y] = c < 0 ? [0, 4] : [monthOf(c), c % 4]; t.offset.set(x / 12, 1 - (y + 1) / 5); hwa.set(c, t); } return t; };
 /** 화투는 트럼프보다 두껍고 모서리가 각지다 */
 const hwatu = (c: number) => { const g = flat(hwatuMap(c), hwatuMap(-1), HW, HH), e = mesh(rbox(HW * 0.995, HH * 0.995, 0.03, 0.012), paint('#a81814', 0.45), 0, 0, -0.019); (g.children[1] as THREE.Mesh).position.z = -0.038; g.add(e); return g; };
 const SORTS = ['gwang', 'yeol', 'tti', 'pi'] as const;

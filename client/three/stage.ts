@@ -1,44 +1,27 @@
-import { BugsTable, ClueTable, ColorsTable, DigTable, LoboTable, RanksTable } from './views/korea.ts';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { GameInfo } from '../../shared/catalog.ts';
 import type { GameSnapshot, Member } from '../../shared/protocol.ts';
 import { sfx } from '../sound.ts';
-import { buildRoomMeshes, prop, texture } from './assets.ts';
-import { gameBox, makePawn, nameTag } from './pieces.ts';
+import { buildRoomMeshes, ensureCover, prop, texture } from './assets.ts';
+import { gameBox, makePawn, nameTag, shelfBox } from './pieces.ts';
 import { SHELF_H, SHELF_W, Shelf } from './shelf.ts';
-import { PLAYER_COLORS, V, seatColor, ease, mesh, moveTo, stepTweens, surface, turned, turnedSmooth, tween } from './util.ts';
-import { FenceTable, IsleTable, RailTable, TourTable } from './views/boards.ts';
-import { HerdTable, WestTable, GemsTable, SnackTable } from './views/cards.ts';
-import { LiarDiceView, YachtView } from './views/dice.ts';
-import { Connect4View, OmokView, ReversiView } from './views/grid.ts';
-import { OneCardTable } from './views/onecard.ts';
-import { SnakesView } from './views/snakes.ts';
-import { MineTable, PearlTable, RunsTable, VaultTable } from './views/tiles.ts';
+import { PLAYER_COLORS, V, animating, canvasTexture, seatColor, ease, gloss, mesh, moveTo, paint, pulse, stepTweens, surface, touch, turned, turnedSmooth, tween } from './util.ts';
 import { findUp } from './views/view.ts';
-import { BellTable, IceTable, LetterTable, MosaicTable, PaperTable, QuestTable, ShapesTable, SpotTable } from './views/party.ts';
-import { CastleTable, ClimbTable, CoupTable, KaijuTable, RealmTable, RuinsTable } from './views/more.ts';
-import { BadukView, ChessView, FlickView, JanggiView, ThiefTable, YutTable } from './views/classic.ts';
-import { GostopTable, LineTable, MancalaTable, NopeTable, PirateTable, SeaTable, SeqTable, SlapTable, StarTable, TrekTable } from './views/famous.ts';
+import { freeDrawn } from './drawn.ts';
+import type { Views } from './views/index.ts';
 import type { GameView } from './views/view.ts';
 
 export type Mode = 'home' | 'lobby' | 'select' | 'play';
 export type Preset = 'seat' | 'top' | 'side';
 export interface Insets { top: number; right: number; bottom: number; left: number }
-export const VIEWS: Record<string, new (s: GameSnapshot, send: (a: unknown) => void) => GameView> = {
-  yacht: YachtView, liar: LiarDiceView, onecard: OneCardTable, snakes: SnakesView, omok: OmokView, connect4: Connect4View, reversi: ReversiView,
-  tour: TourTable, runs: RunsTable, west: WestTable, isle: IsleTable, gems: GemsTable, rail: RailTable, herd: HerdTable, vault: VaultTable, pearl: PearlTable, snack: SnackTable, mine: MineTable, fence: FenceTable,
-  bell: BellTable, letter: LetterTable, paper: PaperTable, mosaic: MosaicTable, shapes: ShapesTable, spot: SpotTable, ice: IceTable, quest: QuestTable,
-  castle: CastleTable, kaiju: KaijuTable, coup: CoupTable, ruins: RuinsTable, realm: RealmTable, climb: ClimbTable,
-  ranks: RanksTable, colors: ColorsTable, lobo: LoboTable, bugs: BugsTable, clue: ClueTable, dig: DigTable,
-  chess: ChessView, janggi: JanggiView, baduk: BadukView, yut: YutTable, flick: FlickView, thief: ThiefTable,
-  nope: NopeTable, line: LineTable, pirate: PirateTable, mancala: MancalaTable, star: StarTable, trek: TrekTable, slap: SlapTable, sea: SeaTable, seq: SeqTable, gostop: GostopTable,
-};
 const SHELF_Z = -22, FLOOR = -5.2, SHELF_Y = FLOOR + 0.35 + SHELF_H / 2, TABLE_R = 6.3, FOV = 40;
 const TAN = Math.tan((FOV / 2) * (Math.PI / 180));
 
 export class Stage {
+  /** 게임 화면들. 나중에 받아서 넣는다 */
+  views: Views = {};
   onBox: (id: string) => void = () => {};
   onDismiss: () => void = () => {};
   onAction: (a: unknown) => void = () => {};
@@ -79,6 +62,8 @@ export class Stage {
     r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.NeutralToneMapping;
     r.autoClear = false;
+    // 그림자는 물건이 움직일 때만 다시 만든다
+    r.shadowMap.autoUpdate = false;
     const env = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environment = env; this.scene.environmentIntensity = 0.55;
     this.scene.background = new THREE.Color('#e3a11c');
@@ -91,6 +76,7 @@ export class Stage {
 
     this.controls = new OrbitControls(this.camera, canvas);
     Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, enablePan: false, minDistance: 5, maxDistance: 46, maxPolarAngle: 1.5, rotateSpeed: 0.7 });
+    this.controls.addEventListener('change', () => touch(200, false));
     this.controls.addEventListener('start', () => { this.flying = false; this.moved = true; });
 
     const key = new THREE.DirectionalLight('#ffffff', 2.4);
@@ -101,6 +87,8 @@ export class Stage {
     this.handCtl.addEventListener('start', () => { this.handCtl.autoRotate = false; });
     this.dimScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.dimMat));
 
+    for (const k of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) canvas.addEventListener(k, () => touch(300, false), { passive: true });
+    document.addEventListener('visibilitychange', () => touch());
     this.bindPointer();
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
@@ -139,6 +127,7 @@ export class Stage {
 
   // ── 카메라 ───────────────────────────────────
   private resize() {
+    touch();
     const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
@@ -149,6 +138,7 @@ export class Stage {
   setInsets(i: Partial<Insets>) {
     const n = { top: 0, right: 0, bottom: 0, left: 0, ...i };
     if (JSON.stringify(n) === JSON.stringify(this.insets)) return;
+    touch();
     const before = this.reach();
     this.insets = n;
     this.applyOffset();
@@ -207,15 +197,24 @@ export class Stage {
     }, { ease: ease.inOut, done: () => { this.flying = false; } });
   }
   private placeSun(table: boolean) {
+    touch();
     const c = table ? V(0, 0, 0) : V(0, SHELF_Y, SHELF_Z);
     this.sun.target.position.copy(c);
     this.sun.position.copy(c).add(table ? V(-5, 14, 6) : V(-6, 9, 15));
+  }
+  /** 게임에서 쓰는 재질을 미리 준비해 첫 판을 열 때 멈칫하지 않게 한다 */
+  warm() {
+    const g = new THREE.Group(), box = new THREE.BoxGeometry(0.01, 0.01, 0.01), map = canvasTexture(4, 4, () => {}), std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ map, ...o });
+    for (const m of [std({}), std({ transparent: true }), std({ side: THREE.DoubleSide }), paint('#fffffe'), gloss('#fffffe'), surface('velvet'), new THREE.MeshPhysicalMaterial({ map, clearcoat: 1 }), new THREE.MeshBasicMaterial({ transparent: true }), new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide }), new THREE.MeshBasicMaterial()]) g.add(mesh(box, m));
+    this.scene.add(g); const done = () => { this.scene.remove(g); touch(); };
+    this.renderer.compileAsync(this.scene, this.camera).then(done, done);
   }
   setView(p: Preset) { this.goto(false, p); }
 
   // ── 장면 채우기 ───────────────────────────────
   setMode(m: Mode) {
     if (m === this.mode) return;
+    touch();
     const sameSpot = (a: Mode) => a === 'play' || a === 'lobby';
     const jump = sameSpot(m) !== sameSpot(this.mode);
     this.mode = m;
@@ -236,6 +235,7 @@ export class Stage {
     return p;
   }
   setMembers(members: Member[]) {
+    touch();
     const seats = this.snap ? this.snap.seats : members.filter((m) => !m.spectator);
     const n = seats.length, base = this.snap ? (this.snap.mySeat ?? 0) : 0;
     const want = new Set<string>();
@@ -264,14 +264,17 @@ export class Stage {
   }
 
   setGame(s: GameSnapshot | null) {
+    touch();
+    // 차례가 바뀌면 표시 고리가 잠깐 커졌다 작아지며 눈길을 끈다
+    const turn = s ? `${s.session}:${s.actors[0]}` : ''; if (turn !== this.turn) { this.turn = turn; this.turnAt = performance.now(); touch(2600, false); }
     this.snap = s;
     const key = s ? `${s.id}:${s.session}` : '';
     const first = key !== this.viewKey;
     if (first) {
-      if (this.view) { (this.view as { dispose?: () => void }).dispose?.(); this.table.remove(this.view.group); this.view = null; }
+      if (this.view) { (this.view as { dispose?: () => void }).dispose?.(); this.table.remove(this.view.group); release(this.view.group); this.view = null; }
       this.viewKey = key;
       if (s) {
-        this.view = new VIEWS[s.id](s, (a) => this.onAction(a));
+        this.view = new this.views[s.id](s, (a) => this.onAction(a));
         this.table.add(this.view.group);
       }
     }
@@ -285,7 +288,11 @@ export class Stage {
 
   // ── 꺼내 보기 ─────────────────────────────────
   /** 상자를 꺼내 중앙에 띄운다. rect는 화면에서 상자가 놓일 영역 */
-  showBox(id: string) { this.shelf.setOut(id); this.hold(gameBox(id, true)); }
+  showBox(id: string) {
+    this.shelf.setOut(id); this.hold(shelfBox(id)); const quick = this.handObj;
+    // 작은 그림으로 먼저 꺼내고, 큰 표지를 다 받으면 바꿔 끼운다
+    ensureCover(id).then(() => { if (this.handObj !== quick || !quick) return; const o = gameBox(id, true), old = quick.children[0]; o.position.copy(old.position); quick.remove(old); quick.add(o); touch(); }).catch(() => {});
+  }
   private hold(o: THREE.Object3D) {
     this.drop();
     sfx.box();
@@ -306,7 +313,7 @@ export class Stage {
   }
   drop() {
     if (!this.handObj) { this.shelf.setOut(null); return; }
-    this.hand.remove(this.handObj);
+    this.hand.remove(this.handObj); (this.handObj.children[0]?.userData.free as (() => void) | undefined)?.();
     this.handObj = null;
     this.handCtl.enabled = false;
     this.controls.enabled = this.mode === 'play' || this.mode === 'lobby';
@@ -390,14 +397,24 @@ export class Stage {
       tag.center.x = 0.5 - off / w;
     }
   }
+  private turn = '';
+  private turnAt = 0;
   private lastT = 0;
+  private lastDraw = 0;
   private slow = 0;
   private frame(t: number) {
-    this.adapt(t);
-    stepTweens(performance.now());
+    const now = performance.now(), act = animating(now);
+    stepTweens(now);
     if (this.controls.enabled && !this.flying) this.controls.update();
+    // 움직이는 것이 없으면 가끔만 그린다
+    const busy = act || !!this.handObj || now < pulse.until;
+    if (!busy && now - this.lastDraw < 240) { this.lastT = 0; return; }
+    this.lastDraw = now;
+    if (busy) this.adapt(t); else this.lastT = 0;
+    if (act) pulse.shadow = true;
+    if (pulse.shadow && this.sun.castShadow) { this.renderer.shadowMap.needsUpdate = true; pulse.shadow = false; }
     this.view?.tick(t, this.camera); this.holdTags();
-    if (this.marker.visible) { const s = 1 + Math.sin(t / 260) * 0.09; this.marker.scale.set(s, 1, s); }
+    if (this.marker.visible) { const k = Math.max(0, 1 - (now - this.turnAt) / 2500), s = 1 + Math.sin((now - this.turnAt) / 200) * 0.14 * k; this.marker.scale.set(s, 1, s); }
     const r = this.renderer, { w, h } = this.free;
     r.setViewport(0, 0, w, h); r.setScissorTest(false);
     r.clear(); r.render(this.scene, this.camera);
@@ -413,4 +430,13 @@ export class Stage {
       r.clearDepth(); r.render(this.hand, this.handCam);
     }
   }
+}
+/** 끝난 게임이 쓰던 모양과 그림을 그래픽 메모리에서 내린다. 함께 쓰던 것은 다음에 쓸 때 저절로 다시 올라간다 */
+function release(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const m = o as THREE.Mesh; if (!m.geometry) return;
+    m.geometry.dispose(); (m as unknown as THREE.InstancedMesh).isInstancedMesh && (m as unknown as THREE.InstancedMesh).dispose();
+    for (const q of [m.material].flat() as THREE.MeshStandardMaterial[]) if (q?.map && !q.map.userData.keep) q.map.dispose();
+  });
+  freeDrawn();
 }

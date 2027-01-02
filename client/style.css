@@ -191,3 +191,6 @@ input:focus { border-color: var(--blue); outline: 0; } input.code { font: 30px v
 
 /* 몸짓 단추 세 개는 한 줄에 */
 .btns.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; } .btns.three .btn { padding-inline: 4px; font-size: 15px; gap: 3px; min-width: 0; }
+
+.fetching { position: fixed; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 14px 22px; border-radius: 16px; background: var(--paper, #fffdf6); font: 20px var(--show); }
+.opening { position: fixed; right: 16px; top: calc(14px + var(--sat)); margin: 0; padding: 8px 16px; border-radius: 99px; background: var(--paper); font: 17px var(--show); pointer-events: none; }

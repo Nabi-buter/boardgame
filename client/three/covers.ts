@@ -37,6 +37,8 @@ function facts(c: Ctx, id: string, y: number, color = '#ffffff') {
   c.globalAlpha = 1;
 }
 const cache = new Map<string, ReturnType<typeof canvasTexture>>();
+/** 다 본 상자의 큰 그림을 메모리에서 지운다 */
+export const freeBox = (id: string) => { for (const k of 'cseb') { cache.get(k + id)?.dispose(); cache.delete(k + id); } };
 const memo = (key: string, make: () => ReturnType<typeof canvasTexture>) => cache.get(key) ?? (cache.set(key, make()), cache.get(key)!);
 
 export const coverTexture = (id: string) => memo('c' + id, () => canvasTexture(W, H, (c) => {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { texture } from './assets.ts';
-import { PIPS, backTexture, coverTexture, edgeTexture, spineTexture } from './covers.ts';
-import { BODY, INK, V, canvasTexture, gloss, mesh, paint, rbox, turnedSmooth } from './util.ts';
+import { ensure, hasImage, texture, twin } from './assets.ts';
+import { PIPS, backTexture, coverTexture, edgeTexture, freeBox, spineTexture } from './covers.ts';
+import { BODY, INK, V, canvasTexture, gloss, mesh, paint, rbox, touch, turnedSmooth } from './util.ts';
 
 // ── 게임 상자 ──────────────────────────────────
 export const BOX = { w: 1.2, h: 1.64, d: 0.38 };
@@ -15,6 +15,18 @@ function regroup(g: THREE.BufferGeometry, parts: [number, number][]) {
 }
 const lidGeo = regroup(rbox(BOX.w, BOX.h, BOX.d * 0.74, 0.018, 2), [[0, 2], [1, 2], [2, 1]]);
 const trayGeo = regroup(rbox(BOX.w - 0.03, BOX.h - 0.03, BOX.d * 0.9, 0.012, 1), [[0, 5], [1, 1]]);
+const shelfGeo = (() => { // 책등(왼쪽 18%)과 표지를 그림 한 장에서 잘라 쓴다
+  const g = rbox(BOX.w, BOX.h, BOX.d * 0.96, 0.018, 2), uv = g.attributes.uv, n = uv.count / 6, k = 54 / 294;
+  for (let i = 0; i < uv.count; i++) { const f = Math.floor(i / n); uv.setXY(i, f === 4 ? k + uv.getX(i) * (1 - k) : uv.getX(i) * k, f === 2 || f === 3 ? 0.985 : uv.getY(i)); }
+  g.clearGroups(); return g;
+})();
+/** 책장에 꽂힌 작은 상자. 미리 그려 둔 그림(art/boxes.cjs) 한 장만 쓴다 */
+export function shelfBox(id: string): THREE.Group {
+  const m = new THREE.MeshStandardMaterial({ color: '#8a7a66', roughness: 0.45 }), g = new THREE.Group(), key = `box/${id}`;
+  const dress = () => { m.map = texture(key); m.color.set('#ffffff'); m.needsUpdate = true; touch(); };
+  if (hasImage(key)) dress(); else ensure([key]).then(dress).catch(() => {});
+  g.add(mesh(shelfGeo, m)); g.userData.game = id; return g;
+}
 /** fine이면 가까이서 볼 때 쓰는 코팅 재질 */
 export function gameBox(id: string, fine = false): THREE.Group {
   // 천 무늬로 눌러 코팅한 종이 상자
@@ -23,7 +35,7 @@ export function gameBox(id: string, fine = false): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(lidGeo, [side, edge, m(coverTexture(id))], 0, 0, BOX.d * 0.13));
   g.add(mesh(trayGeo, [kraft, m(backTexture(id))], 0, 0, -BOX.d * 0.05));
-  g.userData.game = id;
+  g.userData.game = id; g.userData.free = () => { freeBox(id); for (const c of g.children) for (const q of [(c as THREE.Mesh).material].flat()) q.dispose(); };
   return g;
 }
 
@@ -124,7 +136,7 @@ function cardMap(card: number, plain = false): THREE.Texture {
   let t = cardMaps.get(key);
   if (t) return t;
   const i = card < 0 ? 54 : card;
-  t = texture(plain ? 'tex/cards_plain' : 'tex/cards').clone();
+  t = twin(texture(plain ? 'tex/cards_plain' : 'tex/cards'));
   t.repeat.set(1 / 10, 1 / 6); t.offset.set((i % 10) / 10, 1 - (Math.floor(i / 10) + 1) / 6);
   cardMaps.set(key, t);
   return t;

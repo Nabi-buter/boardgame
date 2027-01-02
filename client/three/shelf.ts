@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { GameInfo } from '../../shared/catalog.ts';
 import { prop } from './assets.ts';
 import type { PropName } from './assets.ts';
-import { BOX, gameBox, makeDie, dieQuat, makePawn } from './pieces.ts';
+import { BOX, shelfBox, makeDie, dieQuat, makePawn } from './pieces.ts';
 import { DISPLAY, INK, V, canvasTexture, ease, mesh, moveTo, tween } from './util.ts';
 
 export const COLS = 5, ROWS = 5, CW = 1.78, CH = 2.06, T = 0.16, DEPTH = 1.5;
@@ -40,7 +40,7 @@ export class Shelf {
     }
     ids.forEach((id, i) => {
       let b = this.boxes.get(id);
-      if (!b) { b = flat(gameBox(id)); this.boxes.set(id, b); this.group.add(b); b.visible = false; }
+      if (!b) { b = flat(shelfBox(id)); this.boxes.set(id, b); this.group.add(b); b.visible = false; }
       const to = slot(i), fresh = !b.visible || !this.shown.includes(id);
       if (fresh) { b.position.copy(to).add(V(0, 0, 3)); b.scale.setScalar(0.01); }
       b.visible = true;
