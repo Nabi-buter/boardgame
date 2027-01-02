@@ -17,6 +17,9 @@ import type { QuestView } from '../../shared/games/quest.ts';
 import { DEV } from '../../shared/games/isle.ts';
 import type { IsleView } from '../../shared/games/isle.ts';
 import { TICKETS, TOWNS, linked } from '../../shared/games/rail.ts';
+import { tally } from '../../shared/games/gostop.ts';
+import type { GoView } from '../../shared/games/gostop.ts';
+import { MOVES } from '../../shared/games/slap.ts';
 import type { RailView } from '../../shared/games/rail.ts';
 import { DISHES } from '../../shared/games/snack.ts';
 import { CARDS, HEROES, ROLE_GOAL, ROLE_NAME, cardKind } from '../../shared/games/west.ts';
@@ -76,6 +79,13 @@ const HELP: Record<string, (v: any, g: GameSnapshot) => Help> = {
   },
   chess: () => ({ title: '말이 가는 길', body: [['킹', '모든 방향으로 한 칸. 잡히면 안 돼요'], ['퀸', '모든 방향으로 원하는 만큼 · 9점'], ['룩', '가로세로로 원하는 만큼 · 5점'], ['비숍', '대각선으로 원하는 만큼 · 3점'], ['나이트', '두 칸 가고 옆으로 한 칸. 다른 말을 뛰어넘어요 · 3점'], ['폰', '앞으로 한 칸, 처음에는 두 칸도. 잡을 때는 대각선 앞으로 · 1점'], ['캐슬링', '킹을 룩 쪽으로 두 칸 옮기면 룩이 킹을 넘어와요']].map(([a, b]) => <Item name={a}>{b}</Item>) }),
   janggi: (_v: JanggiState, g) => ({ title: '말이 가는 길', body: JANGGI.map(([h, n, t], i) => { const side = g.mySeat ?? 0, p = POINT[[7, 6, 5, 4, 3, 2, 1][i]]; return <li><Tile side={side} c={h[side]} /><span><b>{n === '졸·병' ? TILE[side][1] : n}</b><br />{t}{p > 0 && ` · ${p}점`}</span></li>; }) }),
+  pirate: () => ({ title: '카드 세기와 점수', body: <><Item icon="p_pking" name="해적왕">가장 세요. 해적을 모두 이기지만 인어에게는 져요</Item><Item icon="p_pirate" name="해적 · 두 얼굴의 선장">숫자 카드와 인어를 이겨요. 선장은 낼 때 해적과 도망 가운데 골라요</Item><Item icon="p_siren" name="인어">숫자 카드와 해적왕을 이겨요</Item><Item icon="x_flag" name="검은 깃발">다른 세 무늬를 모두 이겨요</Item><Item icon="x_white" name="도망">언제나 져요. 모두 도망이면 처음 낸 사람이 이겨요</Item><Item name="외친 만큼 딱 맞히면">1번마다 20점. 0번은 카드 장수 × 10점</Item><Item name="틀리면">차이 1번마다 -10점. 0번을 외쳤다면 카드 장수 × -10점</Item><Item name="맞혔을 때만 받는 덤">14 카드 10점(검은 깃발 20점), 해적왕이 잡은 해적마다 30점, 해적이 잡은 인어마다 20점, 인어가 해적왕을 잡으면 40점</Item></> }),
+  gostop(v: GoView, g) {
+    const t = g.mySeat === null ? null : tally(v.got[g.mySeat]);
+    return { mine: t?.lines.map(([name, n]) => ({ name, text: `${n}점`, done: true })) ?? [], title: '점수 나는 법', body: [['광 3장', '3점. 비(12월)가 끼면 2점'], ['광 4장 · 5장', '4점 · 15점'], ['고도리', '2·4·8월의 새 세 장 · 5점'], ['홍단', '1·2·3월 빨간 띠 · 3점'], ['청단', '6·9·10월 파란 띠 · 3점'], ['초단', '4·5·7월 빨간 띠 · 3점'], ['띠 5장', '1점, 한 장 늘 때마다 1점'], ['열끗 5장', '1점, 한 장 늘 때마다 1점'], ['피 10장', '1점, 한 장 늘 때마다 1점. 쌍피는 두 장'], ['고', '한 번에 1점 더. 세 번째부터 두 배씩'], ['피박', '피로 점수가 났는데 진 사람 피가 모자라면 두 배'], ['광박', '광으로 점수가 났는데 진 사람이 광이 없으면 두 배'], ['멍따', '열끗 7장 이상이면 두 배'], ['뻑', '낸 카드, 바닥 카드, 뒤집은 카드가 같은 달이면 바닥에 쌓여요'], ['쪽 · 따닥 · 싹쓸이 · 폭탄', '모두에게서 피를 한 장씩 받아요']].map(([a, b]) => <Item name={a}>{b}</Item>) };
+  },
+  slap: () => ({ title: '특별 카드 몸짓', body: MOVES.map((m) => <Item icon={m.icon} name={m.name}>{m.move} 버튼을 눌러요</Item>) }),
+  seq: () => ({ title: 'J 카드 쓰는 법', body: [['♦J · ♣J', '빈칸 아무 데나 내 칩을 놓아요'], ['♠J · ♥J', '상대 칩 하나를 떼어요. 완성된 줄은 못 떼요'], ['별 칸', '네 귀퉁이는 누구나 자기 칩으로 쳐요']].map(([a, b]) => <Item name={a}>{b}</Item>) }),
   yut: () => ({ title: '윷 읽는 법', body: [[1, '평평한 쪽 1개 · 한 칸'], [2, '평평한 쪽 2개 · 두 칸'], [3, '평평한 쪽 3개 · 세 칸'], [4, '평평한 쪽 4개 · 네 칸, 한 번 더'], [5, '모두 둥근 쪽 · 다섯 칸, 한 번 더'], [-1, '화살표 가락만 평평한 쪽 · 뒤로 한 칸']].map(([k, t]) => <Item name={YUT[k as number]}>{t}</Item>) }),
 };
 

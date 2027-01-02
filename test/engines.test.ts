@@ -132,3 +132,28 @@ test('인기순과 가나다순은 모든 게임을 한 번씩 담는다', () =>
   assert.deepEqual([...POPULAR].sort(), CATALOG.map((g) => g.id).sort());
   const names = sortGames(CATALOG, 'name').map((g) => g.name); assert.equal(names[0], '가면 궁정'); assert.equal(names.length, CATALOG.length);
 });
+
+test('고스톱: 광, 고도리, 단, 피 점수를 센다', async () => {
+  const { tally, sortOf, PLANT } = await import('../shared/games/gostop.ts'); assert.equal(PLANT.length, 12);
+  const all = Array.from({ length: 48 }, (_, c) => c), gwang = all.filter((c) => sortOf(c) === 'gwang'), t = tally(all);
+  assert.equal(gwang.length, 5); assert.equal(tally(gwang).total, 15); assert.equal(tally(gwang.filter((c) => c < 44).slice(0, 3)).total, 3); assert.equal(tally([...gwang.slice(0, 2), gwang[4]]).total, 2);
+  for (const k of ['고도리', '홍단', '청단', '초단']) assert.ok(t.lines.some(([a]) => a.includes(k)), k); assert.equal(tally([]).total, 0);
+});
+test('숫자 한 줄: 줄 길이와 별 점수', async () => {
+  const { streams, CELLS } = await import('../shared/games/line.ts'), up = Array.from({ length: CELLS }, (_, i) => i + 1);
+  assert.equal(streams(up).score, 300); assert.equal(streams([...up].reverse()).score, 0); const b = Array(CELLS).fill(null); b[0] = 5; b[1] = 5; b[2] = 9; assert.equal(streams(b).score, 3); b[3] = 0; assert.equal(streams(b).score, 5);
+});
+test('만칼라: 창고에서 끝나면 한 번 더, 빈 구멍에서 끝나면 잡는다', async () => {
+  const { sow } = await import('../shared/games/mancala.ts'), b = [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0], r = sow(b, 0, 2); assert.ok(r.again); assert.equal(b[6], 1);
+  const c = [1, 0, 3, 0, 0, 0, 0, 2, 2, 2, 2, 5, 2, 0], q = sow(c, 0, 0); assert.ok(q.took); assert.equal(c[6], 6); assert.equal(c[11], 0);
+  const d = [1, 0, 0, 0, 0, 8, 0, 1, 1, 1, 1, 1, 1, 0]; sow(d, 0, 5); assert.equal(d[13], 0, '상대 창고는 건너뛴다');
+});
+test('해적왕: 인어와 해적왕, 도망', async () => {
+  const P = await import('../shared/games/pirate.ts'), w = (...c: number[]) => P.winner(c.map((card, seat) => ({ seat, card }))) as unknown;
+  const seat = (x: unknown) => (typeof x === 'number' ? x : (x as { seat: number }).seat);
+  assert.equal(seat(w(P.KING, P.CREW)), 0); assert.equal(seat(w(P.CREW, P.KING, P.SIREN)), 2); assert.equal(seat(w(P.SIREN, P.CREW)), 1); assert.equal(seat(w(P.FLEE, P.FLEE + 1)), 0); assert.equal(seat(w(P.FLEE, 0, 13, 27)), 2);
+});
+test('다섯 탐험대와 사양할게요 점수', async () => {
+  const { worth } = await import('../shared/games/trek.ts'), { pain } = await import('../shared/games/nope.ts'); assert.equal(worth([]), 0); assert.equal(pain([24, 25, 26]), 24); assert.equal(pain([24, 26]), 50);
+  const { numOf } = await import('../shared/games/trek.ts'), suit = Array.from({ length: 12 }, (_, c) => c), inv = suit.filter((c) => !numOf(c)), num = suit.filter((c) => numOf(c)); assert.equal(inv.length, 3); assert.equal(worth(num), 54 - 20 + 20); assert.equal(worth([inv[0], num[8]]), (10 - 20) * 2);
+});

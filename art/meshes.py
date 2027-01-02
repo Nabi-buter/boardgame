@@ -58,7 +58,7 @@ def chessman(k):
 OUT = dict(cm1=(lambda: chessman('piece_pawn_white_01'), 700), cm2=(lambda: chessman('piece_knight_white_01'), 1300), cm3=(lambda: chessman('piece_bishop_white_01'), 1100), cm4=(lambda: chessman('piece_rook_white_01'), 1200), cm5=(lambda: chessman('piece_queen_white'), 1300), cm6=(lambda: chessman('piece_king_white'), 1500),
     meeple=(meeple, 900), tent=(tentfig, 700), flag=(flagfig, 700), keep=(keepfig, 1900), robber=(robber, 6000), villa=(lambda: villa('#ff00ff'), 1500), building=(lambda: building('#ff00ff'), 2500), hotel=(lambda: hotel('#ff00ff'), 3500), woodpawn=(lambda: woodpawn('#ff00ff'), 1600), wagon=(wagon, 420),
     land0=(forest, 4500), land1=(quarry, 3500), land2=(pasture, 6000), land3=(field, 5000), land4=(mountains, 2500), land5=(desert, 2500), hut=(lambda: town(False), 900), city=(lambda: town(True), 1500),
-    gem0=(lambda: facet(GEM[0], 0), 400), gem1=(lambda: facet(GEM[1], 1), 400), gem2=(lambda: facet(GEM[2], 2), 400), gem3=(lambda: facet(GEM[3], 3), 400), gem4=(lambda: facet(GEM[4], 4), 400), gold=(goldbar, 1800))
+    gem0=(lambda: facet(GEM[0], 0), 400), gem1=(lambda: facet(GEM[1], 1), 400), gem2=(lambda: facet(GEM[2], 2), 400), gem3=(lambda: facet(GEM[3], 3), 400), gem4=(lambda: facet(GEM[4], 4), 400), gold=(goldbar, 1800), **{f'ship{k}': (lambda k=k: __import__('sea').fleet(k), (2600, 2600, 2000, 900, 1400)[k]) for k in range(5)})
 def hx(c): return '#' + ''.join('%02x' % max(0, min(255, round(255 * (12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055)))) for x in c[:3])
 def pack(fn, budget):
     reset(); fn(); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); parts = {}; tris = 0; items = []

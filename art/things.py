@@ -337,6 +337,8 @@ from korea import KOREA
 THINGS.update(KOREA)
 from world import WORLD
 THINGS.update(WORLD)
+from sea import SEA
+THINGS.update(SEA, x_chest=chest)
 THINGS.update({'p_' + k: v for k, v in PEOPLE.items()})
 if __name__ == '__main__':
     out, px, spp, *ids = sys.argv[1:]; os.makedirs(out, exist_ok=True)

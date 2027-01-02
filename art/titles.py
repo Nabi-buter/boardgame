@@ -24,6 +24,8 @@ T = { 'chess': (['체스'], '체스', '#ffffff', '#f0d8a0', '#0c1020', '#c89a3a'
  'bugs': (['바퀴벌레', '떠넘기기'], '바퀴벌레 떠넘기기', '#fffbd0', '#ffd22a', '#2a3a0c', '#8a2a1c'), 'clue': (['저택의', '비밀'], '저택의 비밀', '#fff4d8', '#e8b84a', '#141a38', '#a81c2c'), 'dig': (['금광의', '배신자'], '금광의 배신자', '#fff2a8', '#f0a01c', '#2a180c', '#8a3a14'),
  'coup': (['가면', '궁정'], '가면 궁정', '#fff4d0', '#e8b84a', '#2a0a24', '#a81c34'), 'ruins': (['황금', '유적'], '황금 유적', '#fff2a0', '#f0a01c', '#1c2414', '#1a7a5a'),
  'realm': (['작은', '왕국'], '작은 왕국', '#ffffff', '#ffe27a', '#1c3a7a', '#e8a01c'), 'climb': (['정상을', '향해'], '정상을 향해', '#ffffff', '#d0ecff', '#123a72', '#e4281c'),
+ 'nope': (['사양', '할게요'], '사양할게요', '#ffffff', '#c8fff0', '#06303c', '#e0281c'), 'line': (['숫자', '한 줄'], '숫자 한 줄', '#ffffff', '#ffe04a', '#1c1460', '#ff5a8a'), 'pirate': (['해적왕'], '해적왕', '#fff2b0', '#f0a01c', '#1c0a14', '#b81c1c'), 'mancala': (['만칼라'], '만칼라', '#ffffff', '#ffe27a', '#0c3a1c', '#d8641c'), 'star': (['별', '건너기'], '별 건너기', '#ffffff', '#ffd0ec', '#4a0c34', '#ffc83a'),
+ 'trek': (['다섯', '탐험대'], '다섯 탐험대', '#ffffff', '#ffe08a', '#0c2c4a', '#e0701c'), 'slap': (['김밥 고양이', '만두'], '김밥 고양이 만두', '#ffffff', '#fff0a0', '#a81c0c', '#12182a'), 'sea': (['바다 위의', '결투'], '바다 위의 결투', '#ffffff', '#b8e4ff', '#08243c', '#e0481c'), 'seq': (['다섯 줄', '카드'], '다섯 줄 카드', '#ffffff', '#ffe27a', '#0a1c50', '#e0281c'), 'gostop': (['고스톱'], '고스톱', '#ffffff', '#ffe27a', '#4a0408', '#12182a'),
 }
 def face(a, b, h):
     m = mat(a, .25, coat=.8); n, l = m.node_tree.nodes, m.node_tree.links; c = n.new('ShaderNodeTexCoord'); s = n.new('ShaderNodeSeparateXYZ'); r = n.new('ShaderNodeMapRange'); x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'

@@ -188,3 +188,6 @@ input:focus { border-color: var(--blue); outline: 0; } input.code { font: 30px v
 @media (min-width: 720px) and (orientation: portrait) { #ui:has(.strip li:nth-child(7)) :is(.dock, .side:not(.hand)) { top: calc(142px + var(--sat)); } }
 .result li { flex-wrap: wrap; gap: 1px 9px; } .result li span { text-align: right; }
 @media (max-width: 719px) and (orientation: portrait) { #ui:has(.dock .fact:nth-child(2)):has(.side.hand, .result.aside.hand, .actions.picked) .views { top: calc(100% + 130px); } #ui:has(.dock .fact:nth-child(3)):has(.side.hand, .result.aside.hand, .actions.picked) .views { top: calc(100% + 138px); } }
+
+/* 몸짓 단추 세 개는 한 줄에 */
+.btns.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; } .btns.three .btn { padding-inline: 4px; font-size: 15px; gap: 3px; min-width: 0; }

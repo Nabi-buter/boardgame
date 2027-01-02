@@ -20,6 +20,7 @@ import { findUp } from './views/view.ts';
 import { BellTable, IceTable, LetterTable, MosaicTable, PaperTable, QuestTable, ShapesTable, SpotTable } from './views/party.ts';
 import { CastleTable, ClimbTable, CoupTable, KaijuTable, RealmTable, RuinsTable } from './views/more.ts';
 import { BadukView, ChessView, FlickView, JanggiView, ThiefTable, YutTable } from './views/classic.ts';
+import { GostopTable, LineTable, MancalaTable, NopeTable, PirateTable, SeaTable, SeqTable, SlapTable, StarTable, TrekTable } from './views/famous.ts';
 import type { GameView } from './views/view.ts';
 
 export type Mode = 'home' | 'lobby' | 'select' | 'play';
@@ -32,6 +33,7 @@ export const VIEWS: Record<string, new (s: GameSnapshot, send: (a: unknown) => v
   castle: CastleTable, kaiju: KaijuTable, coup: CoupTable, ruins: RuinsTable, realm: RealmTable, climb: ClimbTable,
   ranks: RanksTable, colors: ColorsTable, lobo: LoboTable, bugs: BugsTable, clue: ClueTable, dig: DigTable,
   chess: ChessView, janggi: JanggiView, baduk: BadukView, yut: YutTable, flick: FlickView, thief: ThiefTable,
+  nope: NopeTable, line: LineTable, pirate: PirateTable, mancala: MancalaTable, star: StarTable, trek: TrekTable, slap: SlapTable, sea: SeaTable, seq: SeqTable, gostop: GostopTable,
 };
 const SHELF_Z = -22, FLOOR = -5.2, SHELF_Y = FLOOR + 0.35 + SHELF_H / 2, TABLE_R = 6.3, FOV = 40;
 const TAN = Math.tan((FOV / 2) * (Math.PI / 180));
@@ -242,7 +244,7 @@ export class Stage {
       want.add(slot);
       let e = this.pawns.get(slot);
       if (e && e.key !== key) { this.table.remove(e.g); e = undefined; }
-      const a = ((i - base) / n) * Math.PI * 2, r = this.snap ? 5.35 : 3.6;
+      const a = (this.snap && this.view?.angle(i)) ?? ((i - base) / n) * Math.PI * 2, r = this.snap ? 5.35 : 3.6;
       const to = this.spot(i, a, r), col = this.snap ? seatColor(this.snap, i) : PLAYER_COLORS[m.color];
       if (!e) {
         const g = makePawn(col, this.snap ? 0.9 : 1.5);

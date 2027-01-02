@@ -76,7 +76,7 @@ export abstract class TableView<S = any> extends GameView {
       else if (l.key !== key) {
         moved++;
         if (first) { l.o.position.copy(to); l.o.quaternion.copy(quat); l.o.scale.setScalar(scale); }
-        else if (p.path && p.path.length > 1) this.hop(l.o, p.path, p.delay ?? 0, scale);
+        else if (p.path && p.path.length > 1) this.hop(l.o, p.path, p.delay ?? 0, scale, quat);
         else moveTo(l.o, to, 420, { quat, scale, arc: l.o.position.distanceTo(to) > 1.2 ? 0.7 : 0, delay: p.delay });
       }
       l.key = key; l.spec = p;
@@ -86,14 +86,15 @@ export abstract class TableView<S = any> extends GameView {
     for (const [id, l] of this.live) if (!ids.has(id)) { this.live.delete(id); if (first || l.spec.still) { l.o.removeFromParent(); l.o.userData.free?.(); } else moveTo(l.o, l.o.position.clone().add(V(0, 0.4, 0)), 260, { scale: 0.01, done: () => { l.o.removeFromParent(); l.o.userData.free?.(); } }); }
     if (moved && !first) sfx.card();
   }
-  private hop(o: THREE.Object3D, path: P3[], delay: number, scale: number) {
-    const s0 = o.scale.x;
+  private hop(o: THREE.Object3D, path: P3[], delay: number, scale: number, quat: THREE.Quaternion) {
+    const s0 = o.scale.x, q0 = o.quaternion.clone();
     const p = [o.position.clone(), ...path.map((x) => V(...x))], n = p.length - 1;
     let last = 0;
     tween(o, Math.min(2200, 190 * n), (k) => {
       const f = Math.min(n - 1e-6, k * n), i = Math.floor(f), t = f - i;
       if (i !== last) { last = i; sfx.step(); }
-      o.position.lerpVectors(p[i], p[i + 1], t); o.position.y += Math.sin(t * Math.PI) * 0.32;
+      o.position.lerpVectors(p[i], p[i + 1], t); o.position.y += Math.sin(t * Math.PI) * Math.min(0.32, p[i].distanceTo(p[i + 1]));
+      o.quaternion.slerpQuaternions(q0, quat, Math.min(1, f));
       o.scale.setScalar(s0 + (scale - s0) * k);
       if (k >= 1) o.position.copy(p[n]);
     }, { delay, ease: (t) => t });

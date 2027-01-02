@@ -24,13 +24,13 @@ import { BAD, GOOD, INK, LIE, LIT, TableView, backTex, cardTex, drawn, flat, ico
 import type { P3, Piece } from './table.ts';
 
 type Snap = GameSnapshot; type Send = (a: unknown) => void;
-const cloth = (r: number, color: string) => [mesh(new THREE.CylinderGeometry(r, r, 0.04, 90), surface('velvet', { color, repeat: 3, rough: 0.95 }), 0, 0.02, 0), mesh(new THREE.TorusGeometry(r, 0.035, 10, 100).rotateX(Math.PI / 2).scale(1, 0.12, 1), GOLD(), 0, 0.041, 0)];
+export const cloth = (r: number, color: string) => [mesh(new THREE.CylinderGeometry(r, r, 0.04, 90), surface('velvet', { color, repeat: 3, rough: 0.95 }), 0, 0.02, 0), mesh(new THREE.TorusGeometry(r, 0.035, 10, 100).rotateX(Math.PI / 2).scale(1, 0.12, 1), GOLD(), 0, 0.041, 0)];
 /** 같은 카드가 여러 장일 때도 겹치지 않는 이름 */
-const beside = (a: P3): P3 => (a[2] > 1.4 ? [Math.sign(a[0]) * Math.max(3.05, Math.abs(a[0])), a[1], 1.4] : a);
-const keyed = (h: number[]) => { const n = new Map<number, number>(); return h.map((c) => { const k = n.get(c) ?? 0; n.set(c, k + 1); return `h${c}-${k}`; }); };
+export const beside = (a: P3): P3 => (a[2] > 1.4 ? [Math.sign(a[0]) * Math.max(3.05, Math.abs(a[0])), a[1], 1.4] : a);
+export const keyed = (h: number[]) => { const n = new Map<number, number>(); return h.map((c) => { const k = n.get(c) ?? 0; n.set(c, k + 1); return `h${c}-${k}`; }); };
 /** 다른 사람이 들고 있는 뒷면 카드들 */
-const holds = (out: Piece[], at: P3, i: number, n: number, back: THREE.Texture, max = 9, scale = 0.62) => { const m = Math.min(n, max), gap = Math.min(0.3, 1.7 / Math.max(m, 1)); for (let k = 0; k < m; k++) out.push({ id: `o${i}-${k}`, look: 'b', make: () => flat(null, back), pos: [at[0] + (k - (m - 1) / 2) * gap, 0.05 + k * 0.012, at[2]], rot: [LIE, 0, 0], scale }); };
-const board = (id: string, look: string, w: number, h: number, pos: P3, bg: string, draw: (c: Ctx, W: number, H: number) => void): Piece => ({ id, look, still: true, pos, rot: [LIE, 0, 0], make: plaque('', w, h, (c, W, H) => { c.fillStyle = bg; c.fillRect(0, 0, W, H); draw(c, W, H); }) });
+export const holds = (out: Piece[], at: P3, i: number, n: number, back: THREE.Texture, max = 9, scale = 0.62) => { const m = Math.min(n, max), gap = Math.min(0.3, 1.7 / Math.max(m, 1)); for (let k = 0; k < m; k++) out.push({ id: `o${i}-${k}`, look: 'b', make: () => flat(null, back), pos: [at[0] + (k - (m - 1) / 2) * gap, 0.05 + k * 0.012, at[2]], rot: [LIE, 0, 0], scale }); };
+export const board = (id: string, look: string, w: number, h: number, pos: P3, bg: string, draw: (c: Ctx, W: number, H: number) => void): Piece => ({ id, look, still: true, pos, rot: [LIE, 0, 0], make: plaque('', w, h, (c, W, H) => { c.fillStyle = bg; c.fillRect(0, 0, W, H); draw(c, W, H); }) });
 
 // ── 왕과 농노 ──────────────────────────────────
 export const RANK_ICON = ['', 'p_king', 'd_bishop', 'p_baron', 'p_countess', 'd_nun', 'p_knight', 'd_seam', 'd_mason', 'd_cook', 'd_shep', 'd_miner', 'd_serf', 'd_jester'];

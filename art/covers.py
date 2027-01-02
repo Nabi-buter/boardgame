@@ -465,9 +465,134 @@ def thief():
     for i in range(9): card(R.choice(['3', '5', '9', '4', '6']), R.randrange(4), (R.choice((-1, 1)) * R.uniform(1.9, 3.6), R.uniform(2, 6), R.uniform(-1.5, 4.2)), (R.uniform(0, 360), R.uniform(0, 360), R.uniform(0, 360)), 1.1, back=i % 2 == 0)
     light('AREA', (-4, -6, 5), 800, '#ffe8c8', 2, (0, 0, .6)); light('AREA', (4.5, 2.5, 4), 800, '#c84aff', 2.5, (0, 0, .8)); light('AREA', (0, -6, -2), 160, '#ffb070', 3, (0, 0, 0))
 
+# ── 2027년에 더한 표지 열 장 ──
+def pcard(path, loc, rot, h=2.0, asp=.7, back_='#b81c18', th=.025):
+    """그림 파일을 앞면에 붙인 카드"""
+    w = h * asp; e = D.objects.new('e', None); bpy.context.collection.objects.link(e); b = box(w, h, th, mat('#fffaf0', .5), r=min(.06, th * .45)); p = plane(w * .985, h * .985, mat(rough=.38, coat=.25, img=path), (0, 0, th / 2 + .003)); q = plane(w * .985, h * .985, mat(back_, .4), (0, 0, -th / 2 - .003), (180, 0, 0))
+    for o in (b, p, q): o.parent = e
+    e.location = loc; e.rotation_euler = [math.radians(v) for v in rot]; return e
+def pic(name, w, h, fn):
+    im = Image.new('RGB', (w, h), '#fffaf0'); fn(ImageDraw.Draw(im), im); im.save(f'{TMP}/{name}.png'); return f'{TMP}/{name}.png'
+F_ = lambda s: __import__('PIL.ImageFont', fromlist=['x']).truetype(os.environ['ART_FONT'], s)
+def grad(im, a, b):
+    from PIL import ImageOps; im.paste(ImageOps.colorize(Image.linear_gradient('L').resize(im.size), a, b))
+def nope():
+    sky('studio_small_09', .7, 60, '#123a4a'); cam((0, -10, 2.6), (0, 0, .9), 46); back(rays('#1f8a8a', '#0f4a5c', 16, .95, 0, -.3), 13, 34)
+    def f(n):
+        t = (n - 3) / 32; c = '#%02x%02x%02x' % tuple(int(v * 255) for v in __import__('colorsys').hsv_to_rgb(.36 - .36 * t, .78, .9)); c2 = '#%02x%02x%02x' % tuple(int(v * 255) for v in __import__('colorsys').hsv_to_rgb(.36 - .36 * t, .9, .55))
+        def g(d, im): grad(im, c, c2); d = ImageDraw.Draw(im); d.rounded_rectangle((14, 14, 406, 586), 30, outline='#fffaf0', width=12); d.ellipse((50, 140, 370, 460), fill='#fffaf0'); d.text((210, 300), str(n), font=F_(210), fill=c2, anchor='mm'); d.text((62, 66), str(n), font=F_(66), fill='#fffaf0', anchor='mm'); d.text((358, 534), str(n), font=F_(66), fill='#fffaf0', anchor='mm')
+        return pic(f'nope{n}', 420, 600, g)
+    for n, x, y, z, r in ((12, -1.75, .6, 1.0, -17), (35, 0, -.5, 1.05, 3), (26, 1.75, .7, 1.05, 18)): pcard(f(n), (x, y, z), (84, r, 0), 2.75)
+    box(60, 40, .1, mat('#0c3a46', .9, sheen=.6), (0, 8, -1.55), r=0); q = mat('#d8201c', .12, coat=1, trans=.25, ior=1.3)
+    for i in range(15): a = i * 2.4; rr = .35 + (i % 5) * .5; lathe([(0, 0), (.36, 0), (.42, .04), (.42, .09), (.36, .13), (0, .13)], q, (math.sin(a) * rr * 1.5, -2.6 - math.cos(a) * rr * .6, -1.48 + (i % 3) * .1), (R.uniform(-9, 9), R.uniform(-9, 9), 0))
+    for x, y, z, a, b in ((-2.7, -1.2, .2, 60, 20), (2.75, -1.3, .15, 50, -30), (-.95, -2.0, -.35, 70, 10), (1.15, -2.0, -.3, 66, -20), (2.5, 1, 2.9, 40, 50), (-2.6, 1, 2.8, 60, -40)): lathe([(0, 0), (.36, 0), (.42, .04), (.42, .09), (.36, .13), (0, .13)], q, (x, y, z), (a, b, 0))
+    light('AREA', (-4, -6, 6), 850, '#fff4e0', 2, (0, 0, .6)); light('AREA', (5, 1, 4), 500, '#7af0ff', 3, (0, 0, .8))
+def line():
+    sky('studio_small_09', .8, 60, '#3a2a8a'); cam((0, -10, 3.2), (0, 0, .8), 46); back(rays('#5a4ad8', '#2c2290', 16, .95, 0, -.3), 13, 34); box(60, 40, .1, mat('#2c2278', .9, sheen=.6), (0, 8, -1.55), r=0)
+    def tile(n, c): return pic(f'line{n}', 400, 400, lambda d, im: (d.rounded_rectangle((18, 18, 382, 382), 60, outline=c, width=14), d.text((200, 196), str(n), font=F_(230 if n < 10 else 200), fill=c, anchor='mm')))
+    P = [(-1.9, -.6, -1.0), (-.75, -.9, -.72), (.5, -.9, -.45), (1.65, -.5, -.02), (1.75, .1, .95), (.75, .6, 1.5), (-.5, 1.0, 1.9)]
+    for i, (n, (x, y, z)) in enumerate(zip((3, 7, 11, 16, 22, 27, 30), P)):
+        c = ['#1c8ad8', '#1ca8a0', '#2aa84a', '#e0a01c', '#ee7a1c', '#e0481c', '#c81c5a'][i]; s = 1.15 - i * .03; e = pcard(tile(n, c), (x, y, z + .1), (72, -8 + i * 3, 8 - i * 3), s, 1, c, .24)
+    tube([(x, y + .22, z + .1) for x, y, z in P], .06, mat('#ffd23a', .3, emit=1.2)); w = mat('#f2b01e', .35, coat=.6); g = G_([cyl(.16, 2.2, w, (0, 0, .35), seg=6, bev=.01), cyl(.16, .4, mat('#f4d2a0', .7), (0, 0, -.05), (180, 0, 0), r2=.05, seg=12), cyl(.05, .12, mat('#1c1c28', .5), (0, 0, -.44), (180, 0, 0), r2=.005, seg=12), cyl(.165, .16, mat('#c8d0dc', .25, 1), (0, 0, 2.5)), cyl(.16, .26, mat('#f08aa0', .6), (0, 0, 2.66))]); g.location = (-.35, -.3, .25); g.rotation_euler = (math.radians(-10), math.radians(-40), 0); g.scale = (.85,) * 3
+    a = prism(starpts(5, .55, .26), .2, mat('#ffe04a', .25, coat=.8, emit=.35), (1.5, -2.9, -1.2), (70, 0, 12), r=.06); prism(starpts(5, .34, .16), .14, mat('#ffe04a', .25, coat=.8, emit=.35), (2.0, .5, 2.4), (80, 10, -20), r=.04)
+    light('AREA', (-4, -6, 6), 850, '#fff4e0', 2, (0, 0, .6)); light('AREA', (5, 1, 4), 500, '#c88aff', 3, (0, 0, .8))
+def G_(o):
+    e = D.objects.new('e', None); bpy.context.collection.objects.link(e)
+    for x in o: x.parent = e
+    return e
+def pirate():
+    sky('studio_small_09', .55, 60, '#14283c'); cam((0, -9.8, 1.2), (0, 0, .7), 46); back(rays('#c8501c', '#3a1430', 14, .95, 0, -.9), 13, 34); ball(1.9, mat('#ffe0a0', .8, emit=1.5), (0, 9, 1.0), (1, .2, 1))
+    surf_ = __import__('people').surf; surf_(lambda u, v: Vector((-9 + 18 * u, -4 + 14 * v, -1.35 + .1 * math.sin(u * 46 + v * 9) + .08 * math.sin(v * 50 + u * 12))), 120, 60, mat('#0f3a5a', .12, coat=1), .01, False)
+    put('x_flag', (-2.55, 1.7, -.6), (0, 0, 0), 1.75); put('p_pking', (0, .1, -1.05), (0, 0, 0), 1.5); put('p_siren', (1.7, -.1, -1.25), (0, 0, -18), 1.2); put('p_pirate', (-1.65, -.3, -1.3), (0, 0, 18), 1.2); put('x_chest', (1.15, -2.0, -1.5), (0, 0, -14), .72); put('parrot', (2.5, 1.4, .7), (0, 0, -24), .7)
+    for i in range(26): coin((R.uniform(-1.9, 1.9), R.uniform(-2.9, -1.5), R.uniform(-1.35, -1.15)), (R.uniform(0, 50), R.uniform(0, 50), 0), .16)
+    light('AREA', (-4, -6, 5), 750, '#ffdcae', 2, (0, 0, .6)); light('AREA', (4.5, 2.5, 4), 900, '#ff6a2a', 2.5, (0, 0, .8)); light('AREA', (-4.5, 2, 3), 500, '#4a9aff', 2.5, (0, 0, .8))
+def mancala():
+    sky('studio_small_09', .7, 60, '#2a5a3a'); cam((0, -8.6, 7.4), (0, .45, .1), 46); back(rays('#4aa85a', '#1f6a3a', 16, .9, 0, .5), 15, 40); box(60, 40, .1, mat('#1c5a34', .9, sheen=.6), (0, 8, -1.3), r=0)
+    w = mat(tex='oak_veneer_01', scale=.35, tint='#d8924a'); b = box(6.5, 2.5, .62, w, (0, 0, 0), (0, 0, 0), r=.3); C = []
+    for k in range(6):
+        for s in (-1, 1): C.append((-1.95 + k * .78, s * .57, .33, .5))
+    C += [(-2.72, 0, .33, .9), (2.72, 0, .33, .9)]
+    for x, y, r, l in C: c = ball(r, w, (x, y, .36), (1, l / .5 if abs(x) > 2.5 else 1, .95)); c.hide_render = True; c.display_type = 'BOUNDS'; m = b.modifiers.new('b', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = c; m.solver = 'EXACT'
+    b.rotation_euler = (0, 0, math.radians(38)); par = b
+    for o in [o for o in D.objects if o.hide_render]: o.parent = b
+    K = ['#d81c3a', '#1c6ae0', '#1ca84a', '#f0b01c', '#8a2ad0', '#18b8c8']; mk = lambda c: mat(c, .05, coat=1, trans=.55, ior=1.45)
+    ms = [mk(c) for c in K]; rot = lambda x, y: (x * math.cos(.663) - y * math.sin(.663), x * math.sin(.663) + y * math.cos(.663))
+    for i, (x, y, r, l) in enumerate(C):
+        for j in range(R.choice((3, 4, 5)) if abs(x) < 2.5 else 10): a = j * 2.4; q = .15 if abs(x) < 2.5 else .2; u, v = rot(x + math.cos(a) * q * (.3 + j * .16 if abs(x) > 2.5 else 1), y + math.sin(a) * (q if abs(x) < 2.5 else .1 * j)); ball(.115, ms[(i + j) % 6], (u, v, .1 + (j % 2) * .1 + (.04 if j > 4 else 0)), (1.15, 1, .8), (R.uniform(0, 60), R.uniform(0, 60), 0))
+    for j in range(9): t = j / 8; u, v = rot(-1.95 + .78 * 5 * t, -.75); ball(.19, ms[j % 6], (u - .2, v - .8, 1.1 + 1.9 * math.sin(t * 2.5) + .2), (1.15, 1, .85), (j * 40, j * 30, 0))
+    light('AREA', (-4, -5, 7), 900, '#fff0d8', 2, (0, 0, .2)); light('AREA', (5, 3, 4), 700, '#fff8a0', 2.5, (0, 0, .4))
+def star():
+    sky('studio_small_09', .75, 60, '#8a1c5a'); cam((0, -8.6, 7.0), (0, .35, .1), 46); back(rays('#e0488a', '#9a1c62', 16, .95, 0, .5), 15, 40); box(60, 40, .1, mat('#7a1850', .9, sheen=.6), (0, 8, -1.3), r=0)
+    from importlib import util as U; K = ['#e02c1c', '#f2b01e', '#1ca84a', '#1c62d8', '#8a2ad0', '#f4f0e8']; wd = mat(tex='oak_veneer_01', scale=.3, tint='#f0c07a'); s3 = math.sqrt(3) / 2; sz = .43
+    pts = []
+    for x in range(-8, 9):
+        for y in range(-8, 9):
+            z = -x - y
+            if min(x, y, z) >= -4 or max(x, y, z) <= 4: pts.append((x, y, z))
+    prism(starpts(6, 9.15 * s3 * sz, 9.15 * s3 * sz / 1.732, 0), .3, wd, (0, 0, -.3), (-90, 0, 0), r=.06)
+    T = [(4, 4, -8), (-4, 8, -4), (-8, 4, 4), (-4, -4, 8), (4, -8, 4), (8, -4, -4)]; ms = [mat(c, .06, coat=1, sss=.1) for c in K]; h = mat('#8a5a2a', .7); skip = {(4, 2, -6), (-3, 6, -3)}
+    for x, y, z in pts:
+        px, py = (x - y) / 2 * sz, (-z) * s3 * sz; a = next((i for i, t in enumerate(T) if max(abs(t[0] - x), abs(t[1] - y), abs(t[2] - z)) <= 3 and max(abs(x), abs(y), abs(z)) > 4), None); cyl(.12, .02, h, (px, py, -.145 + .15 - .155), bev=0)
+        if a is not None and (x, y, z) not in skip: ball(.185, ms[a], (px, py, .1))
+    for i, (x, y, z) in enumerate(((-.86, -.74, .1), (.215, -.37, .1), (1.07, .37, .1))): ball(.185, ms[(3, 1, 5)[i]], (x, y, z))
+    for k in range(7): t = k / 6; ball(.08 + .025 * k if k < 6 else .34, mat('#ff8a7a', .3, emit=.5) if k < 6 else ms[0], (-1.6 + 1.9 * t, -1.9 + 1.1 * t, .3 + 2.0 * math.sin(t * 2.2)))
+    light('AREA', (-4, -5, 7), 900, '#fff0e8', 2, (0, 0, .2)); light('AREA', (5, 3, 4), 600, '#ffb0e0', 2.5, (0, 0, .4))
+LANDC = [('#ffd88a', '#d8862c'), ('#8ae0f4', '#1c6ab8'), ('#eaf4ff', '#7aa0d0'), ('#a8e07a', '#1f7a3a'), ('#ff9a5a', '#8a1c14')]
+def land(k, num=''):
+    def g(d, im):
+        grad(im, *LANDC[k]); d = ImageDraw.Draw(im); W, H = im.size
+        if k == 0: d.ellipse((250, 90, 360, 200), fill='#fff6d0'); d.polygon([(0, 480), (150, 250), (300, 480)], fill='#c8782a'); d.polygon([(150, 250), (300, 480), (190, 480)], fill='#8a4a18'); d.polygon([(210, 490), (320, 330), (430, 490)], fill='#d88a34'); d.polygon([(320, 330), (430, 490), (350, 490)], fill='#9a5620'); d.pieslice((-120, 440, 320, 760), 180, 360, fill='#f0b85a'); d.pieslice((120, 460, 560, 800), 180, 360, fill='#e0a044')
+        if k == 1: [d.pieslice((-60 + i * 110 - j * 50, 330 + j * 80, 90 + i * 110 - j * 50, 420 + j * 80), 180, 360, fill=('#d8f6ff', '#5ab8e8', '#2c86cc')[j]) for j in range(3) for i in range(5)]; d.rectangle((0, 530, W, H), fill='#1c5aa0'); d.polygon([(130, 330), (290, 330), (260, 390), (160, 390)], fill='#6a3818'); d.polygon([(205, 160), (205, 320), (300, 320)], fill='#fffaf0'); d.polygon([(195, 190), (195, 320), (130, 320)], fill='#f0e0c0')
+        if k == 2: [(d.polygon([(x - w, 520), (x, y), (x + w, 520)], fill='#6a88b8'), d.polygon([(x, y), (x + w, 520), (x + w * .2, 520)], fill='#48669a'), d.polygon([(x - w * .36, y + (520 - y) * .36), (x, y), (x + w * .36, y + (520 - y) * .36), (x + w * .14, y + (520 - y) * .28), (x, y + (520 - y) * .42), (x - w * .14, y + (520 - y) * .28)], fill='#ffffff')) for x, y, w in ((110, 250, 150), (320, 220, 170), (210, 170, 190))]; d.pieslice((-200, 470, 620, 900), 180, 360, fill='#ffffff')
+        if k == 3: [d.pieslice((-80 + i * 90, 300 + (i % 2) * 50, 120 + i * 90, 560), 180, 360, fill=('#2f9a4a', '#1f7a3a')[i % 2]) for i in range(5)]; d.rectangle((140, 330, 280, 500), fill='#b8a878'); [d.rectangle((120 + j * 22, 300 - j * 50, 300 - j * 22, 350 - j * 50), fill=('#c8b888', '#a89868')[j % 2]) for j in range(4)]; d.rectangle((190, 410, 230, 500), fill='#2a2418'); d.rectangle((0, 490, W, H), fill='#175a2c')
+        if k == 4: d.polygon([(20, 520), (160, 230), (260, 230), (400, 520)], fill='#3a1c1c'); d.polygon([(160, 230), (260, 230), (235, 300), (210, 270), (190, 320)], fill='#ffb01c'); d.polygon([(200, 300), (230, 290), (250, 420), (220, 520), (190, 520), (215, 410)], fill='#ff5a14'); [d.ellipse((210 - r + dx, 150 - r - dy, 210 + r + dx, 150 + r - dy), fill='#5a3a3a') for r, dx, dy in ((40, 0, -20), (52, 30, 20), (44, -30, 30))]; d.rectangle((0, 500, W, H), fill='#2a1212')
+        d.rounded_rectangle((12, 12, W - 12, H - 12), 30, outline='#fffaf0', width=12)
+        if num: d.ellipse((28, 28, 128, 128), fill='#fffaf0'); d.text((78, 76), str(num), font=F_(74 if len(str(num)) < 2 else 62), fill='#1c2440', anchor='mm')
+    return pic(f'land{k}{num}', 420, 600, g)
+def trek():
+    from gear import new
+    sky('studio_small_09', .65, 60, '#2a4a6a'); cam((0, -10, 2.4), (0, 0, .9), 46); back(rays('#3ab0c8', '#1c5a8a', 16, .95, 0, -.4), 13, 34); box(60, 40, .1, mat('#d8a45a', .95, sheen=.3, noise=14), (0, 8, -1.6), r=0)
+    for i, (k, n) in enumerate(((2, 4), (3, 6), (0, 10), (1, 8), (4, 9))): a = (i - 2) * 17; pcard(land(k, n), (math.sin(math.radians(a)) * 3.3, .5 - (2 - abs(i - 2)) * .22, -1.75 + math.cos(math.radians(a)) * 3.3), (86, a, 0), 2.45)
+    put('x_compass', (-1.3, -2.5, -1.45), (0, 0, 10), 1.0); new(__import__('more').tent, loc=(1.5, -2.3, -1.55), rot=(0, 0, -14), s=.85); put('x_map', (.1, -3.0, -1.5), (-8, 0, 2), .62)
+    for m in D.materials: # 천막 색
+        b = m.node_tree and m.node_tree.nodes.get('Principled BSDF')
+        if b and b.inputs['Base Color'].default_value[0] > .95 and b.inputs['Base Color'].default_value[1] < .02 and b.inputs['Base Color'].default_value[2] > .95: b.inputs['Base Color'].default_value = rgb('#e8641c')
+    light('AREA', (-4, -6, 6), 850, '#fff0d8', 2, (0, 0, .6)); light('AREA', (5, 1, 4), 600, '#ffb05a', 3, (0, 0, .8))
+def slap():
+    sky('studio_small_09', .85, 60, '#f07a1c'); cam((0, -10, 2.2), (0, 0, .9), 46); back(rays('#ffd23a', '#ff8a1c', 18, 1.05, 0, -.2), 13, 34)
+    b = prism(starpts(13, 2.25, 1.35, 0), .12, mat('#ffffff', .5, emit=1.2), (0, .9, .75), (0, 8, 0), r=.03); prism(starpts(13, 2.55, 1.6, 0), .12, mat('#e0281c', .5, emit=.3), (0, 1.1, .75), (0, 8, 0), r=.03); put('x_hand', (.1, -.4, -.75), (-6, -7, 0), 1.35)
+    for k, x, y, z, r, s in (('cat', -1.95, .1, .95, 18, .82), ('rabbit', 1.95, .1, 1.1, -18, .8), ('gimbap', -1.75, -1.0, -1.15, 20, .85), ('gyoza', 1.75, -1.0, -1.1, -16, .9), ('cheese', -.05, -1.7, -1.55, 10, .8)): put(k, (x, y, z), (0, 0, r), s)
+    confetti(46, ['#e0281c', '#1c62d8', '#2ea66a', '#ffffff', '#8a2ad0'], (0, .6, 1.2), (3.4, .8, 2.6), .07)
+    light('AREA', (-4, -6, 6), 850, '#fff8e8', 2, (0, 0, .6)); light('AREA', (5, 1, 4), 500, '#ffe0a0', 3, (0, 0, .8))
+def sea():
+    import sea as Z; from gear import new; sky('studio_small_09', .6, 60, '#2a5a8a'); cam((0, -10, 2.6), (0, 0, .75), 46); back(rays('#ffb45a', '#2a6aa8', 14, .95, 0, -.6), 14, 38); ball(1.5, mat('#fff0c0', .8, emit=1.5), (1.4, 9.5, 1.7), (1, .2, 1))
+    surf_ = __import__('people').surf; surf_(lambda u, v: Vector((-10 + 20 * u, -5 + 17 * v, -1.2 + .13 * math.sin(u * 40 + v * 14) + .1 * math.sin(v * 46 + u * 10) + .05 * math.sin(u * 90 - v * 40))), 180, 120, mat('#0f5a92', .1, coat=1), .01, False)
+    new(lambda: Z.warship(3.6), loc=(.2, -.3, -1.3), rot=(0, -3, -142), s=1.72); new(lambda: Z.fleet(4), loc=(-2.3, 2.6, -1.25), rot=(0, 0, -120), s=1.2); new(lambda: Z.fleet(3), loc=(2.0, -2.2, -1.5), rot=(0, -6, 196), s=.95)
+    w = mat('#f4fbff', .7, sss=.1, emit=.12)
+    for x, y, h in ((-1.95, .7, 2.0), (2.35, 1.3, 1.7)):
+        for i in range(26): t = R.random(); a = R.uniform(0, 6.3); ball(R.uniform(.07, .17) * (1.25 - t * .6), w, (x + math.cos(a) * (.1 + .3 * t * t), y + math.sin(a) * (.1 + .3 * t), -1.15 + t * h))
+        for i in range(20): a = i * .314; ball(R.uniform(.08, .15), w, (x + math.cos(a) * .55, y + math.sin(a) * .5, -1.08))
+    for i in range(16): t = i / 15; ball(.1 + .03 * (i % 3), w, (-1.9 + t * 3.0, -1.75 - t * .5 + .12 * (i % 2), -1.2))
+    light('AREA', (-4, -6, 6), 850, '#fff0d8', 2, (0, 0, .2)); light('AREA', (5, 4, 4), 1100, '#ffb06a', 3, (0, 0, .2))
+def seq():
+    sky('studio_small_09', .75, 60, '#123a7a'); cam((0, -9.6, 4.6), (0, .1, .35), 46); back(rays('#2c6ad8', '#163a8a', 16, .95, 0, .1), 14, 38); box(60, 40, .1, mat('#12408a', .9, sheen=.6), (0, 8, -1.45), r=0)
+    for i in range(7):
+        for j in range(5): card(str(2 + (i * 3 + j * 4) % 9) if (i + j) % 4 else 'QKA'[(i + j) % 3], (i + 2 * j) % 4, ((i - 3) * 1.02, -1.9 + j * 1.42, -1.38), (0, 0, 0), 1.0)
+    for k in range(5): chip('#e0281c', ((k - 2) * 1.02, -1.9 + k * 1.42 * .75 + .2, -1.3), (R.uniform(-3, 3), R.uniform(-3, 3), 0), .4)
+    for x, y in ((-2, 2.3), (2.9, -1.8), (-3, .9), (1.02, 3.7)): chip('#1ca84a', (x, y, -1.3), (0, 0, 0), .4)
+    for i, (r_, s_) in enumerate((('J', 1), ('A', 0), ('J', 3))): card(r_, s_, ((i - 1) * 1.25, -1.0 - (i == 1) * .25, 1.15 + (i == 1) * .22), (74, (i - 1) * 15, 0), 1.5)
+    tube([(-2.5, -2.3, -1.1), (2.5, 2.1, -1.1)], .05, mat('#ffe04a', .3, emit=2.2)); [chip('#e0281c' if k % 2 else '#1c62e0', (-2.3 + .1 * (k % 2), -2.7, -1.35 + k * .1), (0, 0, k * 20), .42) for k in range(6)]; [chip('#1ca84a', (2.35, -2.8 - .05 * (k % 2), -1.35 + k * .1), (0, 0, k * 20), .42) for k in range(5)]
+    light('AREA', (-4, -6, 7), 900, '#fff4e4', 2, (0, 0, .2)); light('AREA', (5, 2, 4), 500, '#8ac0ff', 3, (0, 0, .4))
+def gostop():
+    sky('studio_small_09', .8, 60, '#7a0c10'); cam((0, -9.8, 2.6), (0, 0, .85), 46); back(rays('#e8402c', '#a0141c', 18, 1.0, 0, -.3), 13, 34); A = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../client/assets/tex/hwatu.webp')); hw = lambda c: pic(f'hw{c}', 400, 616, lambda d, im: im.paste(A.crop((c // 4 * 200, c % 4 * 308, c // 4 * 200 + 200, c % 4 * 308 + 308)).resize((400, 616), Image.LANCZOS)))
+    box(60, 40, .1, mat('#1f6a3c', .95, sheen=.8, noise=40), (0, 8, -1.6), r=0)
+    for i, c in enumerate((44, 0, 28, 8, 40)): a = (i - 2) * 16; pcard(hw(c), (math.sin(math.radians(a)) * 3.1, .4 - (2 - abs(i - 2)) * .2, -1.5 + math.cos(math.radians(a)) * 3.1), (86, a, 0), 2.5, .65, th=.06)
+    for i, c in enumerate((4, 12, 29, 1, 5, 9, 21, 33, 37, 41, 47, 16, 24, 32)): pcard(hw(c), (-3.0 + (i % 7) * 1.0 + R.uniform(-.1, .1), -3.0 + (i // 7) * 1.15, -1.5 + .03 * (i % 3)), (0, 0, R.uniform(-28, 28)), 1.25, .65, th=.05)
+    light('AREA', (-4, -6, 6), 900, '#fff4e0', 2, (0, 0, .6)); light('AREA', (5, 1, 4), 500, '#ffd080', 3, (0, 0, .8))
+
 if __name__ == '__main__':
     out, w, spp, *ids = sys.argv[1:]; os.makedirs(out, exist_ok=True)
-    for i in ids or 'yacht liar onecard snakes omok connect4 reversi tour runs west isle gems rail herd vault pearl snack mine fence bell letter paper mosaic shapes spot ice quest castle kaiju coup ruins realm climb ranks colors lobo bugs clue dig chess janggi baduk yut flick thief'.split():
+    for i in ids or 'yacht liar onecard snakes omok connect4 reversi tour runs west isle gems rail herd vault pearl snack mine fence bell letter paper mosaic shapes spot ice quest castle kaiju coup ruins realm climb ranks colors lobo bugs clue dig chess janggi baduk yut flick thief nope line pirate mancala star trek slap sea seq gostop'.split():
         s = reset(); R.seed(4)
         _die = globals().get('_die', {}); import kit; kit._die.clear()
         try: globals()[i]()
